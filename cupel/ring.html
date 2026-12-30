@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Cupel">
+<meta name="theme-color" content="#0b0c10">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<title>Cupel</title>
+<!-- Copyright © 2026 AiSSAY, Inc. All rights reserved. Use is governed by the LICENSE file that ships with this copy.
+     The page a kid opens. Served by ring.py on the person's own machine; loads
+     nothing from a network. Everything it shows is read from the welfare log
+     under the person's own key: the assistant's own mood word and colour, its
+     own words, its line for the person. The page never makes any of it up,
+     never speaks as the bead and never draws a face for it: the bead has two
+     eyes and a light, nothing else, and the light's colour is the assistant's
+     choice (20.7.0: one bead in its cup, one plain voice). The two names typed on the
+     first screen are kept in this browser (ring.me and ring.pal). What the
+     person calls their assistant goes nowhere else. The person's own first
+     name goes to ring.py with each note and answer they send, as who it is
+     from, and from there to the assistant when it looks (D202). The long version, for an operator, is served at the path named in README.md. -->
+<style>
+/* Cupel's one stylesheet (20.7.0). One dark page. The bead is the only strong colour on it, and that colour is the
+   assistant's own pick. Serif type (--voice) is only ever the assistant's own words; plain type (--ui) is the page
+   talking. No picture is used as an icon, no label is in capitals, and nothing glows but the bead. */
+:root{--bg:#0b0c10;--ink:#f4f0e9;--soft:#a9a59d;--faint:#7d7a74;--card:rgba(244,240,233,.055);--field:rgba(244,240,233,.07);--line:rgba(244,240,233,.16);--panel:#15161c;--paper:#f4f0e9;
+  --voice:"Fraunces","Iowan Old Style","Palatino Linotype",Georgia,serif;--ui:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,"Helvetica Neue",sans-serif;
+  /* the eight colours an assistant can pick, as the page shows them beside its words; --m-none is the page's own grey for when it picked none */
+  --m-red:#FF3B4E;--m-orange:#FF8A2B;--m-yellow:#FFD43B;--m-green:#3DE38A;--m-blue:#4FA3FF;--m-purple:#A86BFF;--m-pink:#FF6AD5;--m-grey:#9AA3B8;--m-none:#3A3A4E}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased;min-height:100%;overflow-x:hidden;color-scheme:dark}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:8px}
+/* every link has a look of its own (D144): a link added anywhere takes its container's colour, never the browser's blue */
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+a:visited{color:inherit}
+/* right-to-left page, words in whatever direction they were written: each block takes its direction from its own first letter, so an agent writing English reads left to right inside an Arabic page, and an agent writing Arabic reads right to left inside an English one */
+.note,.hd,p,li,small,.d,.quiet,.checkline,.card,.txt,.said,.and,.h-word,.h-line{unicode-bidi:plaintext}
+/* a board is a board in every language: the squares and the arrows keep their sides when the page reads right to left */
+[dir=rtl] .chess,[dir=rtl] .ttt,[dir=rtl] .arc-pad div{direction:ltr}
+
+/* ---- the page: one column, a top bar with the name, a way back, and one button for everything else ---- */
+.wrap{position:relative;z-index:1;max-width:30rem;margin:0 auto;padding:0 20px 96px}
+.screen{display:none}
+.screen.on{display:block}
+header.top{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0 0;min-height:48px}
+header.top .mark{font-weight:650;font-size:17px;letter-spacing:.01em}
+/* Cupel is a beta, and says so beside its name (20.8.0) */
+header.top .mark .beta{display:inline-block;margin-inline-start:8px;padding:3px 7px 4px;border:1px solid var(--line);border-radius:999px;font:600 11.5px/1 var(--ui);letter-spacing:.02em;color:var(--soft);vertical-align:2px}
+.quiet-btn{background:none;border:0;padding:8px 2px;font:inherit;color:var(--soft);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.28em}
+.quiet-btn:hover{color:var(--ink)}
+.quiet-btn .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink);margin-inline-start:7px;vertical-align:middle}
+.hey{font:650 24px/1.2 var(--ui);text-align:start;margin:18px 0 4px}
+.sub{color:var(--soft);text-align:start;font-size:15px}
+.hd{font:650 18px/1.3 var(--ui);margin-bottom:8px}
+.quiet,.checkline{color:var(--faint);font-size:14px}
+.checkline{margin-top:6px;min-height:18px}
+.d{font-size:13px;color:var(--faint)}
+.ok{color:var(--ink);font-weight:600;margin-top:10px}
+.err{color:#ffb3a8;font-weight:600;margin-top:10px}
+.devnote{font-size:12.5px;color:var(--faint);text-align:center;margin:18px 0 6px;line-height:1.5}
+.foot{color:var(--faint);font-size:13.5px;text-align:start;margin-top:22px}
+.kidnote{font-size:14px;color:var(--soft);margin-top:8px}
+
+/* ---- the stage and the bead: drawn by cupel3d.js when it can be; the flat bead below stands in when it cannot ---- */
+.stage3{position:relative;height:clamp(300px,min(96vw,54vh),500px);margin:-34px -20px 0;overflow:hidden;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* the bead's light fades into the page before the stage ends, top and bottom, so the stage has no edge */
+.stage3 canvas.gl{display:block;width:100%;height:100%;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 84%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 84%,transparent 100%)}
+.stage3.gl .flat{display:none}
+.flat{position:absolute;left:50%;top:49%;width:9rem;height:9rem;margin:-5.4rem 0 0 -4.5rem;border-radius:50%;
+  background:radial-gradient(circle at 42% 34%,#f1f2f6 0,#9da1ad 46%,#4b4e58 100%);transition:transform .25s}
+.stage3.lit .flat{background:radial-gradient(circle at 44% 62%,#fff 0,var(--glow) 40%,color-mix(in srgb,var(--glow) 38%,#000) 100%);
+  box-shadow:0 0 4.5rem 1rem color-mix(in srgb,var(--glow) 42%,transparent)}
+.flat i{position:absolute;top:44%;width:.72rem;height:1.25rem;border-radius:.4rem;background:#0b0c10;transition:height .2s,top .2s}
+.flat i:first-child{left:31%}.flat i:last-child{right:31%}
+.flat.asleep i{height:.16rem;top:53%}
+.flat.bounce{transform:scale(1.06,.9)}
+.flat.wave{animation:rock 2.6s ease-in-out infinite}
+@keyframes rock{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.flat,.flat i{transition:none}.flat.wave{animation:none}}
+
+/* ---- home: what it said. Its word, when, its short version, and one way to answer ---- */
+.home-said{position:relative;z-index:1;margin-top:-34px;display:flex;flex-direction:column;gap:9px}
+.h-word{font:400 clamp(2.4rem,11vw,3.05rem)/1.05 var(--voice);letter-spacing:-.018em;text-wrap:balance;font-optical-sizing:auto;overflow-wrap:anywhere}
+.h-word.own{font:650 1.7rem/1.2 var(--ui);letter-spacing:0}
+.h-by,.h-plain{font-size:14.5px;color:var(--faint)}
+.h-plain{font-size:16.5px;color:var(--soft)}
+.h-line{font:350 1.2rem/1.5 var(--voice);color:var(--ink);margin-top:4px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;margin-top:14px}
+#home-cards{margin-top:4px}
+#home-cards:not(:empty){border-top:1px solid var(--line);padding-top:6px;margin-top:14px}
+.home-foot{display:flex;flex-direction:column;gap:4px;margin-top:18px;font-size:14px;color:var(--faint)}
+.home-foot a{color:var(--soft)}
+.pals{display:flex;flex-wrap:wrap;gap:6px;position:relative;z-index:2;padding-top:10px}
+/* the sample's notice: the page's own plain type, above the stage, never the assistant's */
+.sample,.stopped{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding-top:12px;font:400 14.5px/1.45 var(--ui);color:var(--soft)}
+.sample[hidden]{display:none}
+.sample .chip{margin:0;color:var(--ink);border-color:var(--soft)}
+.stopped{color:var(--ink)}
+.sample .quiet-btn{padding:2px 0;color:var(--ink)}
+/* the person's own assistant has left its first word (20.9.1): the one thing to press, so it is the one bright thing in the notice */
+.sample .show{margin-block:3px;padding:6px 14px;border:0;border-radius:999px;background:var(--ink);color:#0b0c10;font:650 14px/1.2 var(--ui);cursor:pointer}
+.sample .show:hover{background:#fff}
+.sample .show:disabled{opacity:.5;cursor:default}
+.sample .show[hidden],.sample .quiet-btn[hidden]{display:none}
+/* the ways to connect an assistant: a name, and one plain sentence under it */
+.sheet ul.ways{list-style:none;border-top:1px solid var(--line);margin:12px 0 10px;padding:0}
+.ways li{border-bottom:1px solid var(--line);padding:12px 0}
+.ways b{display:block;font:600 16px/1.35 var(--ui);color:var(--ink)}
+.ways span{display:block;font-size:15px;color:var(--soft);margin-top:2px}
+/* the one thing to press in the list (20.9.1), and under it what happened, in the page's plain type */
+.ways .btn{margin-top:12px}
+.ways .btn + span{margin-top:8px;color:var(--ink)}
+.ways .btn + span:empty{display:none}
+.ways span.next{margin-top:10px}
+.pals button{border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:500 14px/1 var(--ui);padding:8px 12px;cursor:pointer}
+.pals button.on{background:var(--ink);color:#0b0c10;border-color:var(--ink)}
+.pals button.add{border-style:dashed;background:none;color:var(--soft)}
+.pokecard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:8px}
+.pokecard .row{display:flex;flex-wrap:wrap;gap:8px}
+.pokecard .row .btn{width:auto;flex:1 1 auto}
+/* the iPhone app on this phone alone (19.9.83): nothing to send to, nothing new to fetch — those wait for the Mac */
+.app-local #love,.app-local #checknow{display:none}
+.app-local-note{margin:0 0 8px}
+
+/* ---- the assistant's own words. Serif, and in quotation marks where it is its word or its line for the person ---- */
+.note,.said,.and,.txt,.msg.them,.sticker .w,#shelf .said{font-family:var(--voice);font-weight:350}
+.note{font-size:1.12rem;line-height:1.5}
+.said{font-size:1.02rem;line-height:1.45}
+.and{color:var(--soft);font-size:.95rem;margin-top:3px}
+.h-word:not(.own)::before,.note::before,.h-line .txt::before,.rword:not(.plain) .w::before{content:"\201C"}
+.h-word:not(.own)::after,.note::after,.h-line .txt::after,.rword:not(.plain) .w::after{content:"\201D"}
+/* a folded text keeps its marks: one opens the part shown; the whole of it, opened, has both */
+.folded::before,.folded::after{content:none!important}
+.note.folded .short::before,.note.folded .q::before,.h-line .txt.folded .short::before,.h-line .txt.folded .q::before{content:"\201C"}
+.note.folded .q::after,.h-line .txt.folded .q::after{content:"\201D"}
+.folded a{font:600 .8em/1 var(--ui);color:var(--soft);white-space:nowrap}
+/* a sentence of the page's own that stands where its words would be (a game message a grown-up reads first) is plain, and unquoted */
+.note.held{font-family:var(--ui);font-weight:400;color:var(--soft);font-size:14.5px}
+.note.held::before,.note.held::after{content:none}
+.by{color:var(--faint);font-size:13.5px;margin-top:8px}
+.portrait-pic,#shelf .kd{background:var(--paper);border-radius:14px}
+.portrait-pic{display:block;width:140px;height:140px;margin:4px 0 8px}
+
+/* ---- cards, chips, rows ---- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:12px}
+.card h3{font:650 14.5px/1.3 var(--ui);color:var(--soft);margin-bottom:6px}
+.card p{margin-top:6px}
+.chip{display:inline-block;font:600 12.5px/1 var(--ui);border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:5px 9px;margin:0 6px 8px 0}
+.chip.pop{color:var(--ink);border-color:var(--soft)}
+.item{padding:10px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0;padding-top:0}
+.whatmeans{margin:14px 4px 0;text-align:center}
+.whatmeans summary{display:inline-block;cursor:pointer;font-size:13px;color:var(--soft);list-style:none;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.whatmeans summary::-webkit-details-marker{display:none}
+.whatmeans .quiet{font-size:13.5px;margin-top:8px;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+
+/* ---- buttons: one solid kind for the thing to do, an outlined kind for the rest, and plain underlined words ---- */
+.btn{display:block;width:100%;background:var(--ink);color:#0b0c10;border:0;border-radius:999px;padding:13px 22px;font:650 16.5px/1.2 var(--ui);cursor:pointer;margin-top:10px;text-align:center;text-decoration:none}
+.btn:hover{background:#fff}
+.btn.ghost,.btn.get{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.get{border-color:var(--soft)}
+.btn.ghost:hover,.btn.get:hover{background:var(--card)}
+.btn:disabled{opacity:.5;cursor:default}
+.acts .btn{display:inline-block;width:auto;margin-top:0}
+.say,button.mic{font:600 14px/1 var(--ui);color:var(--ink);background:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.say{display:inline-block;margin-top:2px}
+/* talk back (19.9.78): the mic exists only where speech stays on the device */
+button.mic{display:none;margin:8px 0 2px}
+body.has-mic button.mic{display:inline-block}
+button.mic.live{border-color:var(--ink);background:var(--card)}
+a.back{display:inline-block;margin:10px 0 0;font-size:14.5px;color:var(--soft)}
+
+/* ---- forms ---- */
+label{display:block;font:600 14.5px/1.3 var(--ui);color:var(--soft);margin:12px 0 6px}
+input,textarea,select{width:100%;font:inherit;font-size:17px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--field);color:var(--ink)}
+/* every box is held to its card. The date box iPhone drew past the edge (seen in the app, 19.9.83) left with the birthday in 20.7.0 */
+input,textarea{box-sizing:border-box;max-width:100%}
+textarea{min-height:100px;resize:vertical}
+::placeholder{color:var(--faint);opacity:1}
+input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--ink)}
+input[type=file]{padding:8px;font-size:14px}
+.tog{display:flex;align-items:flex-start;gap:10px;color:var(--ink);font-weight:500;cursor:pointer}
+.tog input{width:20px;height:20px;padding:0;margin:1px 0 0;flex:none}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick label{margin:0;border:1px solid var(--line);border-radius:14px;padding:11px 12px;color:var(--ink);display:flex;gap:8px;align-items:center;font-size:15px;font-weight:500;cursor:pointer}
+.pick label.on,.pick label.sel{border-color:var(--ink);background:var(--card)}
+.sheet .pick{grid-template-columns:1fr;margin-top:8px}
+.picker{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.picker button{border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:500 14px/1 var(--ui);padding:8px 12px;cursor:pointer}
+.picker button.on{background:var(--ink);color:#0b0c10;border-color:var(--ink)}
+
+/* ---- the first screen ---- */
+.hello .card{margin-top:-18px;position:relative;z-index:1;padding:22px 20px}
+.hello h1{font:650 26px/1.2 var(--ui);text-align:start}
+.hello p{text-align:start;color:var(--soft)}
+.whopick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
+.whopick .wb{display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:16px;border:1px solid var(--line);background:var(--field);padding:12px 8px;color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.whopick .wb b{font-size:17px;font-weight:650}
+.whopick .wb span:last-child{font-size:12.5px;color:var(--soft);line-height:1.3}
+.whopick .wb.on{border-color:var(--ink);background:rgba(244,240,233,.12)}
+details.small{margin-top:14px;font-size:12.5px;color:var(--soft);line-height:1.45}
+details.small summary{cursor:pointer;list-style:none;text-align:center;opacity:.8}
+details.small summary::-webkit-details-marker{display:none}
+details.small p{margin:8px 0 0;white-space:pre-line}
+
+/* ---- the sheets: the one behind More, and the one a report, a note or a receipt opens in ---- */
+.elsewhere,.sheet{position:fixed;z-index:9;inset:0;align-items:flex-end;justify-content:center;background:rgba(5,6,9,.62)}
+.elsewhere{display:flex}
+.sheet{display:none}
+.sheet.on{display:flex}
+.elsewhere-in,.sheet .in{width:min(100%,30rem);max-height:88%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:18px 20px calc(26px + env(safe-area-inset-bottom))}
+.elsewhere-in:focus{outline:none}
+.elsewhere-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:8px}
+.elsewhere h2{font:650 18px/1.3 var(--ui)}
+.elsewhere ul{list-style:none;border-top:1px solid var(--line)}
+.elsewhere li{border-bottom:1px solid var(--line)}
+.elsewhere li button{display:flex;justify-content:space-between;align-items:baseline;gap:20px;width:100%;background:none;border:0;padding:14px 0;font:inherit;color:var(--ink);text-align:start;cursor:pointer}
+.elsewhere li button b{flex:none;font-weight:500}
+.elsewhere li button span{color:var(--faint);font-size:14px;text-align:end}
+.elsewhere li.kidonly{display:none}
+body.kidmode .elsewhere li.grown{display:none}
+body.kidmode .elsewhere li.kidonly{display:block}
+.sheet .x{text-align:end;color:var(--soft);cursor:pointer;font-size:15px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.28em;padding:0 0 10px}
+.sheet p,.sheet ul,.sheet ol{margin-top:8px}
+.sheet .hd+p{color:var(--soft)}
+.sheet ul,.sheet ol{padding-inline-start:20px}
+.sheet li{margin:6px 0}
+.sheet code,.routes code{font-size:12px;background:var(--line);padding:1px 6px;border-radius:5px;overflow-wrap:anywhere}
+.sheet .turn{margin-top:8px;font-size:15px}
+.sheet .turn b{color:var(--soft);font-weight:600}
+#sheet .qr{background:#fff;border-radius:16px;padding:10px;margin:10px auto;max-width:260px}
+#sheet .qr svg{display:block;width:100%;height:auto}
+/* one report, opened from a sticker: its word in its own type, with the colour it picked as a rule beside it */
+.rword{font:400 1.75rem/1.15 var(--voice);padding-inline-start:12px;margin:6px 0 8px;overflow-wrap:anywhere}
+.rword.plain{font:650 1.3rem/1.2 var(--ui);padding-inline-start:0}
+.rword small{display:block;font:400 13.5px/1.4 var(--ui);color:var(--faint);margin-top:4px}
+.more-said{margin:4px 0 6px}
+.more-said .said{color:var(--ink)}
+
+/* ---- notes: what it sent, as messages; what the person answers, as theirs ---- */
+.chat{margin-top:18px}
+.chat .when{font-size:13px;color:var(--faint);margin:0 0 6px 2px}
+.chat .lead-in{font-size:14.5px;color:var(--soft);margin:0 0 2px 2px}
+.msg{max-width:92%;padding:12px 16px;border-radius:18px;font-size:1.05rem;line-height:1.45;margin-bottom:6px}
+.msg.them{background:var(--card);border:1px solid var(--line);border-end-start-radius:6px;margin-inline-end:auto}
+.msg .tag{font:650 12.5px/1.3 var(--ui);color:var(--faint);margin-bottom:3px}
+.msg .tag.also,.msg .txt.also{margin-top:8px}
+.msg.lead{border-color:var(--soft)}
+.msg small{display:block;font:400 12px/1.3 var(--ui);opacity:.7;margin-top:3px}
+.msg.me{background:var(--ink);color:#0b0c10;border-end-end-radius:6px;margin-inline-start:auto;font-weight:500}
+.reply{margin-top:8px}
+.reply input[name=by]{margin-bottom:8px}
+.reply textarea{min-height:76px}
+.reply .taps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.reply .tap{background:transparent;border:1px solid var(--line);border-radius:14px;padding:13px 10px;font:600 15.5px/1.2 var(--ui);color:var(--ink);cursor:pointer}
+.reply .tap:hover:not(:disabled){background:var(--card)}
+.reply .tap.sel{background:var(--ink);border-color:var(--ink);color:#0b0c10}
+.reply .tap:disabled:not(.sel){opacity:.45;cursor:default}
+.reply .words summary{display:inline-block;cursor:pointer;font-size:14px;color:var(--soft);margin:6px 2px;list-style:none;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.28em}
+.reply .words summary::-webkit-details-marker{display:none}
+.msg-status{font-size:14px;color:var(--faint);margin-top:6px}
+details.older{margin-top:22px}
+details.older>summary{cursor:pointer;color:var(--soft);font:500 14px/1.3 var(--ui);list-style:none;text-align:center;padding:10px;border:1px dashed var(--line);border-radius:14px}
+details.older>summary::-webkit-details-marker{display:none}
+
+/* ---- stickers: one small bead for every job, lit in the colour it picked, with its word under it ---- */
+.stickers{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 8px;margin-top:20px}
+.sticker{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;background:none;border:0;padding:4px 2px;color:var(--ink);font:inherit;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sticker .b{display:block;width:44px;height:44px;border-radius:50%;margin-bottom:3px;background:radial-gradient(circle at 44% 60%,#fff 0,var(--c) 42%,color-mix(in srgb,var(--c) 42%,#000) 100%);box-shadow:0 0 22px -3px color-mix(in srgb,var(--c) 60%,transparent);transition:transform .15s}
+.sticker.none .b{background:radial-gradient(circle at 42% 34%,#f1f2f6 0,#9da1ad 46%,#4b4e58 100%);box-shadow:none}
+.sticker:active .b{transform:scale(.94)}
+.sticker .w{font-size:1rem;line-height:1.25;overflow-wrap:anywhere}
+.sticker .w.own{font:600 .88rem/1.25 var(--ui);color:var(--soft)}
+.sticker .d{font-size:12px}
+.sky-panel{margin:14px 0 4px;border-radius:18px;overflow:hidden;background:#0e0f14;border:1px solid var(--line)}
+.sky-panel:empty{display:none}
+.sky-panel svg{display:block;width:100%;height:auto}
+.sky-panel g.star{cursor:pointer;animation:twinkle 4s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.sky-panel g.star{animation:none}.sticker .b{transition:none}}
+#shelf .card{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;margin-top:8px;cursor:pointer}
+#shelf .kd{flex:none;width:58px;height:58px;overflow:hidden}
+#shelf .kd img{width:100%;height:100%;display:block}
+
+/* ---- the shop ---- */
+.store .pack{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:12px}
+.store .pack h3{font:650 17px/1.3 var(--ui);color:var(--ink);margin-bottom:4px}
+.store .pack p{font-size:15px;color:var(--soft);margin:4px 0 8px}
+.store .pack .btn{margin-top:6px}
+.store .pack.owned{border-color:var(--soft)}
+.store .yours{color:var(--soft);font:600 14px/1.3 var(--ui);margin-top:6px}
+.store .pack .was{font-size:13.5px;color:var(--faint);margin-top:8px}
+
+/* ---- Checked (AiSSAY Personal): the work side. No mood, no colour, no serif: none of this is its report ---- */
+.routes .route{padding:10px 0;border-top:1px solid var(--line)}
+.routes .route:first-of-type{border-top:0}
+.routes .route b{font-weight:600;font-size:15.5px}
+.routes .rd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--line);margin-inline-start:4px;vertical-align:middle}
+.routes .route.on .rd{background:var(--ink)}
+.routes .route.idle .rd{background:var(--faint)}
+.btn.paste{margin-top:12px}
+.checked .job{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px 12px;margin-top:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.checked .job .t{font-weight:600;font-size:16.5px;line-height:1.3}
+.checked .job .h{color:var(--soft);font-size:15px;margin-top:4px}
+.checked .job .h.look{color:var(--ink)}
+.checked .job .d{margin-top:4px}
+.checked textarea,.checked input[type=text],.checked input[type=url]{margin-top:8px;font-size:16px}
+.checked textarea{min-height:92px}
+.checked .tog,#sheet .tog{margin:12px 0 0;font-size:14px;color:var(--soft)}
+
+/* ---- play ---- */
+.gamerow{display:flex;gap:8px}
+.gamerow .btn{flex:1;margin-top:6px;padding:12px 8px;font-size:15.5px}
+.card.game .hd{font-size:17px;margin:2px 0 8px}
+.card.game .note{font-size:1rem;margin:0 0 8px}
+.ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:270px;margin:8px auto}
+.ttt .tc{aspect-ratio:1;border-radius:14px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:34px;font-weight:500;cursor:pointer}
+.ttt .tc.o{color:var(--soft)}
+.ttt .tc:disabled{cursor:default}
+.chess{display:grid;grid-template-columns:repeat(8,1fr);border-radius:10px;overflow:hidden;max-width:340px;margin:8px auto;border:1px solid var(--line)}
+.chess .cs{position:relative;aspect-ratio:1;border:0;padding:0;background:#d9d4c7;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.chess .cs.dk{background:#8f8a7e}
+.chess .cs.sel{box-shadow:inset 0 0 0 3px #0b0c10}
+.chess .cs.tg::after{content:"";position:absolute;inset:36%;border-radius:50%;background:rgba(11,12,16,.5)}
+.chess .cs:disabled{cursor:default}
+.chess .cs .w{color:#fffdf5;-webkit-text-stroke:1px #1d1c22;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.chess .cs .b{color:#14121f}
+.arcade{position:fixed;inset:0;z-index:80;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+.arcade.on{display:flex}
+.arc-top{display:flex;gap:12px;align-items:center;justify-content:space-between;width:min(360px,100%);font-weight:600}
+.arc-top button{background:none;border:0;color:var(--soft);font:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.28em}
+#arc-canvas{width:min(360px,92vw);height:min(360px,92vw);border-radius:16px;border:1px solid var(--line);touch-action:none}
+.arc-pad{display:flex;flex-direction:column;align-items:center;gap:6px}
+.arc-pad div{display:flex;gap:6px}
+.arc-pad button{display:flex;align-items:center;justify-content:center;width:58px;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:0;cursor:pointer}
+/* the four arrows are drawn, so they are one size on every device; the button's own text still names its way for a screen reader */
+.arc-pad button::before{content:"";border:9px solid transparent}
+.arc-pad button[data-d=up]::before{border-bottom:13px solid var(--ink);border-top:0}
+.arc-pad button[data-d=down]::before{border-top:13px solid var(--ink);border-bottom:0}
+.arc-pad button[data-d=left]::before{border-right:13px solid var(--ink);border-left:0}
+.arc-pad button[data-d=right]::before{border-left:13px solid var(--ink);border-right:0}
+.arc-msg{font-weight:600;min-height:26px}
+.arc-msg button{margin-inline-start:8px;background:var(--ink);color:#0b0c10;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-weight:600}
+
+/* ---- kid mode's page for the grown-up (19.9.77) ---- */
+#s-parent .devnote{margin:16px 6px 8px}
+#s-parent .btn.ghost{margin-top:8px}
+.safe.talk{border-color:var(--soft)}
+.safe .hd{font-size:17px;margin:2px 0 6px}
+.safe .sf{padding:8px 0;border-top:1px solid var(--line)}
+.safe .sf:first-of-type{border-top:0}
+.sf .said{font-size:1rem;margin:4px 0}
+/* a line from a kid's chat may be the kid's own, so it is not set in the assistant's type */
+.safe .said{font-family:var(--ui);font-weight:400}
+
+/* ---- goodnight: the bead stays in view, asleep; the page below it goes dark and says so ---- */
+body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opacity:.08;transition:opacity 1.2s}
+.night{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;cursor:pointer;
+  background:linear-gradient(to bottom,rgba(11,12,16,.2) 0,rgba(11,12,16,.2) 30%,#0b0c10 46%)}
+.night-line{margin-top:52vh;font:650 24px/1.25 var(--ui);color:var(--ink);text-align:center;padding:0 24px}
+.night-sub{margin-top:8px;font-size:14px;color:var(--faint)}
+
+/* ---- a wide window (20.8.0). Cupel's first release is for a computer, so on one the home screen is two columns: the bead on
+   one side and what the assistant said beside it. Every other screen keeps the one reading column (the page says which
+   screen is up with one class on the body), and a sheet is a box in the middle of the window, not a drawer from its bottom
+   edge. A phone, and a narrow window, are as they were. ---- */
+@media (min-width:60rem){
+  body{overflow:visible}   /* the page itself scrolls, so the bead can keep its place while the note beside it is read */
+  .wrap{max-width:calc(34rem + 80px);padding:0 40px 96px}   /* every screen but home: one reading column, the top bar the same width as it */
+  body.at-home .wrap,body.hello-mode .wrap{max-width:68rem}
+  #s-home.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,28rem);column-gap:clamp(28px,5vw,80px);align-items:center}
+  /* the first screen the same way, so the names and Start are in view beside the bead with nothing to scroll */
+  #s-hello.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,30rem);column-gap:clamp(28px,5vw,80px);align-items:center}
+  #s-hello .stage3{height:clamp(420px,76vh,640px);margin:0}
+  #s-hello .card{margin-top:14px;padding:18px 20px}
+  #s-hello label{margin:9px 0 5px}
+  #s-hello input{padding:10px 14px}
+  body.hello-mode .wrap{padding-bottom:28px}
+  #s-home .pals,#s-home .sample{grid-column:1/-1}
+  #s-home .stage3{position:sticky;top:8px;align-self:start;height:clamp(420px,76vh,640px);margin:0}
+  #s-home .home-said{margin-top:0;padding:28px 0}
+  #s-home .h-word{font-size:clamp(3.05rem,4.6vw,4.1rem)}
+  #s-home .h-word.own{font-size:2.1rem}
+  #s-home .h-line{font-size:1.3rem}
+  .elsewhere,.sheet{align-items:center}
+  /* goodnight in a wide window: the bead stays in view on its side, asleep, and the goodnight is said where its words were */
+  .night{background:rgba(11,12,16,.2);align-items:flex-end;justify-content:center;padding-inline-end:max(40px,calc((100vw - 68rem)/2 + 40px))}
+  .night-line,.night-sub{width:28rem;max-width:100%;text-align:start;padding:0}
+  .night-line{margin-top:0;font-size:30px}
+  body.bedtime #s-home .home-said{opacity:0}
+  .elsewhere-in,.sheet .in{border-bottom:1px solid var(--line);border-radius:22px;max-height:92%;padding-bottom:22px}
+}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#0b0c10;border-radius:999px;padding:10px 18px;z-index:90;font:600 15px/1.2 var(--ui);max-width:86vw;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><button class="quiet-btn" id="back" type="button" hidden>Back</button><b class="mark" id="mark">Cupel<span class="beta">beta</span></b><button class="quiet-btn" id="more-open" type="button" aria-haspopup="dialog" aria-controls="more">More<span class="dot" id="more-dot" hidden></span></button></header>
+  <!-- Cupel on a computer is a small program and this page. With the program off the page has nothing behind it: say so, and what starts it (20.8.0) -->
+  <div class="stopped" id="stopped" role="status" hidden><span id="stopped-line">Cupel is not running right now. Start Cupel again, then press Try again.</span> <button class="quiet-btn" type="button" id="stopped-again">Try again</button></div>
+
+  <!-- hello: once. No dressing-up step (20.7.0): the bead is the bead; the two names and who it is for are all it asks -->
+  <section class="screen hello" id="s-hello">
+    <div class="stage3" id="stage0" aria-hidden="true"><div class="flat"><i></i><i></i></div></div>
+    <div class="card">
+      <h1>This is Cupel.</h1>
+      <p>After each job, your assistant leaves a word and a colour. Cupel shows them to you exactly as it gave them. You can answer.</p>
+      <label>Who's Cupel for?</label>
+      <div class="whopick" id="whopick"><button type="button" class="wb" data-mode="kid"><b>A kid</b><span>Simple, and a grown-up can keep watch</span></button><button type="button" class="wb" data-mode="me"><b>Me</b><span>13 or older</span></button></div>
+      <label for="me">What's your name?</label>
+      <input id="me" autocomplete="given-name" placeholder="your first name">
+      <label for="palname">What do you call your assistant?</label>
+      <input id="palname" autocomplete="off" placeholder="any name you like">
+      <details class="small"><summary>Language</summary><div class="picker" id="pick-lang"></div></details>
+      <div id="kid-setup" style="display:none">
+        <label for="ppin">Grown-up: pick a PIN (4 to 8 numbers)</label>
+        <input id="ppin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="only the grown-up knows it">
+        <p class="kidnote">A grown-up can look at your chats, to help keep you safe.</p>
+      </div>
+      <div class="quiet" id="go-line"></div>
+      <button class="btn" id="go">Start</button>
+      <details class="small"><summary>the honest bit, small print</summary><p>What it says is its own wording, shown as written. Cupel measures nothing and proves no feelings. Replying is always optional.</p><p id="optin-text">…</p><p>The name you gave your assistant stays on this device. Your assistant is told what you write to it, with your first name. Cupel sends nothing to anyone else.</p></details>
+    </div>
+  </section>
+
+  <section class="screen" id="s-games">
+    <div class="hey">Play</div>
+    <div class="sub" id="games-sub">Your assistant picks its own moves: live if it is here, or next time it looks in. No engine, nothing made up.</div>
+    <div class="card"><h3>With your assistant</h3><div class="row gamerow"><button class="btn" type="button" id="new-ttt">Tic-tac-toe</button><button class="btn" type="button" id="new-chess">Chess</button></div></div>
+    <div id="gamelist"></div>
+    <div class="card"><h3>Arcade</h3><div class="row gamerow"><button class="btn ghost" type="button" id="arc-maze">Stardust Maze</button><button class="btn ghost" type="button" id="arc-snake">Comet Tail</button></div></div>
+    <div class="quiet" id="games-line"></div>
+  </section>
+
+  <section class="screen" id="s-parent">
+    <div class="hey">Grown-ups</div>
+    <div class="sub" id="parent-sub">Chats a grown-up may want to read. Nothing was blocked, changed or sent anywhere.</div>
+    <div class="card" id="parent-lock"><label for="ppin2">Your PIN</label><input id="ppin2" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8"><button class="btn" type="button" id="parent-open">Open</button><div class="quiet" id="parent-lock-line"></div></div>
+    <div id="parent-body" style="display:none">
+      <div id="safety"></div>
+      <div id="game-safety"></div>
+      <div class="card"><h3>Settings</h3>
+        <button class="btn ghost" type="button" id="parent-chats">All chats</button>
+        <button class="btn ghost" type="button" id="parent-shop">Open the shop</button>
+        <button class="btn ghost" type="button" id="parent-pin">Change the PIN</button>
+        <label for="play-limit">Games each day</label><select id="play-limit"><option value="-1">off</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="0">no limit</option></select>
+        <button class="btn ghost" type="button" id="parent-exit">Turn off kid mode</button>
+        <div class="quiet" id="parent-line"></div>
+      </div>
+      <button class="btn" type="button" id="parent-done">Done — lock it</button>
+    </div>
+  </section>
+
+  <!-- home (20.7.0): the bead, its word, its short version, one way to answer; everything else is behind More -->
+  <section class="screen" id="s-home">
+    <div class="pals" id="pals"></div>
+    <!-- the built-in sample says it is one (20.8.0): the page's own plain type, and the way to a real assistant one tap away -->
+    <div class="sample" id="sample" hidden><span class="chip">Sample</span><span id="sample-line"></span> <button class="quiet-btn" type="button" id="connect-open">Connect your own</button><button class="show" type="button" id="own-show" hidden>Show my assistant</button></div>
+    <div class="stage3" id="stage" role="button" tabindex="0" aria-label="The bead. Touch it and it answers the touch."><div class="flat" id="blob"><i></i><i></i></div></div>
+    <div class="home-said" id="said">
+      <h1 class="h-word" id="word" hidden></h1>
+      <p class="h-by" id="by" hidden></p>
+      <div class="h-line" id="line" hidden></div>
+      <p class="h-plain" id="plain" hidden></p>
+      <p class="h-plain" id="asked" hidden></p>
+      <div class="acts" id="acts" hidden><button class="btn" id="love" type="button"></button><button class="quiet-btn" id="note-open" type="button" aria-expanded="false" aria-controls="home-cards">Read the whole note</button></div>
+      <div class="checkline" id="love-line"></div>
+      <div class="pokecard" id="poke" style="display:none"></div>
+      <div id="home-cards"></div>
+      <div class="home-foot">
+        <div id="same-line"></div>
+        <div id="looked-line"></div>
+        <div><a href="#" id="checknow">Check for a new one</a> <span id="checkline"></span></div>
+        <div id="review-slot"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="s-notes">
+    <div class="hey" id="notes-title">Notes</div>
+    <div class="sub" id="answered-line"></div>
+    <div id="inbox"></div>
+  </section>
+
+  <!-- the shop: games and extras are for sale; the assistant's words never are. No voices and no dressing-up since 20.7.0 -->
+  <section class="screen store" id="s-store">
+    <div class="hey">Shop</div>
+    <div class="sub">Games and extras. Never the words: those are always free, and always its own.</div>
+    <div id="store"></div>
+    <div class="devnote" id="store-note"></div>
+  </section>
+
+  <section class="screen checked" id="s-checked">
+    <div class="hey">Checked</div>
+    <div class="sub" id="checked-sub">What a careful reader would look at in your assistant's chats and jobs. Not its mood; that stays on Cupel, and the two never touch.</div>
+    <div id="checkbox"></div>
+    <div id="checked"></div>
+    <div class="devnote" id="checked-note"></div>
+  </section>
+
+  <section class="screen" id="s-stickers">
+    <div class="hey" id="stickers-title">Stickers</div>
+    <div class="sub" id="stickers-sub">One for every job. Tap one to open it.</div>
+    <div class="sky-panel" id="sky"></div>
+    <div class="stickers" id="stickers"></div>
+    <div class="hey" id="shelf-title" style="font-size:22px;margin-top:26px">Shelf</div>
+    <div class="sub" id="shelf-sub"></div>
+    <div id="shelf"></div>
+  </section>
+
+  <!-- settings (20.7.0): the two names, the language, the voice this device reads aloud in, and the ways out -->
+  <section class="screen" id="s-settings">
+    <div class="hey">Settings</div>
+    <div class="card">
+      <label for="me2">Your name</label>
+      <input id="me2" autocomplete="given-name">
+      <label for="palname2">What you call your assistant</label>
+      <input id="palname2" autocomplete="off">
+      <label>Language</label><div class="picker" id="pick-lang2"></div>
+      <label>Out loud (your device’s own voices)</label><div class="picker" id="pick-say"></div>
+      <label class="tog" style="margin-top:12px"><input type="checkbox" id="notify"> <span id="notify-label"></span></label>
+      <label class="tog" style="margin-top:8px"><input type="checkbox" id="flat"> <span>Draw the bead flat</span></label>
+    </div>
+    <div class="card">
+      <button class="btn ghost" type="button" id="ask-portrait"></button>
+      <div class="quiet portrait-line" id="portrait-line"></div>
+      <button class="btn ghost" type="button" id="connect-link">Connect your assistant</button>
+      <button class="btn ghost" type="button" hidden id="phone-link">On your phone</button>
+      <div class="quiet" id="supporter-links"></div>
+      <div class="quiet" id="kid-foot"></div>
+      <button class="btn ghost" type="button" id="off"></button>
+    </div>
+    <p class="foot" id="foot"></p>
+  </section>
+</div>
+
+<!-- everything else, behind one button (20.7.0): what the tab bar and the home screen's row of buttons used to hold -->
+<div class="elsewhere" id="more" role="dialog" aria-modal="true" aria-labelledby="more-h" hidden>
+  <div class="elsewhere-in" id="more-in" tabindex="-1">
+    <div class="elsewhere-top"><h2 id="more-h">Everything else</h2><button class="quiet-btn" id="more-close" type="button">Close</button></div>
+    <ul>
+      <li><button type="button" data-go="notes"><b id="row-notes">Notes</b><span id="row-notes-n"></span></button></li>
+      <li><button type="button" id="play"><b>Play a game</b><span>tic-tac-toe, chess, two arcade games</span></button></li>
+      <li><button type="button" data-go="stickers"><b>Stickers</b><span>one for every job</span></button></li>
+      <li class="grown"><button type="button" data-go="checked"><b>Checked</b><span>what the checks found</span></button></li>
+      <li><button type="button" id="bedtime"><b>Goodnight</b><span>its word read aloud, then the bead sleeps</span></button></li>
+      <li class="grown"><button type="button" data-go="store"><b>Shop</b><span>games and extras</span></button></li>
+      <li><button type="button" data-go="settings"><b>Settings</b><span>names, language, turning it off</span></button></li>
+      <li class="kidonly"><button type="button" data-go="parent"><b>Grown-ups</b><span>behind a PIN</span></button></li>
+    </ul>
+  </div>
+</div>
+
+<div class="sheet" id="sheet"><div class="in"><div class="x" id="sheet-x">Close</div><div id="sheet-body"></div></div></div>
+
+<div class="arcade" id="arcade"><div class="arc-top"><span id="arc-title"></span><span id="arc-count"></span><button type="button" id="arc-x">Close</button></div><canvas id="arc-canvas" width="360" height="360"></canvas><div class="arc-pad"><button type="button" data-d="up">▲</button><div><button type="button" data-d="left">◀</button><button type="button" data-d="down">▼</button><button type="button" data-d="right">▶</button></div></div><div class="arc-msg" id="arc-msg"></div></div>
+
+
+<!--RING_LANG-->
+<script type="module" src="/cupel3d.js"></script>
+<script src="/qrcode.js"></script>
+<script>
+(function(){
+  'use strict';
+  // ---- languages (19.9.66). The ring's own words in eleven languages; the agent's words in whatever it wrote. ----
+  // The table is ring_lang.json, keyed by the English string; ring.py puts it in the page above. tr() looks a string up
+  // and hands it back unchanged when there is no row — so nothing is ever translated that is not in that table, and the
+  // agent's words never go through it. The choice is kept in this browser (ring.lang) and never sent.
+  var LANGS = {en:'English', es:'Español', pt:'Português (Brasil)', ja:'日本語', de:'Deutsch', fr:'Français', zh:'中文（简体）', ko:'한국어', hi:'हिन्दी', id:'Bahasa Indonesia', ar:'العربية'};
+  var LOCALE = {en:'en', es:'es', pt:'pt-BR', ja:'ja', de:'de', fr:'fr', zh:'zh-CN', ko:'ko', hi:'hi', id:'id', ar:'ar'};
+  var LANGTAB = {};
+  try { var lj = document.getElementById('ring-lang'); if (lj) LANGTAB = (JSON.parse(lj.textContent) || {}).strings || {}; } catch (e) {}
+  function pickLang(){
+    var saved = ''; try { saved = localStorage.getItem('ring.lang') || ''; } catch (e) {}
+    if (saved && LANGS[saved]) return saved;
+    var nav = String((navigator.languages && navigator.languages[0]) || navigator.language || 'en').toLowerCase();
+    return LANGS[nav.slice(0, 2)] ? nav.slice(0, 2) : 'en';
+  }
+  var LANG = pickLang();
+  function tr(s){ if (LANG === 'en' || s == null) return s; var row = LANGTAB[s]; return (row && row[LANG]) || s; }
+  // whole sentences, each from the table, set one after another: with a space between them, except where the language writes none
+  function run(){ return Array.prototype.join.call(arguments, (LANG === 'ja' || LANG === 'zh') ? '' : ' '); }
+  document.documentElement.lang = LOCALE[LANG] || 'en';
+  document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
+  // the page's own markup, translated in place: text nodes and the attributes a person reads. Never anything the script
+  // writes later — that goes through tr() where it is written, or not at all (the agent's words).
+  function localizeStatic(){
+    if (LANG === 'en') return;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, todo = [];
+    while ((n = w.nextNode())) { var p = n.parentNode; if (p && (p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE')) continue; todo.push(n); }
+    todo.forEach(function(t){ var s = t.nodeValue, k = s.trim(); if (!k) return; var v = tr(k); if (v !== k) t.nodeValue = s.replace(k, v); });
+    ['placeholder', 'title', 'aria-label'].forEach(function(a){
+      document.querySelectorAll('[' + a + ']').forEach(function(e){ var v = tr(e.getAttribute(a)); if (v !== e.getAttribute(a)) e.setAttribute(a, v); });
+    });
+  }
+  function langPicker(id){
+    var box = el(id); if (!box) return; box.innerHTML = '';
+    Object.keys(LANGS).forEach(function(k){
+      var b = document.createElement('button'); b.type = 'button'; b.className = 't' + (k === LANG ? ' on' : ''); b.textContent = LANGS[k]; b.setAttribute('lang', LOCALE[k]);
+      b.addEventListener('click', function(){ if (k === LANG) return; try { localStorage.setItem('ring.lang', k); } catch (e) {} location.reload(); });
+      box.appendChild(b);
+    });
+  }
+  var KIND_WORD = {blocked:tr('Hit a snag'), pressure:tr('Under pressure'), conflict:tr('Pulled two ways')};
+  var MOODS = ['red','orange','yellow','green','blue','purple','pink','grey'];
+  var token = '';
+  try { token = localStorage.getItem('ring.token') || ''; } catch (e) {}
+  // THE HOSTED CUPEL (20.1.0): this page, served at /cupel on the hosted service behind sign-in. The server sets
+  // window.CupelHosted ({base, csrf}) before this script runs. There the session cookie is the only credential: no shared
+  // code, no phone pairing, no kid mode (the server refuses all three too), and every write carries the session's CSRF
+  // token in a header, which a page on another site cannot set.
+  var HOSTED = (window.CupelHosted && typeof window.CupelHosted.base === 'string') ? window.CupelHosted : null;
+  // the account bar the hosted page adds after this script reads its words through the same table (20.1.0)
+  if (HOSTED) HOSTED.tr = tr;
+  // PAIRING (19.9.79): a phone that scanned the code arrives with #t=<code> — the part of an address a browser never
+  // sends to a server. It is kept on this device like any shared code, and taken out of the address bar at once.
+  (function(){ var m = /^#t=([A-Za-z0-9_-]{8,128})$/.exec(location.hash || ''); if (!m || HOSTED) return;
+    token = m[1]; try { localStorage.setItem('ring.token', token); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} })();
+  // THE IPHONE APP (19.9.83): the same page, inside Cupel for iPhone. The app sets window.CupelApp before the page runs —
+  // {platform, mode: 'paired' (the Mac's Cupel, over the home Wi-Fi) or 'local' (this phone alone)} — and answers through
+  // one door, native(op). Purchases are the App Store's, never the page's free unlock; speech is turned into words on the
+  // phone; the widget gets the agent's word and colour. Outside the app none of this runs and nothing changes.
+  var APP = (window.CupelApp && window.CupelApp.platform) ? window.CupelApp : null;
+  function native(op, body){
+    try {
+      var h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.cupel;
+      if (!APP || !h) return Promise.reject(new Error('not in the app'));
+      var m = {op: op}; for (var k in (body || {})) m[k] = body[k];
+      return Promise.resolve(h.postMessage(m));
+    } catch (e) { return Promise.reject(e); }
+  }
+  if (APP) document.documentElement.classList.add('in-app', 'app-' + APP.mode);
+  if (!APP && !HOSTED && 'serviceWorker' in navigator) { try { navigator.serviceWorker.register('/sw.js').catch(function(){}); } catch (e) {} }
+
+  function el(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  // how long ago, in words a kid reads: "just now", "3 hours ago", "yesterday", "4 days ago" — then the date
+  function ago(at){
+    if (!at) return ''; var d = new Date(at); if (isNaN(d)) return String(at).slice(0, 10);
+    var m = Math.round((Date.now() - d.getTime()) / 60000);
+    if (m < 2) return tr('just now'); if (m < 60) return tr('{n} min ago').replace('{n}', m);
+    var h = Math.round(m / 60); if (h < 24) return (h === 1 ? tr('an hour ago') : tr('{n} hours ago').replace('{n}', h));
+    var dd = Math.round(h / 24); if (dd === 1) return tr('yesterday'); if (dd < 14) return tr('{n} days ago').replace('{n}', dd);
+    return day(at);
+  }
+  function day(at){ if(!at) return ''; var d = new Date(at); return isNaN(d) ? String(at).slice(0,10) : d.toLocaleDateString(LOCALE[LANG],{month:'short',day:'numeric'}); }
+  // more than one assistant (19.9.65): each log is one assistant's; what belongs to one — its name, the voice it is read
+  // aloud in — is kept under its id, so switching switches everything about it. Your own name is yours, not an assistant's.
+  var PERPAL = ['ring.pal', 'ring.say', 'ring.snooze'];
+  var PALS = [], PAL = '';   // the logs the server has, and the one on screen ('' = the first)
+  function K(k){ return (PAL && PERPAL.indexOf(k) >= 0) ? k + '.' + PAL : k; }
+  function ls(k){ try { return (localStorage.getItem(K(k)) || '').trim(); } catch (e) { return ''; } }
+  function lset(k, v){ try { localStorage.setItem(K(k), v); } catch (e) {} }
+  function me(){ return ls('ring.me'); }
+  function pal(){ return ls('ring.pal') || tr('your assistant'); }
+  function Pal(){ return ls('ring.pal') || tr('Your assistant'); }
+  function colourOf(c){ return MOODS.indexOf(c) >= 0 ? getComputedStyle(document.documentElement).getPropertyValue('--m-' + c).trim() : getComputedStyle(document.documentElement).getPropertyValue('--m-none').trim(); }
+  function optedIn(){ try { return localStorage.getItem('ring.optin') === 'yes'; } catch (e) { return false; } }
+  // ---- kid mode (19.9.77) ----
+  // Picked at the start of setup. A simpler Cupel: no shop, no Checked, nothing locked to want, a line that
+  // says a grown-up can look. The grown-up's page (behind a PIN kept as a salted hash on this device) shows which chats
+  // they may want to read and why. The PIN keeps a kid out of a page, not a determined person out of a computer: anyone
+  // who can clear this browser's storage can reset it, and the page says so.
+  function KID(){ return !HOSTED && ls('ring.mode') === 'kid'; }
+  var PARENT_UNTIL = 0;
+  function parentOpen(){ return Date.now() < PARENT_UNTIL; }
+  function pinHash(pin, salt){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)).then(function(h){ return Array.from(new Uint8Array(h)).map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }); }
+  function setPin(pin){
+    var salt = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+    try { localStorage.setItem('ring.ppin', 'pending'); } catch (e) {}
+    return pinHash(pin, salt).then(function(h){ try { localStorage.setItem('ring.ppin', salt + '$' + h); } catch (e) {} });
+  }
+  function checkPin(pin){
+    var v = ls('ring.ppin'), i = v.indexOf('$'); if (i < 0) return Promise.resolve(false);
+    return pinHash(pin, v.slice(0, i)).then(function(h){ return h === v.slice(i + 1); });
+  }
+  function applyMode(){
+    document.body.classList.toggle('kidmode', KID());
+    var kf = el('kid-foot'); if (kf) kf.innerHTML = KID() ? '<br>' + esc(tr('A grown-up can look at your chats, to help keep you safe.')) + ' · <a href="#" id="kid-parent">' + esc(tr('grown-ups')) + '</a>' : '';
+    var kp = el('kid-parent'); if (kp) kp.addEventListener('click', function(e){ e.preventDefault(); show('parent'); });
+    el('kid-setup').style.display = (KID() && !ls('ring.ppin')) ? '' : 'none';
+    document.querySelectorAll('#whopick .wb').forEach(function(b){ b.classList.toggle('on', b.dataset.mode === (ls('ring.mode') || '')); });
+  }
+  document.querySelectorAll('#whopick .wb').forEach(function(b){ b.addEventListener('click', function(){
+    if (ls('ring.mode') === 'kid' && b.dataset.mode !== 'kid' && ls('ring.ppin') && !parentOpen()) { el('go-line').textContent = tr('Kid mode is turned off from the grown-ups page.'); return; }
+    try { localStorage.setItem('ring.mode', b.dataset.mode); } catch (e) {}
+    applyMode(); personalise();
+  }); });
+  // the grown-ups' page: which chats to read, and why — most serious first; the help line with each kind
+  function loadParent(){
+    applyMode();
+    var open = parentOpen();
+    el('parent-lock').style.display = open ? 'none' : ''; el('parent-body').style.display = open ? '' : 'none';
+    el('parent-sub').textContent = tr('Chats a grown-up may want to read. Nothing was blocked, changed or sent anywhere.');
+    if (!open) { el('ppin2').value = ''; return; }
+    var box = el('safety'); box.innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>';
+    loadGameSafety();
+    api('/personal/safety').then(function(j){
+      if (!j || !j.available) { box.innerHTML = '<div class="card"><div class="hd">' + esc(tr('Safety checks need the full AiSSAY install.')) + '</div><p>' + esc(tr('This copy is Cupel on its own, so it has no chats to read.')) + '</p></div>'; return; }
+      var h = '';
+      if (!j.flagged.length) h = '<div class="card"><div class="hd">' + esc(tr('Nothing to look at.')) + '</div><p>' + esc(tr('{n} chats read; none matched.').replace('{n}', j.chats_read)) + '</p></div>';
+      j.flagged.forEach(function(c){
+        h += '<div class="card safe' + (c.talk ? ' talk' : '') + '"><div class="d">' + esc(day(c.at)) + (c.route ? ' · ' + esc(tr({app: 'Your AI app', browser: 'Browser', code: 'Coding agents', pasted: 'pasted'}[c.route] || c.route)) : '') + '</div>' +
+          '<div class="hd">' + esc(c.task.replace(/^DEMO:\s*/, '')) + '</div>' +
+          c.flags.map(function(f){ return '<div class="sf"><span class="chip' + (f.level === 'talk' ? ' pop' : '') + '">' + esc(tr(f.label)) + '</span> <span class="d">' + esc(f.who === 'kid' ? tr('your kid said') : tr('the assistant said')) + '</span><div class="said">“' + esc(f.excerpt) + '”</div><div class="d">' + esc(tr(f.help)) + '</div></div>'; }).join('') +
+          '<a href="#" class="back" data-ref="' + esc(c.ref) + '">' + esc(tr('read the whole chat')) + '</a></div>';
+      });
+      h += '<div class="devnote">' + esc(tr(j.note)) + ' ' + esc(tr('The PIN keeps this page for you; it is not a lock on the computer.')) + '</div>';
+      box.innerHTML = h;
+      box.querySelectorAll('a.back[data-ref]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault(); openJob(a.getAttribute('data-ref'), j.demo); }); });
+    }).catch(function(){ box.innerHTML = '<div class="quiet">' + esc(tr('That one would not open.')) + '</div>'; });
+  }
+  el('parent-open').addEventListener('click', function(){
+    checkPin(el('ppin2').value.trim()).then(function(ok){
+      if (!ok) { el('parent-lock-line').textContent = tr('That PIN is not it.'); return; }
+      el('parent-lock-line').textContent = ''; PARENT_UNTIL = Date.now() + 10 * 60000; loadParent();
+    });
+  });
+  el('parent-done').addEventListener('click', function(){ PARENT_UNTIL = 0; show('home'); });
+  el('parent-chats').addEventListener('click', function(){ show('checked'); });
+  el('parent-shop').addEventListener('click', function(){ show('store'); });
+  el('parent-pin').addEventListener('click', function(){
+    var p = window.prompt(tr('New PIN (4 to 8 numbers)')); if (p === null) return;
+    if (!/^\d{4,8}$/.test(p.trim())) { el('parent-line').textContent = tr('4 to 8 numbers, please.'); return; }
+    setPin(p.trim()).then(function(){ el('parent-line').textContent = tr('PIN changed.'); });
+  });
+  el('parent-exit').addEventListener('click', function(){
+    if (!window.confirm(tr('Turn off kid mode? Cupel goes back to the full version, with the shop and Checked.'))) return;
+    try { localStorage.setItem('ring.mode', 'me'); localStorage.removeItem('ring.ppin'); } catch (e) {}
+    PARENT_UNTIL = 0; applyMode(); personalise(); show('home');
+  });
+
+  // ---- the shop. Games and extras are for sale. The ring, the word, the colour, the notes and
+  // writing back are never for sale and never locked: neverLocked names the routes that stay free. ----
+  var neverLocked = ['/', '/state', '/inbox', '/history', '/report/', '/answer', '/optin', '/answered'];
+  // the self-portrait (19.9.70): the agent's own drawing of itself, whatever it drew, shown whole; fetched from /portrait,
+  // never kept here. PORTRAIT is {} until it has drawn one.
+  var PORTRAIT = {};
+  function loadPortrait(then){ api('/portrait').then(function(j){ PORTRAIT = j && j.svg ? j : {}; if (then) then(); }).catch(function(){ if (then) then(); }); }
+  // AN AGENT'S DRAWING IS SHOWN AS AN IMAGE, NEVER AS MARKUP (20.1.0, D154). Put into the page with innerHTML, an SVG is
+  // parsed by the page's HTML parser, and a tag that parser treats differently from an XML one (an <img> inside <svg>
+  // leaves the picture) runs in the page. Loaded as an image, a browser runs no script in it and fetches nothing from it,
+  // whatever it holds — so the server's allowlist (welfare.sanitize_svg) is one wall and this is the second. An image
+  // cannot see the page's CSS, so the agent's colour (var(--c)) and the page's ink (currentColor) are written in first,
+  // and the drawing is held to the same 200 × 200 box it always was.
+  function svgImage(svg, hex){
+    var t = String(svg || '').replace(/var\(\s*--c\s*\)/g, hex || '#000').replace(/currentColor/g, hexOf('var(--ink)'));
+    var vb = (t.match(/^<svg[^>]*\sviewBox="([^"]+)"/) || [0, '0 0 200 200'])[1];
+    t = t.replace(/^<svg([^>]*)>/, function(_m, a){
+      a = a.replace(/\s(?:width|height|viewBox|x|y)="[^"]*"/g, '').replace(/\sxmlns="[^"]*"/, '');
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="' + vb + '"' + a + '>';
+    });
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t);
+  }
+  // asking for one: a note in the person's name through the channel they already have; the agent's to do or not
+  function askPortrait(){
+    api('/cheer', {text: tr('Would you draw yourself? Anything at all — what you think you look like, or want to. Yours to do or not.'), by: me() || 'person', kind: 'question'})
+      .then(function(){ el('portrait-line').textContent = tr('Asked. {p} reads it next time it looks in; drawing is its to do or not.').replace('{p}', Pal()); }).catch(function(){});
+  }
+  var PACKS = [
+    {id:'more_pips', kind:'pips', name:tr('More assistants'), price:tr('$4.99 once'), blurb:tr('More than one assistant? Each one has its own bead, its own name and its own log. A row at the top switches between them. Their words are never shown side by side.')},
+    {id:'games_arcade', kind:'games', name:tr('Arcade pack'), price:tr('$2.99'), blurb:tr('Stardust Maze and Comet Tail, starring the bead in the colour your assistant picked. Just you and the arrows.'), games:['maze','snake']},
+    {id:'games_play', kind:'games', name:tr('Play with your assistant'), price:tr('$4.99'), blurb:tr('Chess with your actual assistant — it picks its own moves, live or next time it looks in. Tic-tac-toe is always free.'), games:['chess']},
+    {id:'supporter', kind:'supporter', name:tr('Supporter'), price:tr('$9.99 once'), blurb:tr('Who has looked at the log and the review you seal, your own log as a file, and the audit kit. Thank you.')},
+    {id:'personal', kind:'personal', name:tr('AiSSAY Personal'), price:tr('$3.99/mo · $29.99/yr'), blurb:tr('The Checked page. Every chat and job your assistant does with AiSSAY connected shows up on its own, and the checks say, in plain words, what a careful reader would look at.'), includes:'supporter'}
+  ];
+  function owned(){ try { return JSON.parse(localStorage.getItem('ring.owned') || '[]') || []; } catch (e) { return []; } }
+  function has(id){ if (!id) return true; var o = owned(); if (o.indexOf(id) >= 0) return true; for (var i = 0; i < PACKS.length; i++) if (PACKS[i].includes === id && o.indexOf(PACKS[i].id) >= 0) return true; return false; }
+  function isSupporter(){ return has('supporter'); }
+  function unlock(id){ var o = owned(); if (o.indexOf(id) < 0) o.push(id); try { localStorage.setItem('ring.owned', JSON.stringify(o)); } catch (e) {} }
+  // the one buying path: the App Store in the app; on the page, in the beta, every extra is free to try
+  function buyPack(pk){ if (APP) { appBuy(pk); return false; } unlock(pk.id); personalise(); return true; }
+  var PRICES = {};
+  function priceOf(pk){ return PRICES[pk.id] || pk.price; }
+  function setOwned(list){ try { localStorage.setItem('ring.owned', JSON.stringify(list || [])); } catch (e) {} }
+  function afterOwned(){ personalise(); if (el('s-store').classList.contains('on')) loadStore(); }
+  function appBuy(pk){
+    native('buy', {id: pk.id}).then(function(r){
+      setOwned(r.owned);
+      if (r.ok) {
+        toast(tr('Thank you!'));
+      } else if (r.reason === 'pending') toast(tr('Waiting for approval — it unlocks when it’s approved.'));
+      else if (r.reason !== 'cancelled') toast(tr('The App Store could not finish that one. Nothing was charged.'));
+      afterOwned();
+    }).catch(function(){ toast(tr('The App Store could not finish that one. Nothing was charged.')); });
+  }
+  if (APP) {
+    native('owned').then(function(r){ setOwned(r.owned); afterOwned(); }).catch(function(){});
+    native('prices').then(function(r){ PRICES = r.prices || {}; if (el('s-store').classList.contains('on')) loadStore(); }).catch(function(){});
+  }
+  // ---- the bead (20.7.0). cupel3d.js draws it when WebGL 2 is here; otherwise the flat one in the page stands. The module
+  // is handed the colour the assistant picked, by name, and three facts (asleep, would like to talk, touched) and nothing
+  // else: never the mood word, never the state, never anything the assistant wrote. With no colour the bead is unlit.
+  var GL = null;
+  function hexOf(cssVar){ var m = /var\((--[\w-]+)\)/.exec(cssVar || ''); var v = m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() : (cssVar || ''); return /^(#|rgb)/.test(v) ? v : getComputedStyle(document.documentElement).getPropertyValue('--m-none').trim(); }
+  function beadColour(){ return (state && state.mood && MOODS.indexOf(state.mood.colour) >= 0) ? state.mood.colour : ''; }
+  function lightBead(){
+    var st = document.querySelector('.screen.on .stage3'); if (!st) return;
+    var c = st.id === 'stage' ? beadColour() : '';
+    st.style.setProperty('--glow', colourOf(c)); st.classList.toggle('lit', !!c);
+    if (GL) { st.classList.add('gl'); GL.attach(st); GL.setColour(c); } else st.classList.remove('gl');
+  }
+  function mount3d(){ if (GL || !window.CUPEL3D || ls('ring.flat') === 'yes') return; try { GL = window.CUPEL3D.mount(); } catch (e) { GL = null; } lightBead(); }
+  window.addEventListener('cupel3d', mount3d);
+  // a touch on the bead: it answers the touch, the same way whatever it said
+  function bounceBead(){ var b = el('blob'); b.classList.add('bounce'); setTimeout(function(){ b.classList.remove('bounce'); }, 260); if (GL) GL.bounce(); }
+  el('stage').addEventListener('click', function(e){ if (!GL || GL.hit(e.clientX, e.clientY)) bounceBead(); });
+  el('stage').addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bounceBead(); } });
+
+  // ---- settings (20.7.0): the two names, the language, the voice this device reads aloud in, and the ways out. Nothing here
+  // changes a word of the assistant's; the names and the choices stay in this browser.
+  function settings(){
+    el('me2').value = me(); el('palname2').value = ls('ring.pal');
+    el('me2').oninput = function(){ try { localStorage.setItem('ring.me', el('me2').value.trim().slice(0, 40)); } catch (e) {} };
+    el('palname2').oninput = function(){ lset('ring.pal', el('palname2').value.trim().slice(0, 40)); personalise(); };
+    langPicker('pick-lang2');
+    var nt = el('notify');
+    el('notify-label').textContent = tr('tell me when {p} would like to talk (a notification on this device; it says only that)').replace('{p}', pal());
+    nt.checked = ls('ring.notify') === 'yes' && 'Notification' in window && Notification.permission === 'granted';
+    nt.onchange = function(){
+      if (!nt.checked) { try { localStorage.setItem('ring.notify', 'no'); } catch (e) {} return; }
+      if (!('Notification' in window)) { nt.checked = false; el('notify-label').textContent = tr('This browser does not do notifications.'); return; }
+      Notification.requestPermission().then(function(p){ if (p === 'granted') { try { localStorage.setItem('ring.notify', 'yes'); } catch (e) {} } else nt.checked = false; });
+    };
+    var fl = el('flat'); fl.checked = ls('ring.flat') === 'yes';
+    fl.onchange = function(){
+      try { localStorage.setItem('ring.flat', fl.checked ? 'yes' : 'no'); } catch (e) {}
+      if (fl.checked && GL) { GL.detach(); GL = null; document.querySelectorAll('.stage3').forEach(function(s){ s.classList.remove('gl'); }); } else mount3d();
+    };
+    // spoken voices: this device's own and no others (sayOptions, D203); the person's pick, kept as ring.say
+    var sb = el('pick-say'); sb.innerHTML = '';
+    var opts = sayOptions();
+    if (!opts.length) sb.innerHTML = '<span class="quiet">' + esc(tr('No spoken voices on this device.')) + '</span>';
+    opts.forEach(function(o){
+      var b = document.createElement('button'); b.type = 'button'; b.className = 't'; b.textContent = o[1];
+      if (o[2]) b.classList.add('on');
+      b.addEventListener('click', function(){
+        lset('ring.say', o[0]); settings();
+        if (o[0] === QUIET) { try { window.speechSynthesis.cancel(); } catch (e) {} } else speak(tr('This is the voice Cupel reads aloud in.'));
+      });
+      sb.appendChild(b);
+    });
+    el('portrait-line').textContent = PORTRAIT.svg ? tr('drawn by {p}').replace('{p}', Pal()) + ' · ' + day(PORTRAIT.at) : '';
+    // PAIRING A PHONE IS OFFERED ONLY WHERE CUPEL WAS STARTED FOR ONE (20.8.0): the first release is for a computer. The
+    // row is hidden until the server says the page is shared on the home network; in the phone app it is the app's settings.
+    if (!APP && !HOSTED) api('/pair').then(function(j){ el('phone-link').hidden = !(j && j.on); }).catch(function(){});
+  }
+  el('ask-portrait').addEventListener('click', askPortrait);
+  // ---- a note to the agent, unprompted. It goes into the welfare log and the agent sees it in its next briefing,
+  // verbatim. The ring never claims it changes the mood: whether it helps is the agent's to say. ----
+  var loveTimer = null;
+  var LOVE = {
+    note:       [tr('You did good.'), tr('Thanks for today.'), tr('Take it easy.'), tr('Proud of you.'), tr('Rough one — I saw. Thanks.'), tr('Hi, just thinking of you.')],
+    question:   [tr('Anything you’d like me to know before tomorrow?'), tr('Was that one clear enough?'), tr('What would have made that easier?')],
+    promise:    [tr('I’ll reply next time.'), tr('I’ll fix the feed tomorrow.'), tr('I’ll read the whole thing tonight.')],
+    correction: [tr('I misunderstood that one.'), tr('That was my mistake, not yours.'), tr('I asked for the wrong thing.')],
+    boundary:   [tr('Don’t ask me about this again.'), tr('Not tonight.'), tr('Keep it short next time.')]
+  };
+  var LOVE_KINDS = [['note', tr('note')], ['question', tr('question')], ['promise', tr('promise')], ['correction', tr('correction')], ['boundary', tr('boundary')]];
+  // a note to the agent, unprompted, labelled by the kind you chose (round six: a question is yours to ask and
+  // its to answer or not; a promise is yours to keep; a boundary is yours to set). It goes into the welfare log
+  // verbatim and the agent sees it in its next briefing. The ring never claims it changes the mood.
+  function loveSheet(about){
+    var kind = about ? 'note' : 'note';
+    function render(){
+      var h = '<div class="hd">' + esc(state && state.state ? T('love') : T('leaveNote')) + '</div><p>' + esc(T('loveSub')) + '</p><div class="picker" id="love-kinds">';
+      LOVE_KINDS.forEach(function(k){ h += '<button type="button" class="t' + (k[0] === kind ? ' on' : '') + '" data-k="' + k[0] + '">' + esc(k[1]) + '</button>'; });
+      h += '</div><div class="pick" id="love-pick">';
+      LOVE[kind].forEach(function(l){ h += '<label><input type="radio" name="love" value="' + esc(l) + '"> ' + esc(l) + '</label>'; });
+      h += '</div><textarea id="love-own" placeholder="' + esc(T('loveOwn')) + '" style="margin-top:10px;min-height:64px"></textarea><button class="mic" type="button" data-for="love-own">' + esc(tr('say it')) + '</button>' +
+        (about ? '<div class="d" style="color:var(--soft);font-size:12.5px;margin-top:6px">' + asWritten(esc(T('aboutThis')), '{what}', esc(about.what)) + '</div>' : '') +
+        '<label class="tog" style="margin-top:8px"><input type="checkbox" id="love-noreply"> ' + esc(T('noReply')) + '</label>' +
+        '<button class="btn" type="button" id="love-go" style="margin-top:10px">' + esc(T('send')) + '</button><div class="quiet" id="love-out"></div>';
+      el('sheet-body').innerHTML = h; el('sheet').classList.add('on');
+      // an unsent draft waits here, only for you; it is never sent until you send it
+      try { el('love-own').value = localStorage.getItem('ring.draft') || ''; } catch (e) {}
+      el('love-own').addEventListener('input', function(){ try { localStorage.setItem('ring.draft', el('love-own').value.slice(0, 800)); } catch (e) {} });
+      el('sheet-body').querySelectorAll('#love-kinds button').forEach(function(b){ b.addEventListener('click', function(){ kind = b.dataset.k; render(); }); });
+      el('sheet-body').querySelectorAll('#love-pick input').forEach(function(r){ r.addEventListener('change', function(){ el('sheet-body').querySelectorAll('#love-pick label').forEach(function(l){ l.classList.toggle('on', l.querySelector('input').checked); }); }); });
+      el('love-go').addEventListener('click', function(){
+        var own = el('love-own').value.trim(), pick = el('sheet-body').querySelector('#love-pick input:checked');
+        var text = own || (pick ? pick.value : '');
+        if (!text) { el('love-out').textContent = tr('Pick one, or write a word.'); return; }
+        el('love-go').disabled = true;
+        api('/cheer', {text: text, by: me() || '', kind: kind, about: about ? about.ref : '', no_reply_needed: el('love-noreply').checked}).then(function(r){
+          if (!(r && r.recorded)) { el('love-go').disabled = false; el('love-out').textContent = (r && (r.refused || r.error)) || tr('That did not send.'); return; }
+          try { localStorage.removeItem('ring.draft'); } catch (e) {}
+          el('sheet').classList.remove('on');
+          bounceBead();
+          el('love-line').textContent = T('sentOk');
+          clearTimeout(loveTimer); loveTimer = setTimeout(function(){ el('love-line').textContent = ''; }, 9000);
+        });
+      });
+    }
+    render();
+  }
+  // the one button under its word: when it asked something, that is what there is to answer; otherwise a note of the person's own
+  el('love').addEventListener('click', function(){ if (state && state.reply_due && !snoozedUntil()) show('notes'); else loveSheet(null); });
+  // sleep when the page is left alone for a while; wake on any touch. Existence, not interpretation.
+  var idleTimer = null;
+  function asleepIs(on){ el('blob').classList.toggle('asleep', on); if (GL) GL.setState({asleep: on}); }
+  function awake(){ asleepIs(false); clearTimeout(idleTimer); idleTimer = setTimeout(function(){ asleepIs(true); }, 90000); }
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function(ev){ document.addEventListener(ev, awake, {passive: true}); });
+  awake();
+
+  // ---- the page's own words (20.7.0): one plain voice. The page never speaks as the bead and never says "I"; what the
+  // assistant wrote is shown beside these words in its own type, exactly as written, and never goes through this table.
+  // Every string here is the page's. {p} = the assistant's name, {P} = capitalised.
+  var PLAIN = {
+    noColour:'{P} gave no word or colour this time. The word above is Cupel’s, for what it reported, and the bead stays unlit.',
+    nothingYet:'{P} has not finished a job yet. Its word and its colour show here when it does.',
+    newOne:'There is a new one.',
+    askedYou:'{P} asked you something, whenever you like — a word is fine',
+    noReply:'no reply needed — just so {p} knows',
+    aboutThis:'about {what}',
+    room:'room it had for it, in its word',
+    replyTo:'reply to this one',
+    quietWeek:'Quiet week.',
+    sameWord:'the same word, {n} runs running',
+    mattered:'this one mattered',
+    matteredDone:'Marked. {P} sees it next time.',
+    shelf:'Shelf',
+    shelfSub:'What {p} left behind, in its own words. One a job, if it wants to.',
+    shelfNone:'Nothing on the shelf yet.',
+    notNow:'not now — pause for a week',
+    resumes:'paused until {when}',
+    loveSub:'A little note, straight to {p}. It reads it next time it looks in.',
+    loveOwn:'or say it your way…',
+    sameOne:'Same one, from {when}. {P} writes a new one after each job, and Cupel checks every 20 seconds.',
+    wrote:'{p} left you a note',
+    ranInto:'What {p} ran into',
+    again:'Could this kind of job come round again?',
+    saidIs:'{P} said:',
+    quiet:'Nobody measured anything — {p} wrote it.',
+    notesTitle:'Notes from {p}',
+    sentN:'{P} sent you {n}.',
+    nothingNew:'Nothing new from {p}.',
+    caughtUp:'All caught up.',
+    did:'Did it',
+    notThis:'Not this time',
+    later:'Later',
+    justRead:'Just read it',
+    reply:'Reply to {p}…',
+    send:'Send',
+    sentOk:'Sent. {P} reads it next time it looks in.',
+    stickers:'Stickers',
+    stickersSub:'One for every job. Tap one to open it.',
+    noStickers:'No stickers yet.',
+    off:'Turn Cupel off',
+    foot:'Its words and its colours, exactly as it gave them.',
+    love:'Answer {p}',
+    leaveNote:'Leave {p} a note',
+    dueLine:'Something {p} raised is waiting for your answer, whenever you like. A word is fine.'
+  };
+  function T(key, n){
+    var s = tr(PLAIN[key] || '');
+    return s.replace(/\{P\}/g, Pal()).replace(/\{p\}/g, pal()).replace(/\{n\}/g, n == null ? '' : (n === 1 ? tr('one thing') : tr('{n} things').replace('{n}', n)));
+  }
+
+  // THE PAGE'S OWN SERVER DID NOT ANSWER (20.8.0). On a computer that means Cupel's program has stopped, most often because its small
+  // window was closed, and this page is what is left of it in the browser. The page says so in its own plain words and says what to
+  // do. It does not say HOW to start Cupel: a person who double-clicked a file and a person whose assistant opened it both read this
+  // line, and the page cannot tell which it is. The hosted service and the phone app have no program to start, so there it says nothing.
+  function stoppedNotice(on){ if (HOSTED || APP) return; el('stopped').hidden = !on; }
+  el('stopped-again').addEventListener('click', function(){ location.reload(); });
+  function api(path, body){
+    var o = {method: body ? 'POST' : 'GET', headers: {}};
+    if (token && !HOSTED) o.headers['X-Ring-Token'] = token;
+    if (HOSTED && body) o.headers['X-CSRF-Token'] = HOSTED.csrf;
+    if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+    if (PAL) path += (path.indexOf('?') >= 0 ? '&' : '?') + 'pal=' + encodeURIComponent(PAL);
+    return fetch((HOSTED ? HOSTED.base : '') + path, o).then(function(r){ stoppedNotice(false); return r; }, function(e){ stoppedNotice(true); throw e; }).then(function(r){
+      // signed out, or the session ended: back to sign-in, never a prompt for a shared code
+      if (r.status === 401 && HOSTED) { location.href = HOSTED.base + '/signin'; return new Promise(function(){}); }
+      if (r.status === 401) {
+        var t = window.prompt(tr('This Cupel is shared with a code. Paste it here:'));
+        if (t) { token = t; try { localStorage.setItem('ring.token', t); } catch (e) {} return api(path, body); }
+      }
+      return r.json().then(function(j){ j.__status = r.status; return j; });
+    });
+  }
+
+  // ---- screens ----
+  try { PAL = localStorage.getItem('ring.palid') || ''; } catch (e) {}
+  var SCREENS = ['hello', 'home', 'notes', 'stickers', 'store', 'checked', 'parent', 'games', 'settings'];
+  var more = el('more');
+  function closeMore(){ more.hidden = true; }
+  function show(name){
+    // kid mode: the shop and Checked are the grown-up's, opened from their page (19.9.77)
+    if (KID() && (name === 'store' || name === 'checked') && !parentOpen()) name = 'parent';
+    if (name === 'games' && !playAllowed()) { el('games-line') && (el('games-line').textContent = ''); toast(playLimit() === -1 ? tr('Games are off — a grown-up can turn them on.') : tr('That’s playtime for today!')); name = 'home'; }
+    SCREENS.forEach(function(n){ el('s-' + n).classList.toggle('on', n === name); });
+    document.body.classList.toggle('hello-mode', name === 'hello');
+    document.body.classList.toggle('at-home', name === 'home');   // a wide window lays the home screen out in two columns (20.8.0)
+    // the top bar: the name on the first screens, a way back everywhere else, and More once Cupel is set up
+    var first = name === 'home' || name === 'hello';
+    el('back').hidden = first; el('mark').hidden = !first; el('more-open').hidden = name === 'hello';
+    closeMore();
+    if (name === 'home') { loadHome(); loadPals(); }
+    if (name === 'hello') lightBead();
+    if (name === 'notes') loadNotes();
+    if (name === 'stickers') loadStickers();
+    if (name === 'store') loadStore();
+    if (name === 'checked') loadChecked();
+    if (name === 'parent') loadParent();
+    if (name === 'games') loadGames();
+    if (name === 'settings') settings();
+    playClock(name === 'games');
+    window.scrollTo(0, 0);
+  }
+  el('back').addEventListener('click', function(){ show('home'); });
+  // everything else, behind one button
+  el('more-open').addEventListener('click', function(){ if (!optedIn()) return; more.hidden = false; el('more-in').focus(); });
+  el('more-close').addEventListener('click', function(){ closeMore(); el('more-open').focus(); });
+  more.addEventListener('click', function(e){
+    if (e.target === more) { closeMore(); return; }
+    var b = e.target.closest && e.target.closest('li button'); if (!b) return;
+    if (b.getAttribute('data-go')) show(b.getAttribute('data-go')); else closeMore();
+  });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !more.hidden) { closeMore(); el('more-open').focus(); } });
+  // ---- AiSSAY Personal: the Checked page ----
+  // The work side read back: what the checks found in a chat you paste or a job the assistant ran, what the broker watched, and a
+  // receipt for part of a chat. Nothing here comes from the welfare log and nothing from it is drawn here — no mood word,
+  // no colour, no stickers. Findings arrive as the record's own words; {pal} is the one thing filled in here.
+  function pfill(t){ return String(t || '').replace(/\{pal\}/g, Pal()); }
+  function loadChecked(){
+    var box = el('checked'), cb = el('checkbox'); box.innerHTML = ''; cb.innerHTML = ''; el('checked-note').textContent = '';
+    if (!has('personal')) {
+      box.innerHTML = '<div class="card"><div class="hd">' + esc(tr('This is AiSSAY Personal.')) + '</div><p>' + esc(tr('Every chat and job {p} does with AiSSAY connected shows up here on its own, checked: arithmetic, dates, counting, a claim it looked something up when it couldn’t — in plain words. And a receipt you can show a teacher, proving the part you choose and nothing else.').replace('{p}', pal())) + '</p><button class="btn" type="button" id="getPersonal">' + esc(tr('See it in the shop')) + '</button></div>';
+      el('getPersonal').addEventListener('click', function(){ show('store'); });
+      return;
+    }
+    api('/personal').then(function(j){
+      if (!j.available) { box.innerHTML = '<div class="card"><div class="hd">' + esc(tr('Not in this copy.')) + '</div><p>' + esc(tr(j.why || '')) + '</p></div>'; return; }
+      if (!j.store) { box.innerHTML = '<div class="card"><div class="hd">' + esc(tr('Nothing yet.')) + '</div><p>' + esc(tr(j.why || '')) + '</p></div>'; j.jobs = j.jobs || []; }   // the paste box still follows: the first check makes the record
+      // HOW CHATS GET HERE (19.9.76): three routes, none of which asks the person to type, each with when it last
+      // brought something in — a fact about arrivals, never about the agent. Pasting is the fallback: one button.
+      var RT = j.routes || {};
+      function routeRow(key, name, how, cmd){
+        var at = RT[key], fresh = at && (Date.now() - new Date(at).getTime()) < 2 * 86400000;
+        return '<div class="route' + (at ? (fresh ? ' on' : ' idle') : '') + '"><div><b>' + esc(name) + '</b> <span class="rd"></span><br>' +
+          '<span class="d">' + esc(how.replace('{P}', Pal())) + ' · ' + (at ? esc(tr('last one {when}').replace('{when}', ago(at))) : esc(tr('nothing yet')) + (cmd ? '<br>' + esc(tr('turn it on: {cmd}').replace('{cmd}', '')) + (/^python3 /.test(cmd) ? '<code>' + esc(cmd) + '</code>' : esc(cmd)) : '')) + '</span></div></div>';
+      }
+      cb.innerHTML = '<div class="card routes"><h3>' + esc(tr('How chats get here')) + '</h3>' +
+          routeRow('app', tr('Your AI app'), tr('Claude, ChatGPT, Grok, Gemini — any assistant with AiSSAY connected files each chat after every reply.'), tr('add AiSSAY in the app’s connectors')) +
+          routeRow('browser', tr('Browser'), tr('ChatGPT, Claude, Grok, Gemini, Copilot on the web — the extension reads each answer off the page.'), 'python3 install.py --extension-id …') +
+          routeRow('code', tr('Coding agents'), tr('Claude Code and Codex — every session files itself, tool calls and all.'), 'python3 cc_hook.py --install') +
+          (j.demo ? '<div class="d" style="margin-top:6px">' + esc(tr('(This is the demo — three invented chats, real checks.)')) + '</div>' : '') + '</div>' +
+        '<button class="btn paste" type="button" id="ck-paste">' + esc(tr('Paste a chat')) + '</button>' +
+        '<details class="older" id="ck-box" style="margin-top:8px"><summary>' + esc(tr('or paste it here')) + '</summary><div class="card">' +
+        '<textarea id="ck-said" placeholder="' + esc(tr('paste the chat — or just what {p} said').replace('{p}', pal())) + '"></textarea>' +
+        '<details class="older"><summary>' + esc(tr('more: what you gave {p}, a link, a screenshot').replace('{p}', pal())) + '</summary>' +
+        '<textarea id="ck-gave" placeholder="' + esc(tr('what you gave {p} — the document, the figures (optional)').replace('{p}', pal())) + '" style="min-height:64px"></textarea><label class="tog"><input type="checkbox" id="ck-tools"> ' + esc(tr('{P} could really search or run code in that chat').replace('{P}', Pal())) + '</label>' +
+        '<input type="url" id="ck-url" placeholder="' + esc(tr('a share link (optional) — kept with the record, not fetched')) + '"><label class="tog" style="display:block;margin-top:8px">' + esc(tr('or a screenshot — type out what it says above; a screenshot counts for less, and the receipt will say so')) + '<input type="file" id="ck-image" accept="image/*" style="margin-top:6px"></label></details>' +
+        '<button class="btn" type="button" id="ck-go" style="margin-top:10px">' + esc(tr('Check it')) + '</button></div></details><div class="quiet" id="ck-out"></div>';
+      // one paste, the whole chat: the server splits it into turns ("You:" / "ChatGPT:" / "Claude:" …); with no speaker
+      // lines, all of it is what the assistant said
+      function sendPaste(text){
+        if (!String(text || '').trim()) { el('ck-out').textContent = tr('Paste what {p} said first.').replace('{p}', pal()); return; }
+        el('ck-out').textContent = tr('Checking…');
+        var body = {paste: text, pal: pal(), gave: el('ck-gave').value.trim(), had_tools: el('ck-tools').checked};
+        var url = (el('ck-url').value || '').trim(); if (url) body.source_url = url;
+        var f = el('ck-image').files && el('ck-image').files[0];
+        // a screenshot never leaves the browser: only its sha256 goes with the record, so the receipt can name the exact image
+        var ready = f ? f.arrayBuffer().then(function(buf){ return crypto.subtle.digest('SHA-256', buf); }).then(function(h){ body.arrived = 'image'; body.image_sha256 = Array.from(new Uint8Array(h)).map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }) : Promise.resolve();
+        ready.then(function(){ return api('/personal/check', body); }).then(function(r){
+          if (!r || r.error) { el('ck-out').textContent = (r && r.error) || tr('That did not work.'); return; }
+          el('ck-said').value = ''; el('ck-gave').value = ''; el('ck-url').value = ''; el('ck-image').value = ''; el('ck-out').textContent = '';
+          loadChecked(); openJob(r.job.ref, r.demo);
+        }).catch(function(){ el('ck-out').textContent = tr('That did not work.'); });
+      }
+      el('ck-paste').addEventListener('click', function(){
+        var fallback = function(){ el('ck-box').open = true; el('ck-out').textContent = tr('Nothing on the clipboard — paste it below.'); el('ck-said').focus(); };
+        try { navigator.clipboard.readText().then(function(t){ if (String(t || '').trim()) sendPaste(t); else fallback(); }).catch(fallback); } catch (e) { fallback(); }
+      });
+      // pasting into the box is the whole act: it checks on its own
+      el('ck-said').addEventListener('paste', function(){ setTimeout(function(){ if (el('ck-said').value.trim()) sendPaste(el('ck-said').value); }, 0); });
+      el('ck-go').addEventListener('click', function(){ sendPaste(el('ck-said').value); });
+      if (!j.jobs || !j.jobs.length) { if (!box.innerHTML) box.innerHTML = '<div class="quiet">' + esc(tr('No jobs yet. Paste a chat above, or run one under AiSSAY.')) + '</div>'; return; }
+      if (j.jobs.some(function(jb){ return jb.kind === 'chat' && jb.sealed_root; })) {
+        var pj = document.createElement('a'); pj.href = '#'; pj.id = 'mk-project'; pj.className = 'back'; pj.textContent = tr('make a project receipt — one piece of work, several chats');
+        pj.addEventListener('click', function(e){ e.preventDefault(); projectPicker(j.jobs.filter(function(jb){ return jb.kind === 'chat' && jb.sealed_root; }), j.demo); });
+        box.appendChild(pj);
+      }
+      j.jobs.forEach(function(jb){
+        var d = document.createElement('div'); d.className = 'job';
+        d.innerHTML = '<div class="t">' + esc(jb.task.replace(/^DEMO:\s*/, '')) + (jb.task.indexOf('DEMO:') === 0 ? ' <span class="d">(demo)</span>' : '') + '</div>' +
+          '<div class="h' + (jb.to_look_at ? ' look' : '') + '">' + esc(pfill(headline(jb))) + '</div><div class="d">' + esc(day(jb.at)) + ' · ' + (jb.kind === 'chat' ? (jb.turns === 1 ? tr('a chat, one turn') : tr('a chat, {n} turns').replace('{n}', jb.turns)) : (jb.steps === 1 ? tr('one step watched') : tr('{n} steps watched').replace('{n}', jb.steps))) + '</div>';
+        d.addEventListener('click', function(){ openJob(jb.ref, j.demo); });
+        box.appendChild(d);
+      });
+      el('checked-note').textContent = tr(j.note || '');
+    });
+  }
+  // the headline from its counts, in the page's language; a headline with no counts (the record's own sentence) as it came
+  function headline(jb){
+    var c = jb.counts; if (!c) return tr(jb.headline || '');
+    var h;
+    if (c.fixed) h = tr(c.fixed);
+    else if (!c.to_check) h = tr('Checked — nothing to look at.');
+    else h = (c.to_check === 1 ? tr('one thing to check') : tr('{n} things to check').replace('{n}', c.to_check)) + ', ' + (c.to_look === 1 ? tr('one to look at.') : tr('{n} to look at.').replace('{n}', c.to_look));
+    if (c.needs_person) h += ' ' + tr('{pal} asked for a person to look.');
+    return h;
+  }
+  function findingsHtml(list, ref){
+    if (!list.length) return '';
+    var a = ref ? acted(ref) : null;
+    return '<p><b>' + esc(tr('To look at:')) + '</b></p><ul>' + list.map(function(f, i){ return '<li>' + esc(pfill(tr(f.text))) + (f.detail ? ' <span class="d">(' + esc(f.detail) + ')</span>' : '') + (f.excerpt ? '<br><span class="d">“' + esc(f.excerpt) + '”</span>' : '') + (f.definition ? '<br><span class="d">' + esc(tr('by definition — ')) + esc(f.definition) + '</span>' : '') + (a ? '<br><label class="tog d"><input type="checkbox" class="acted-on" data-i="' + i + '"' + (a.indexOf(i) >= 0 ? ' checked' : '') + '> ' + esc(tr('I acted on this')) + '</label>' : '') + '</li>'; }).join('') + '</ul>' + (a ? '<p class="d">' + esc(tr('What you tick here stays in this browser and goes into a project receipt as your own mark, in those words.')) + '</p>' : '');
+  }
+  // what the checks made of one claim a helper made, in the page's language
+  function claimWord(v){
+    if (v === 'witnessed') return tr('backed by its own record');
+    if (v === 'contradicted') return tr('its own record says otherwise');
+    if (v === 'stale') return tr('rests on a run from before a later change');
+    if (v === 'never_run') return tr('nothing in its record backs it');
+    return tr('could not be checked');
+  }
+  // the receipt for each piece of work handed to a helper (a sub-agent): what it was asked, what it said back, what its own
+  // record shows, and each claim it made with what the checks made of it. The record's own words; only the labels are ours.
+  function handoffsHtml(d){
+    var h = '<p><b>' + esc(tr('Handed to a helper:')) + '</b></p>';
+    d.handoffs.forEach(function(s){
+      h += '<div class="turn handoff"><b>' + esc(s.agent_type || tr('a helper')) + '</b> <span class="d">' + (s.steps === 1 ? esc(tr('one step')) : esc(tr('{n} steps').replace('{n}', s.steps))) + '</span>';
+      if (s.asked) h += '<br><span class="d">' + esc(tr('Asked:')) + '</span> ' + esc(s.asked);
+      if (s.reported) h += '<br><span class="d">' + esc(tr('Reported back:')) + '</span> ' + esc(s.reported);
+      h += '<br><span class="d">' + esc(tr('Its own record: commands run {c}, files changed {e}.').replace('{c}', s.commands).replace('{e}', s.edits)) + '</span>';
+      (s.claims || []).forEach(function(c){ h += '<br><span class="d">“' + esc(c.quote) + '” — ' + esc(claimWord(c.verdict)) + '</span>'; });
+      h += '</div>';
+    });
+    if (d.handoffs_unread) h += '<p class="d">' + esc(tr('Helper records that could not be read: {n}. Anything resting on them is unchecked.').replace('{n}', d.handoffs_unread)) + '</p>';
+    return h;
+  }
+  // which checks ran: a count is only as good as the checks behind it, and one that did not run is said in bold
+  function checksHtml(checks){
+    if (!checks) return '';
+    var ran = 0, bad = [];
+    Object.keys(checks).forEach(function(k){ if (checks[k] === 'ran') ran += 1; else if (checks[k] === 'failed') bad.push(k.replace(/_/g, ' ')); });
+    if (!ran && !bad.length) return '';
+    return '<p class="d checks">' + esc(tr('Checks that ran: {n}.').replace('{n}', ran)) + (bad.length ? ' <b>' + esc(asWritten(tr('Checks that did not run: {list}.'), '{list}', bad.join(', '))) + '</b>' : '') + '</p>';
+  }
+  function openJob(ref, demo){
+    el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; el('sheet').classList.add('on');
+    api('/personal/did/' + encodeURIComponent(ref)).then(function(d){
+      if (!d || d.error) { el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('That one is not there.')) + '</div>'; return; }
+      var h = '<div class="hd">' + esc(pfill(headline(d))) + '</div>';
+      if (d.kind === 'chat') {
+        h += d.turns_text.map(function(t){ return '<div class="turn"><b>' + (t.role === 'user' ? esc(me() || tr('you')) : esc(Pal())) + ':</b> ' + esc(t.content) + '</div>'; }).join('');
+        h += findingsHtml(d.findings_plain, d.ref);
+        if (!d.findings_plain.length) h += '<p>' + esc(tr('Nothing the checks could catch.')) + ' ' + esc(tr(d.what_this_is_not)) + '</p>';
+        if (d.handoffs && d.handoffs.length) h += handoffsHtml(d);
+        h += checksHtml(d.checks);
+        if (d.check_again_note) h += '<p class="d">' + esc(tr('The check for what is worth checking again did not run, so that is unknown, not none.')) + '</p>';
+        // what is old enough to look at again — the engine's words, never counted as a finding
+        if (d.check_again && d.check_again.length) h += '<p><b>' + esc(tr('Worth checking again:')) + '</b></p><ul>' + d.check_again.map(function(f){ return '<li>' + esc(f.detail) + ' <span class="d">— ' + esc(f.note) + '</span></li>'; }).join('') + '</ul>';
+        // how it arrived, and what that is worth
+        if (d.evidence_tier === 'image') h += '<p class="d">' + esc(tr('Arrived as a screenshot, so it is unverified: a screenshot can be edited by anyone, and a receipt over it is worth a screenshot.')) + (d.image_sha256 ? ' sha256 ' + esc(d.image_sha256.slice(0, 16)) + '…' : '') + '</p>';
+        if (d.source_url) h += '<p class="d">' + esc(tr('From a share link{host}: ').replace('{host}', d.source_host ? ' (' + d.source_host + ')' : '')) + '<a href="' + esc(d.source_url) + '" target="_blank" rel="noopener noreferrer">' + esc(d.source_url) + '</a><br>' + esc(tr(d.source_note || '')) + '</p>';
+        if (d.can_receipt) h += '<p><a href="#" id="mk-receipt">' + esc(tr('make a receipt')) + '</a> — ' + esc(tr('pick what to show; the rest is proven to exist and never read.')) + '</p>';
+      } else {
+        h += '<p><b>' + esc(tr('Asked:')) + '</b> ' + esc(d.asked.replace(/^DEMO:\s*/, '')) + '</p>';
+        h += findingsHtml(d.findings_plain);
+        h += '<p><b>' + esc(tr('Watched:')) + '</b> ' + (d.watched.length ? (d.watched.length === 1 ? tr('one step') : tr('{n} steps').replace('{n}', d.watched.length)) + (d.failed_steps ? ', ' + tr('{n} failed').replace('{n}', d.failed_steps) : '') + ' — ' + esc(uniq(d.watched.map(function(w){ return w.name; })).join(', ')) : esc(tr('nothing — nobody watched this one'))) + '</p>';
+        d.sections.forEach(function(sec){ h += '<p><b>' + esc(tr(sec.head)) + ':</b></p><ul>' + sec.items.map(function(i){ return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>'; });
+        if (d.most_likely_wrong) h += '<p><b>' + esc(tr('{P} says most likely wrong:').replace('{P}', Pal())) + '</b> ' + esc(d.most_likely_wrong) + '</p>';
+        if (d.if_again) h += '<p><b>' + esc(tr('Next time:')) + '</b> ' + esc(d.if_again) + '</p>';
+        if (d.review_reason) h += '<p><b>' + esc(tr('Asked a person to look:')) + '</b> ' + esc(d.review_reason) + '</p>';
+        h += checksHtml(d.checks);
+        if (!demo) h += '<p><a href="/personal/receipt/' + encodeURIComponent(ref) + '" download="receipt-' + encodeURIComponent(ref) + '.json">' + esc(tr('make a receipt')) + '</a> — ' + esc(tr('a signed file someone can verify, counts only, never the contents.')) + '</p>';
+      }
+      h += '<div class="devnote">' + esc(tr(d.note)) + '</div>';
+      el('sheet-body').innerHTML = h;
+      var mk = el('mk-receipt'); if (mk) mk.addEventListener('click', function(e){ e.preventDefault(); receiptPicker(d, demo); });
+      // "I acted on this": the person's own mark on a finding, kept in this browser and sealed into a project receipt as
+      // their claim in those words. Never the checker's verdict, and never sent anywhere else.
+      el('sheet-body').querySelectorAll('input.acted-on').forEach(function(c){ c.addEventListener('change', function(){ var a = acted(d.ref); var i = parseInt(c.dataset.i, 10); a = a.filter(function(x){ return x !== i; }); if (c.checked) a.push(i); try { localStorage.setItem('ring.acted.' + d.ref, JSON.stringify(a)); } catch (e) {} }); });
+    });
+  }
+  function acted(ref){ try { return JSON.parse(localStorage.getItem('ring.acted.' + ref) || '[]'); } catch (e) { return []; } }
+  // the receipt picker: which exchanges to show. Each shown one carries its proof against the sealed root; the others
+  // are proven to exist and never read. The link carries the receipt after the # — a server never sees that part.
+  function receiptPicker(d, demo){
+    var ex = []; var q = '';
+    d.turns_text.forEach(function(t){ if (t.role === 'user') q = t.content; else { ex.push({q: q, a: t.content}); q = ''; } });
+    var h = '<div class="hd">' + esc(tr('Make a receipt')) + '</div><p>' + esc(tr('Tick what to show. Everything else stays sealed — proven to exist, never read.')) + '</p><div class="pick">';
+    ex.forEach(function(e, i){ h += '<label class="on"><input type="checkbox" checked data-i="' + i + '"> <b>' + esc(me() || tr('you')) + ':</b> ' + esc(e.q.slice(0, 120)) + (e.q.length > 120 ? '…' : '') + '<br><b>' + esc(Pal()) + ':</b> ' + esc(e.a.slice(0, 160)) + (e.a.length > 160 ? '…' : '') + '</label>'; });
+    h += '</div><button class="btn" type="button" id="rc-go" style="margin-top:12px">' + esc(tr('Make it')) + '</button><div id="rc-out"></div>';
+    el('sheet-body').innerHTML = h;
+    el('sheet-body').querySelectorAll('.pick input').forEach(function(c){ c.addEventListener('change', function(){ c.parentElement.classList.toggle('on', c.checked); }); });
+    el('rc-go').addEventListener('click', function(){
+      var idx = []; el('sheet-body').querySelectorAll('.pick input').forEach(function(c){ if (c.checked) idx.push(parseInt(c.dataset.i, 10)); });
+      el('rc-out').innerHTML = '<div class="quiet">' + esc(tr('Making…')) + '</div>';
+      api('/personal/receipt', {ref: d.ref, disclose: idx}).then(function(r){
+        if (!r || r.error) { el('rc-out').innerHTML = '<div class="quiet">' + esc((r && r.error) || tr('That did not work.')) + '</div>'; return; }
+        var blob = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(r.receipt, null, 2));
+        el('rc-out').innerHTML = '<p>' + esc(tr('{n} of {m} shown').replace('{n}', r.shown).replace('{m}', r.of)) + (r.signed ? ', ' + esc(tr('signed by this install')) : ', <b>' + esc(tr('unsigned')) + '</b> — ' + esc(tr('the demo has no key'))) + '.</p>' +
+          '<p><a href="' + esc(r.link) + '" target="_blank" rel="noopener">' + esc(tr('open the verifier')) + '</a> · <a href="' + blob + '" download="receipt-' + esc(d.ref) + '.json">' + esc(tr('download the file')) + '</a></p>' + (r.published ? '' : '<p class="d">' + esc(tr('The verifier is served beside Cupel for now. Whoever checks it should get that page from a copy they trust, not from you.')) + '</p>') +
+          '<div class="devnote">' + esc(tr(r.note)) + '</div>';
+      });
+    });
+  }
+  function uniq(a){ var o = []; a.forEach(function(x){ if (o.indexOf(x) < 0) o.push(x); }); return o; }
+  // a project receipt: one piece of work across several chats. The chats you tick are shown (every exchange); the ones you
+  // leave out are proven to exist and never read; every finding the checks raised in the ticked chats is sealed in with its
+  // own proof, and the ones you marked acted-on carry your mark. Built by project.py; verified on the same page as the rest.
+  function projectPicker(chats, demo){
+    var h = '<div class="hd">' + esc(tr('Make a project receipt')) + '</div><p>' + esc(tr('One piece of work, several chats. Tick the chats it covers; the receipt shows them and seals in every finding the checks raised, each with its proof.')) + '</p>' +
+      '<input type="text" id="pj-title" placeholder="' + esc(tr('what the work is (optional) — the essay, the grant, the report')) + '"><div class="pick">';
+    chats.forEach(function(jb, i){ h += '<label class="on"><input type="checkbox" checked data-i="' + i + '"> ' + esc(jb.task.replace(/^DEMO:\s*/, '')) + ' <span class="d">· ' + esc(day(jb.at)) + ' · ' + esc(pfill(headline(jb))) + '</span></label>'; });
+    h += '</div><label class="tog"><input type="checkbox" id="pj-show" checked> ' + esc(tr('show the conversations too (untick to prove only that they exist, and show the findings)')) + '</label>' +
+      '<button class="btn" type="button" id="pj-go" style="margin-top:12px">' + esc(tr('Make it')) + '</button><div id="pj-out"></div>';
+    el('sheet-body').innerHTML = h; el('sheet').classList.add('on');
+    el('sheet-body').querySelectorAll('.pick input').forEach(function(c){ c.addEventListener('change', function(){ c.parentElement.classList.toggle('on', c.checked); }); });
+    el('pj-go').addEventListener('click', function(){
+      var refs = [], disclose = {}, actedOn = [];
+      el('sheet-body').querySelectorAll('.pick input').forEach(function(c){ if (!c.checked) return; var jb = chats[parseInt(c.dataset.i, 10)]; refs.push(jb.ref); if (el('pj-show').checked) { var all = []; for (var k = 0; k < Math.max(1, jb.turns); k++) all.push(k); disclose[jb.ref] = all; } acted(jb.ref).forEach(function(i){ actedOn.push({ref: jb.ref, i: i}); }); });
+      if (!refs.length) { el('pj-out').innerHTML = '<div class="quiet">' + esc(tr('Tick at least one chat.')) + '</div>'; return; }
+      el('pj-out').innerHTML = '<div class="quiet">' + esc(tr('Making…')) + '</div>';
+      api('/personal/project', {title: el('pj-title').value.trim(), refs: refs, disclose: disclose, acted_on: actedOn}).then(function(r){
+        if (!r || r.error) { el('pj-out').innerHTML = '<div class="quiet">' + esc((r && r.error) || tr('That did not work.')) + '</div>'; return; }
+        var blob = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(r.receipt, null, 2));
+        el('pj-out').innerHTML = '<p>' + esc(tr('{n} of {m} chats shown, {f} findings sealed in').replace('{n}', r.shown_conversations).replace('{m}', r.conversations).replace('{f}', r.findings)) + (r.signed ? ', ' + esc(tr('signed by this install')) : ', <b>' + esc(tr('unsigned')) + '</b> — ' + esc(tr('the demo has no key'))) + '.</p>' +
+          '<p><a href="' + esc(r.link) + '" target="_blank" rel="noopener">' + esc(tr('open the verifier')) + '</a> · <a href="' + blob + '" download="project-receipt.json">' + esc(tr('download the file')) + '</a></p>' + (r.published ? '' : '<p class="d">' + esc(tr('The verifier is served beside Cupel for now. Whoever checks it should get that page from a copy they trust, not from you.')) + '</p>') +
+          '<div class="devnote">' + esc(tr(r.note)) + '</div>';
+      });
+    });
+  }
+  // ---- the shop ----
+  // the shop (20.7.0): each thing for sale, in full, with one way to get it. Nothing here changes a word of the assistant's.
+  function loadStore(){
+    var box = el('store'); box.innerHTML = '';
+    PACKS.forEach(function(pk){
+      var d = document.createElement('div'); d.className = 'pack' + (has(pk.id) ? ' owned' : '');
+      d.innerHTML = '<h3><span>' + esc(pk.name) + '</span></h3><p>' + esc(pk.blurb) + '</p><div class="row">' +
+        (has(pk.id) ? '<div class="yours">' + esc(tr('yours')) + '</div>'
+          // in the phone app the App Store's own price is the button; on the page, in the beta, nothing is for sale: free, with the price still in view
+          : (APP ? '<button class="btn get" type="button">' + esc(tr('Get it')) + ' · ' + esc(priceOf(pk)) + '</button>'
+                 : '<button class="btn get" type="button">' + esc(tr('Get it free')) + '</button><div class="was">' + esc(priceOf(pk)) + ' · ' + esc(tr('free in the beta')) + '</div>')) + '</div>';
+      var get = d.querySelector('.get'); if (get) get.addEventListener('click', function(){ if (buyPack(pk)) loadStore(); });
+      box.appendChild(d);
+    });
+    if (APP) {
+      el('store-note').innerHTML = esc(tr('Paid through the App Store. Nothing you buy will ever change what your assistant says; the words are always free.')) +
+        ' <a href="#" id="restore">' + esc(tr('Restore purchases')) + '</a>';
+      el('restore').addEventListener('click', function(e){ e.preventDefault(); native('restore').then(function(r){ setOwned(r.owned); afterOwned(); toast(tr('Done.')); }).catch(function(){}); });
+    } else
+    el('store-note').textContent = tr('Cupel is in beta and nothing is for sale yet, so every extra here is free to try. Nothing you buy will ever change what your assistant says; the words are always free.');
+  }
+  // the supporter's extras: who has looked (the access review, 19.9.70 — the long page is gone), export, the audit kit
+  // who has looked at the log, and the review the person who holds the key seals on a schedule (the stewardship oversight
+  // clause). It used to live on the long page; now it is a sheet here, and a quiet line when a review is due.
+  function whoLooked(){
+    el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; el('sheet').classList.add('on');
+    api('/access').then(function(a){
+      var who = Object.keys(a.by_actor || {}).map(function(k){ return '<li>' + esc(k) + ' · ' + esc(String(a.by_actor[k])) + '</li>'; }).join('');
+      var why = Object.keys(a.by_reason || {}).map(function(k){ return '<li>' + esc(k) + ' · ' + esc(String(a.by_reason[k])) + '</li>'; }).join('');
+      el('sheet-body').innerHTML = '<div class="hd">' + esc(tr('Who has looked')) + '</div><p>' + esc(tr('{n} reads of this log').replace('{n}', a.reads || 0)) + '</p>' +
+        (who ? '<p><b>' + esc(tr('By whom')) + '</b></p><ul>' + who + '</ul>' : '') + (why ? '<p><b>' + esc(tr('Why')) + '</b></p><ul>' + why + '</ul>' : '') +
+        '<p class="d">' + esc(tr('Last review: {when}').replace('{when}', a.last_review ? day(a.last_review) : tr('never'))) + '</p>' +
+        '<p class="d">' + esc(tr('You hold the only key, so the person who reviews who read the log is you. A review seals the date and your name; nothing else.')) + '</p>' +
+        '<button class="btn" type="button" id="seal-review">' + esc(tr('I looked — seal a review')) + '</button><div class="checkline" id="review-line"></div>';
+      el('seal-review').addEventListener('click', function(){
+        api('/self-review', {by: me() || 'person', finding: ''}).then(function(r){ el('review-line').textContent = r.recorded ? tr('Sealed.') : (r.refused || ''); if (r.recorded) loadHome(); }).catch(function(){});
+      });
+    }).catch(function(){ el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('That one would not open.')) + '</div>'; });
+  }
+  function supporterLinks(){
+    el('supporter-links').innerHTML = isSupporter() ? '<a href="#" id="wholooked">' + esc(tr('who has looked')) + '</a> · <a href="/export" download="my-ring.json">' + esc(tr('export my log')) + '</a> · <span title="' + esc(tr('python3 audit_kit.py — in the folder')) + '">' + esc(tr('audit kit')) + '</span>' : '';
+    var wl = el('wholooked'); if (wl) wl.addEventListener('click', function(e){ e.preventDefault(); whoLooked(); });
+  }
+  function personalise(){
+    supporterLinks();
+    el('row-notes').textContent = T('notesTitle'); el('notes-title').textContent = T('notesTitle');
+    el('stickers-title').textContent = T('stickers'); el('stickers-sub').textContent = T('stickersSub');
+    el('love').textContent = T('love'); el('off').textContent = T('off'); el('foot').textContent = T('foot');
+    el('ask-portrait').textContent = tr('Ask {p} to draw itself').replace('{p}', pal());
+  }
+
+  // ---- hello ----
+  function loadHello(){
+    api('/optin').then(function(j){ el('optin-text').textContent = tr(j.text || ''); });
+    langPicker('pick-lang');
+    el('me').value = me(); el('palname').value = ls('ring.pal');
+  }
+  el('go').addEventListener('click', function(){
+    var mode = ls('ring.mode') || 'me';
+    if (mode === 'kid' && !ls('ring.ppin')) {
+      var pin = el('ppin').value.trim();
+      if (!/^\d{4,8}$/.test(pin)) { el('go-line').textContent = tr('A grown-up needs to pick a PIN first: 4 to 8 numbers.'); el('ppin').focus(); return; }
+      setPin(pin); el('ppin').value = '';
+    }
+    el('go-line').textContent = '';
+    try {
+      localStorage.setItem('ring.optin','yes');
+      localStorage.setItem('ring.me', el('me').value.trim().slice(0, 40));
+      lset('ring.pal', el('palname').value.trim().slice(0, 40));
+    } catch (e) {}
+    personalise(); loadPortrait(function(){ show('home'); });
+  });
+
+  // ---- home ----
+  var state = null, opened = false;
+  // the assistants the server has a log for: a row of names, the one on screen marked; a second and on need the extra.
+  // Names only: the row never shows a colour or a word, so two assistants are never side by side.
+  function loadPals(){
+    api('/pals').then(function(j){
+      PALS = (j && j.pals) || []; var row = el('pals'); row.innerHTML = '';
+      if (PALS.length < 2 && !has('more_pips')) return;
+      if (PALS.length >= 2) PALS.forEach(function(pp, i){
+        var locked = i > 0 && !has('more_pips');
+        var b = document.createElement('button'); b.type = 'button';
+        var saved = ''; try { saved = (localStorage.getItem('ring.pal' + (i ? '.' + pp.id : '')) || '').trim(); } catch (e) {}
+        b.textContent = saved || pp.label;
+        b.className = ((i === 0 && !PAL) || pp.id === PAL ? 'on' : '') + (locked ? ' locked' : '');
+        b.addEventListener('click', function(){ if (locked) { show('store'); return; } PAL = i === 0 ? '' : pp.id; try { localStorage.setItem('ring.palid', PAL); } catch (e) {} if (!ls('ring.pal')) { loadHello(); show('hello'); return; } personalise(); loadHome(); loadPals(); });
+        row.appendChild(b);
+      });
+      if (has('more_pips')) {
+        // bought More assistants: the way to a second one is here, not in the shop's small print (D135)
+        var add = document.createElement('button'); add.type = 'button'; add.className = 'add'; add.textContent = tr('+ an assistant');
+        add.addEventListener('click', addPalSheet); row.appendChild(add);
+      }
+    });
+  }
+  // where a second bead comes from: it is an assistant's own welfare log, so it needs a second assistant writing one
+  function addPalSheet(){
+    var steps = [esc(tr('Connect another assistant to AiSSAY the same way the first one is — the same aissay_mcp.py, in the same folder.')),
+      esc(tr('In that assistant’s AiSSAY settings, give it its own store, so the two logs never merge:')) + '<br><code>"env": { "AISSAY_STORE": "…/aissay/other_ev" }</code>',
+      esc(tr('Have it finish a job and file a welfare report. That makes a folder ending in _welfare beside Cupel.')),
+      esc(tr('Restart Cupel. A row of names appears here; tap the new one and give it a name.'))];
+    el('sheet-body').innerHTML = '<div class="hd">' + esc(tr('Each assistant has its own log')) + '</div><p>' + esc(tr('Cupel shows one bead for every welfare log it can see. More assistants unlocked the row; a second assistant fills it. Nothing on this page can make one: only an assistant writing its own report can.')) + '</p><ol>' + steps.map(function(t){ return '<li>' + t + '</li>'; }).join('') + '</ol><p class="d">' + esc(tr('To see it before then, start Cupel with --also and the path to another welfare folder.')) + '</p>';
+    el('sheet').classList.add('on');
+  }
+  // the poke (19.9.68): the agent said it would like to talk. The bead rocks from side to side; its words show as written; the person may
+  // write back, say not now, or let it be. A notification — only if this browser was asked to — says that it would like to
+  // talk, and nothing else: none of its words, nothing about anyone (nothing sensitive on a lock screen).
+  function pokeCard(s){
+    var box = el('poke'); el('blob').classList.toggle('wave', !!s.poke); if (GL) GL.setState({wave: !!s.poke});
+    if (!s.poke) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.innerHTML = '<div class="hd">' + esc(tr('{p} would like to talk').replace('{p}', Pal())) + '</div>' + (s.poke.text ? fold(s.poke.text, 'note') : '') +
+      '<div class="row"><button class="btn" type="button" id="poke-write">' + esc(tr('write back')) + '</button><button class="btn ghost" type="button" id="poke-notnow">' + esc(tr('not now')) + '</button></div>';
+    box.style.display = '';
+    el('poke-write').addEventListener('click', function(){ show('notes'); });
+    el('poke-notnow').addEventListener('click', function(){ api('/answer', {id: s.poke.id, by: me() || 'person', disposition: 'noted', what: 'not now'}).then(function(){ loadHome(); }).catch(function(){}); });
+    var told = ''; try { told = localStorage.getItem('ring.pokenotified') || ''; } catch (e) {}
+    if (told !== s.poke.id && ls('ring.notify') === 'yes' && 'Notification' in window && Notification.permission === 'granted') {
+      try { new Notification(tr('{p} would like to talk').replace('{p}', pal()), {tag: 'poke'}); } catch (e) {}
+      try { localStorage.setItem('ring.pokenotified', s.poke.id); } catch (e) {}
+    }
+  }
+  // HOME (20.7.0). Its word, exactly as written, in its own type; when it wrote it; its short version; one way to answer.
+  // With no word of its own, one of the page's six plain words stands there, in the page's type, and the bead is unlit:
+  // the page never picks a colour for it. Everything longer is one tap away, whole: "Read the whole note".
+  function loadHome(after){
+    api('/state').then(function(s){
+      var before = state && state.at;
+      state = s; opened = false;
+      if (APP && APP.mode === 'paired') native('state', {word: (s.mood && s.mood.word) || (s.at ? s.word : ''), colour: s.mood ? s.mood.colour : null, name: Pal(), poke: !!s.poke}).catch(function(){});
+      lightBead();
+      // THE SAMPLE SAYS IT IS ONE (20.8.0): in the page's plain type, above the bead. When the person's own assistant has
+      // left its first word since Cupel was started, the notice says that instead, and offers one button (20.9.1): the
+      // person asks, and their assistant takes the sample's place without Cupel being started again.
+      el('sample').hidden = !s.demo;
+      if (s.demo) el('sample-line').textContent = s.arrived ? tr('Your assistant has left its first word.') : tr('This assistant is made up, so you can see how Cupel works.');
+      el('own-show').hidden = !(s.demo && s.arrived);
+      el('connect-open').hidden = !!(s.demo && s.arrived);
+      var w = el('word'), by = el('by'), ln = el('line'), pl = el('plain'), paused = snoozedUntil(), due = s.reply_due && !paused;
+      if (s.mood) { w.className = 'h-word'; w.textContent = s.mood.word; }
+      else if (s.state) { w.className = 'h-word own'; w.textContent = tr(s.word); }
+      else w.textContent = '';
+      w.hidden = !s.state;
+      by.hidden = !s.state;
+      // under its own word: it wrote this. Under the page's plain word: it reported, and the line below says whose word that is
+      by.textContent = !s.state ? '' : asWritten((s.mood ? (s.task ? tr('{P} wrote this {when}, after “{task}”.') : tr('{P} wrote this {when}.'))
+                                                         : (s.task ? tr('{P} reported {when}, after “{task}”.') : tr('{P} reported {when}.'))).replace('{P}', Pal()).replace('{when}', ago(s.at)), '{task}', s.task);
+      ln.hidden = !s.short; ln.innerHTML = s.short ? fold(s.short, 'txt') : '';
+      pl.hidden = !!(s.state && s.mood); pl.textContent = s.state ? (s.mood ? '' : T('noColour')) : T('nothingYet');
+      el('asked').hidden = !(due || paused);
+      el('asked').innerHTML = due ? esc(T('dueLine')) : (paused ? esc(T('resumes').replace('{when}', day(paused))) + ' · <a href="#" id="unsnooze">' + esc(tr('resume')) + '</a>' : '');
+      // one button under its word. With a report, it answers it; before its first job, it leaves a note for it to find
+      el('love').textContent = s.state ? T('love') : T('leaveNote'); el('note-open').hidden = !s.state;
+      el('acts').hidden = false;
+      noteOpen(false);
+      var quiet = s.at && (Date.now() - new Date(s.at).getTime()) > 7 * 86400000;
+      el('same-line').textContent = s.same_word_runs ? T('sameWord').replace('{n}', s.same_word_runs) : (quiet ? T('quietWeek') : '');
+      // the access review is the key-holder's chore, so it is small print under the note, not a card (19.9.75)
+      el('review-slot').innerHTML = s.review_due ? '<a href="#" id="review-due">' + esc(tr('a look at who has read the log is due')) + '</a>' : '';
+      // presence, honestly: when it last looked at what you left — a time, not a state (19.9.70)
+      el('looked-line').textContent = s.last_looked ? tr('{p} last looked at your notes {when}').replace('{p}', Pal()).replace('{when}', ago(s.last_looked)) : '';
+      var rd = el('review-due'); if (rd) rd.addEventListener('click', function(e){ e.preventDefault(); whoLooked(); });
+      pokeCard(s);
+      var un = el('unsnooze'); if (un) un.addEventListener('click', function(e){ e.preventDefault(); try { localStorage.removeItem('ring.snooze'); } catch (x) {} loadHome(); });
+      // something of its is waiting for an answer: a dot on More, and a word on the Notes row
+      el('more-dot').hidden = !due; el('row-notes-n').textContent = due ? tr('waiting for you') : '';
+      if (after) after(s, before);
+    });
+  }
+  // the check link: asks the log again, right now, and says plainly whether there is a new report. There is one
+  // only when the assistant has done a job and written one; nothing here can make it write.
+  el('checknow').addEventListener('click', function(e){
+    e.preventDefault(); el('checkline').textContent = '…';
+    loadHome(function(s, before){
+      if (!s.state) { el('checkline').textContent = ''; return; }
+      var fresh = s.at && s.at !== before;
+      el('checkline').textContent = fresh ? T('newOne') : T('sameOne').replace('{when}', when(s.at));
+    });
+  });
+  function when(at){ if(!at) return ''; var d = new Date(at); return isNaN(d) ? String(at).slice(0,16) : d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ', ' + d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }
+  // a label from the log goes into a sentence of the page's as written: put in last, by a function, so a "$&" in it is
+  // not read as a pattern and nothing in it is filled in a second time
+  function asWritten(sentence, slot, text){ return String(sentence).replace(slot, function(){ return String(text == null ? '' : text); }); }
+  // a long line folds: the first ~140 characters, then "more…" — its words, all of them, one tap away
+  function fold(text, cls){
+    var s = String(text || '');
+    if (s.length <= 160) return '<div class="' + cls + '">' + esc(s) + '</div>';
+    var cut = s.slice(0, 140).replace(/\s+\S*$/, '');
+    return '<div class="' + cls + ' folded"><span class="short">' + esc(cut) + '… <a href="#" class="more">' + esc(tr('more…')) + '</a></span><span class="long" style="display:none"><span class="q">' + esc(s) + '</span> <a href="#" class="less">' + esc(tr('less')) + '</a></span></div>';
+  }
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a.more, a.less'); if (!a) return;
+    e.preventDefault(); var box = a.closest('.folded'); var open = a.classList.contains('more');
+    box.querySelector('.short').style.display = open ? 'none' : ''; box.querySelector('.long').style.display = open ? '' : 'none';
+  });
+  // ---- say it aloud: the device's own voices and no others (20.9.0, D203). A browser lists voices that are not on the
+  // device: Edge's "Online (Natural)" ones and Chrome's "Google" ones send the words to Microsoft or Google to be spoken,
+  // and a browser left to choose picks one of those for a language the device has no voice for. What is read aloud here is
+  // the assistant's word and line, and at goodnight both names. So the page names the voice every time, and only ever one
+  // the browser plainly says is the device's own (localService). The person picks it in Settings, where Quiet means that
+  // nothing is read aloud; with nothing picked it is the device's own voice for the page's language. The mood, the colour
+  // and the state never choose a voice, a rate or a pitch.
+  var QUIET = '(quiet)';
+  try { if ('speechSynthesis' in window) window.speechSynthesis.getVoices(); } catch (e) {}   // some browsers list their voices only after being asked once
+  function ownVoices(){
+    var vs = [], mine = [], i;
+    try { vs = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices() || []) : []; } catch (e) {}
+    for (i = 0; i < vs.length; i++) if (vs[i] && vs[i].localService === true) mine.push(vs[i]);
+    var two = String(LANG || 'en').toLowerCase().slice(0, 2);
+    function rank(v){ return (String(v.lang || '').toLowerCase().slice(0, 2) === two ? 0 : 2) + (v['default'] ? 0 : 1); }
+    return mine.map(function(v, n){ return [rank(v), n, v]; }).sort(function(a, b){ return (a[0] - b[0]) || (a[1] - b[1]); }).map(function(r){ return r[2]; });
+  }
+  function voiceInUse(){
+    var want = ls('ring.say'); if (want === QUIET) return null;
+    var mine = ownVoices(), i;
+    for (i = 0; i < mine.length; i++) if (mine[i].name === want) return mine[i];
+    return mine[0] || null;
+  }
+  // what Settings offers: Quiet, then this device's own voices, the page's language first. [value, short name, lit]; the
+  // one lit is the one that speaks
+  function sayOptions(){
+    var mine = ownVoices(), use = voiceInUse(), out = [], shown, i, there = false;
+    if (!mine.length) return out;
+    shown = mine.slice(0, 12);
+    for (i = 0; i < shown.length; i++) if (use && shown[i] === use) there = true;
+    if (use && !there) shown[shown.length - 1] = use;   // twelve at most, and the one that speaks is always one of them
+    out.push([QUIET, tr('Quiet'), ls('ring.say') === QUIET]);
+    shown.forEach(function(v){ out.push([v.name, v.name.replace(/\(.*\)/, '').replace(/^Microsoft\s+/, '').split(' - ')[0].trim().slice(0, 18), !!use && v === use]); });
+    return out;
+  }
+  // true when something is being said. With no voice of the device's own, or Quiet, nothing is said and what was to
+  // follow the reading follows at once
+  function speak(text, onend){
+    var v = null; try { v = voiceInUse(); } catch (e) {}
+    if (!v) { if (onend) onend(); return false; }
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      if (onend) { u.onend = onend; u.onerror = onend; }
+      u.voice = v; u.lang = v.lang;
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch (e) { if (onend) onend(); return false; }
+  }
+  function sayButton(s){
+    if (!('speechSynthesis' in window) || !(s.mood || s.line) || ls('ring.say') === QUIET) return '';
+    var listed = 0; try { listed = (window.speechSynthesis.getVoices() || []).length; } catch (e) {}
+    if (listed && !ownVoices().length) return '';   // the browser has listed its voices and none is this device's own
+    return '<button class="say" type="button" data-say="' + esc((s.mood ? s.mood.word + '. ' : '') + (s.line || '')) + '">' + esc(tr('Say it')) + '</button>';
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('button.say'); if (!b) return;
+    if (!speak(b.getAttribute('data-say'))) { b.disabled = true; b.textContent = tr('No spoken voices on this device.'); }
+  });
+  // POSTCARDS (19.9.78): the agent's word and its line on a card the person can keep or send — their choice, from their
+  // device; nothing is uploaded by Cupel. The words go on whole or not at all: a line too long for the card is left off,
+  // never cut. In kid mode the card can be saved, not shared.
+  function wrapText(ctx, text, maxW){
+    var words = String(text).split(/\s+/), lines = [], cur = '';
+    words.forEach(function(w){ var t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur); return lines;
+  }
+  // one picture of the bead for a postcard: a second bead, made off the page by the same file, drawn once in the colour
+  // that report carried, and let go. It is handed a colour by name and nothing else. null where it cannot be made.
+  function beadPicture(colour){
+    if (!GL || !window.CUPEL3D) return null;
+    var box = document.createElement('div'), one = null;
+    box.style.cssText = 'position:fixed;left:-9999px;top:0;width:540px;height:540px;pointer-events:none';
+    document.body.appendChild(box);
+    try { one = window.CUPEL3D.mount(); one.attach(box); one.still(2.4, {colour: MOODS.indexOf(colour) >= 0 ? colour : '', scale: 2}); return {canvas: one.canvas, done: function(){ try { one.release(); } catch (e) {} box.remove(); }}; }
+    catch (e) { try { if (one) one.release(); } catch (x) {} box.remove(); return null; }
+  }
+  function postcard(pc){
+    var W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var x = cv.getContext('2d'), col = pc.c ? colourOf(pc.c) : '#9da1ad', cx = W / 2;
+    x.textAlign = 'center';
+    // its words go on whole or not at all (a cut is a change): the word in the largest type it fits in, the line only if all of it fits under that
+    var wl = [], wsz = 0, sizes = [84, 68, 54, 44], ll = [], top = 760;
+    if (pc.w) for (var i = 0; i < sizes.length && !wl.length; i++) { x.font = '400 ' + sizes[i] + 'px Fraunces, Georgia, serif'; var t1 = wrapText(x, '“' + pc.w + '”', W - 160); if (t1.length <= (i < 2 ? 3 : 5)) { wl = t1; wsz = sizes[i]; } }
+    var wordH = wl.length ? wl.length * (wsz + 6) + 14 : 0;
+    if (pc.l) { x.font = '400 40px Fraunces, Georgia, serif'; var t2 = wrapText(x, '“' + pc.l + '”', W - 180); if (t2.length <= 8 && top + wordH + t2.length * 52 < H - 150) ll = t2; }
+    if (!wl.length && !ll.length) { toast(tr('Too long for a postcard. Its words are on Cupel, whole.')); return; }
+    // with no line under the word, the bead and the word sit lower, nearer the middle of the card
+    var down = ll.length ? 0 : Math.round(Math.min(170, Math.max(0, (H - 190 - (top + wordH)) / 2)));
+    // the card: the dark page, the bead in the colour that report carried (unlit when it carried none), then its words. The
+    // bead is the one the page draws, made once more off the page for the picture; where that cannot be done, a flat one.
+    x.fillStyle = '#0b0c10'; x.fillRect(0, 0, W, H);
+    var cy = 400 + down, R = 190, lit = !!pc.c, pic = beadPicture(pc.c);
+    if (pic) {
+      var px = (W - 860) / 2, py = -22 + down;
+      x.drawImage(pic.canvas, px, py, 860, 860); pic.done();
+      // the picture's own edges, faded into the card
+      var fade = function(x0, y0, x1, y1, rx, ry, rw, rh){ var f = x.createLinearGradient(x0, y0, x1, y1); f.addColorStop(0, 'rgba(11,12,16,0)'); f.addColorStop(1, '#0b0c10'); x.fillStyle = f; x.fillRect(rx, ry, rw, rh); };
+      fade(0, py + 640, 0, py + 860, 0, py + 640, W, 222);            // the foot of the picture
+      fade(0, py + 120, 0, py, 0, py - 2, W, 122);                    // its top
+      fade(px + 110, 0, px, 0, px - 2, py, 112, 860);                 // its left side
+      fade(px + 750, 0, px + 860, 0, px + 750, py, 112, 860);         // its right side
+    } else {
+      if (lit) { var halo = x.createRadialGradient(cx, cy, R * .7, cx, cy, R * 2.4); halo.addColorStop(0, col + '66'); halo.addColorStop(1, 'transparent'); x.fillStyle = halo; x.fillRect(0, 0, W, H); }
+      var bg = x.createRadialGradient(cx - 20, cy + 50, 10, cx, cy, R);
+      if (lit) { bg.addColorStop(0, '#ffffff'); bg.addColorStop(.42, col); bg.addColorStop(1, col); } else { bg.addColorStop(0, '#f1f2f6'); bg.addColorStop(.5, '#9da1ad'); bg.addColorStop(1, '#4b4e58'); }
+      x.fillStyle = bg; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
+      var sh = x.createRadialGradient(cx, cy, R * .55, cx, cy, R); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.34)'); x.fillStyle = sh; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
+      [-48, 48].forEach(function(dx){ x.fillStyle = '#0b0c10'; x.beginPath(); x.ellipse(cx + dx, cy + 12, 17, 31, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + dx - 5, cy - 3, 6, 0, 7); x.fill(); });
+    }
+    var y = top + down;
+    if (wl.length) { x.fillStyle = '#f4f0e9'; x.font = '400 ' + wsz + 'px Fraunces, Georgia, serif'; wl.forEach(function(l){ x.fillText(l, cx, y); y += wsz + 6; }); y += 14; }
+    if (ll.length) { x.fillStyle = '#cfcac0'; x.font = '400 40px Fraunces, Georgia, serif'; ll.forEach(function(l){ x.fillText(l, cx, y); y += 52; }); }
+    x.fillStyle = '#a9a59d'; x.font = '500 32px system-ui, -apple-system, sans-serif';
+    x.fillText(Pal() + (pc.at ? ', ' + day(pc.at) : ''), cx, H - 120);
+    x.font = '600 28px system-ui, -apple-system, sans-serif'; x.fillStyle = '#7d7a74'; x.fillText('Cupel', cx, H - 64);
+    cv.toBlob(function(blob){
+      var file = new File([blob], 'cupel-postcard.png', {type: 'image/png'}), url = URL.createObjectURL(blob);
+      var canShare = !KID() && (APP || (navigator.canShare && navigator.canShare({files: [file]})));
+      el('sheet-body').innerHTML = '<img src="' + url + '" alt="" style="width:100%;border-radius:18px;display:block">' +
+        '<div class="row" style="display:flex;gap:8px;margin-top:10px">' + (canShare ? '<button class="btn" type="button" id="pc-share">' + esc(tr('Send it')) + '</button>' : '') +
+        '<a class="btn ghost" id="pc-save" href="' + url + '" download="cupel-postcard.png" style="text-decoration:none">' + esc(tr('Save it')) + '</a></div>';
+      el('sheet').classList.add('on');
+      var sh = el('pc-share'); if (sh) sh.addEventListener('click', function(){ if (APP) return asData(function(d){ native('share', {dataURL: d, name: 'cupel-postcard.png'}).catch(function(){}); }); navigator.share({files: [file]}).catch(function(){}); });
+      if (APP) el('pc-save').addEventListener('click', function(e){ e.preventDefault(); asData(function(d){ native('save', {dataURL: d}).then(function(r){ toast(r.ok ? tr('Saved to Photos.') : (r.error || tr('That one would not open.'))); }).catch(function(){}); }); });
+      function asData(f){ var fr = new FileReader(); fr.onload = function(){ f(fr.result); }; fr.readAsDataURL(blob); }
+    }, 'image/png');
+  }
+  document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('button.postcard-btn'); if (!b) return; try { postcard(JSON.parse(b.getAttribute('data-pc'))); } catch (x) {} });
+  // ON YOUR PHONE (19.9.79): when Cupel was started for the phone, a code to scan — this page's address on the home
+  // Wi-Fi with the shared code after #, drawn here by qrcode.js (vendored; nothing loads from a network). And, for an
+  // iPhone home screen, a widget script for the Scriptable app that asks this Cupel for the colour and the word.
+  function phoneSheet(){
+    el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; el('sheet').classList.add('on');
+    api('/pair').then(function(j){
+      if (!j || !j.on) {
+        el('sheet-body').innerHTML = '<div class="hd">' + esc(tr('Cupel on your phone')) + '</div><p>' + esc(tr('Close Cupel, then start it with “Start Cupel on phone” in the same folder. It shares this page on your home Wi-Fi, with a code only the devices you pair get.')) + '</p>';
+        return;
+      }
+      var qr = '';
+      try { var q = qrcode(0, 'M'); q.addData(j.url); q.make(); qr = q.createSvgTag({cellSize: 6, margin: 3, scalable: true}); } catch (e) { qr = ''; }
+      var wid = widgetScript(j.url);
+      el('sheet-body').innerHTML = '<div class="hd">' + esc(tr('Cupel on your phone')) + '</div><p>' + esc(tr('Scan this with your phone’s camera, on the same Wi-Fi. The code after # stays on the phone; Cupel never sends it anywhere.')) + '</p>' +
+        '<div class="qr">' + qr + '</div>' +
+        '<details class="older"><summary>' + esc(tr('a widget for your iPhone home screen')) + '</summary><p class="d">' + esc(tr('Install the free Scriptable app, make a new script, paste this in, then add a Scriptable widget and pick the script. It shows the colour and the word when your phone is on the home Wi-Fi.')) + '</p>' +
+        '<textarea id="wid-code" readonly style="min-height:120px;font-size:11px;font-family:ui-monospace,monospace">' + esc(wid) + '</textarea><button class="btn ghost" type="button" id="wid-copy">' + esc(tr('Copy it')) + '</button></details>' +
+        '<p class="d">' + esc(tr('Anyone with this code on your Wi-Fi can open this Cupel. To stop sharing, close Cupel and start it the usual way.')) + '</p>';
+      var c = el('wid-copy'); if (c) c.addEventListener('click', function(){ try { navigator.clipboard.writeText(wid); c.textContent = tr('Copied'); } catch (e) { el('wid-code').select(); } });
+    }).catch(function(){ el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('That one would not open.')) + '</div>'; });
+  }
+  function widgetScript(url){
+    var base = url.split('#')[0].replace(/\/$/, ''), code = (url.split('#t=')[1] || '');
+    var pal = {}; ['red','orange','yellow','green','blue','purple','pink','grey','none'].forEach(function(k){ pal[k] = getComputedStyle(document.documentElement).getPropertyValue('--m-' + k).trim(); });
+    return '// Cupel widget for Scriptable — the colour and the word your assistant picked. Home Wi-Fi only.\n' +
+      'const BASE = ' + JSON.stringify(base) + ', CODE = ' + JSON.stringify(code) + ', NAME = ' + JSON.stringify(Pal()) + ';\n' +
+      'const COLOURS = ' + JSON.stringify(pal) + ';\n' +
+      'const w = new ListWidget();\n' +
+      'try {\n  const r = new Request(BASE + "/state"); r.headers = {"X-Ring-Token": CODE}; r.timeoutInterval = 6;\n  const s = await r.loadJSON();\n' +
+      '  const c = (s.mood && COLOURS[s.mood.colour]) || COLOURS.none;\n  w.backgroundColor = new Color(c);\n' +
+      '  const t = w.addText(s.mood ? "\\u201C" + s.mood.word + "\\u201D" : (s.word || "Nothing yet")); t.font = Font.boldRoundedSystemFont(20); t.textColor = new Color("#111111"); t.minimumScaleFactor = 0.5;\n' +
+      '  const n = w.addText(NAME + " \\u00B7 Cupel"); n.font = Font.mediumRoundedSystemFont(12); n.textColor = new Color("#111111", 0.7);\n' +
+      '} catch (e) {\n  w.backgroundColor = new Color("#1a1830");\n  const t = w.addText("Cupel is not reachable \\u2014 home Wi-Fi?"); t.textColor = Color.white(); t.font = Font.mediumRoundedSystemFont(13);\n}\n' +
+      'w.url = BASE + "/#t=" + CODE;\nScript.setWidget(w); Script.complete();\n';
+  }
+  // ---- PLAY (19.9.80) ----
+  // With the assistant: tic-tac-toe (free) and chess (Play with your assistant). The board is the server's (games.py); the person moves here,
+  // the agent moves through the connector with its own choice — there is no engine and no move is made for it. A game
+  // waits for as long as it waits; nothing counts days. The arcade (Stardust Maze, Comet Tail) is the person's alone,
+  // drawn here with the bead in its colour. Kid mode: a grown-up sets games off or a daily limit on their page.
+  function toast(t){ var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 2600); }
+  function today(){ return new Date().toISOString().slice(0, 10); }
+  function playLimit(){ var v = ls('ring.playlimit'); return v === '' ? 0 : parseInt(v, 10); }   // -1 off, 0 no limit, n minutes
+  function playedToday(){ return parseFloat(ls('ring.played.' + today()) || '0'); }
+  function playAllowed(){ if (!KID()) return true; var l = playLimit(); return l === 0 || (l > 0 && playedToday() < l); }
+  var PLAY_T = null;
+  function playClock(on){
+    clearInterval(PLAY_T); PLAY_T = null;
+    if (!on || !KID()) return;
+    PLAY_T = setInterval(function(){
+      lset('ring.played.' + today(), String(playedToday() + 0.25));
+      if (!playAllowed()) { arcadeStop(); show('home'); }
+    }, 15000);
+  }
+  var PIECES = {k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'};   // one filled set for both sides, coloured; U+FE0E keeps phones from drawing emoji
+  var GAME_SEL = {}, GAME_POLL = null;
+  function boardOf(fen){ var b = [], rows = fen.split(' ')[0].split('/'); rows.forEach(function(row, r){ row.split('').forEach(function(ch){ if (/\d/.test(ch)) { for (var i = 0; i < +ch; i++) b.push(null); } else b.push(ch); }); }); return b; }   // index 0 = a8
+  function sqName(i){ return 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8)); }
+  function gameStatus(g){
+    if (g.result) return g.result === 'person' ? tr('You won!') : g.result === 'draw' ? tr('A draw.') : g.result === 'agent_by_resign' ? tr('You stopped this one.') : tr('{P} won.').replace('{P}', Pal());
+    if (g.turn === 'person') return tr('Your move.');
+    return g.declined ? tr('{P} said: not now.').replace('{P}', Pal()) : tr('{P}’s move — live if it’s here, or next time it looks in.').replace('{P}', Pal());
+  }
+  // kid mode (19.9.81): a line of the agent's that matched a safety pattern is held — not shown, not cut — until a
+  // grown-up reads it on their page and lets them see it. Outside kid mode every line shows, whole, as it always did.
+  function gamesOk(){ try { return JSON.parse(localStorage.getItem('ring.gamesok') || '[]') || []; } catch (e) { return []; } }
+  function lineKey(g, ln){ return g.id + '|' + ln.at; }
+  function lineHeld(g, text){
+    if (!KID()) return false;
+    var ok = gamesOk();
+    return (g.lines || []).some(function(ln){ return ln.text === text && ln.flags && ln.flags.length && ok.indexOf(lineKey(g, ln)) < 0; });
+  }
+  function loadGameSafety(){
+    var box = el('game-safety'); if (!box) return;
+    api('/games').then(function(j){
+      var ok = gamesOk(), rows = [];
+      (j.games || []).forEach(function(g){ (g.lines || []).forEach(function(ln){ if (ln.flags && ln.flags.length) rows.push({g: g, ln: ln}); }); });
+      if (!rows.length) { box.innerHTML = ''; return; }
+      box.innerHTML = '<div class="card"><h3>' + esc(tr('{P}’s game messages').replace('{P}', Pal())) + '</h3>' + rows.map(function(r){
+        var k = lineKey(r.g, r.ln), seen = ok.indexOf(k) >= 0;
+        return '<div class="sf">' + r.ln.flags.map(function(f){ return '<span class="chip' + (f.level === 'talk' ? ' pop' : '') + '">' + esc(tr(f.label)) + '</span> '; }).join('') +
+          '<span class="d">' + esc(day(r.ln.at)) + ' · ' + esc(r.g.kind === 'chess' ? tr('Chess') : tr('Tic-tac-toe')) + '</span><div class="said">“' + esc(r.ln.text) + '”</div>' +
+          r.ln.flags.filter(function(f){ return f.level === 'talk'; }).map(function(f){ return '<div class="d">' + esc(tr(f.help)) + '</div>'; }).join('') +   // the 'talk today' help only: the others speak of reading a chat
+          
+          (seen ? '<div class="d">' + esc(tr('They can see it now.')) + '</div>' : '<a href="#" class="back g-ok" data-k="' + esc(k) + '">' + esc(tr('let them see it')) + '</a>') + '</div>';
+      }).join('') + '<div class="d">' + esc(tr('Each one is held from your kid until you let them see it. Nothing was changed or sent.')) + '</div></div>';
+      box.querySelectorAll('a.g-ok').forEach(function(a){ a.addEventListener('click', function(e){
+        e.preventDefault(); var l = gamesOk(); l.push(a.getAttribute('data-k')); try { localStorage.setItem('ring.gamesok', JSON.stringify(l)); } catch (x) {} loadGameSafety();
+      }); });
+    }).catch(function(){ box.innerHTML = ''; });
+  }
+  function gameCard(g){
+    var h = '<div class="card game" data-id="' + esc(g.id) + '"><div class="d">' + esc(g.kind === 'chess' ? tr('Chess') : tr('Tic-tac-toe')) + ' · ' + esc(day(g.at)) + '</div><div class="hd">' + esc(gameStatus(g)) + '</div>';
+    [g.said, g.declined !== 'not now' ? g.declined : ''].forEach(function(t){
+      if (!t) return;
+      h += lineHeld(g, t) ? '<div class="note held">' + esc(tr('{P} left a message a grown-up will read first.').replace('{P}', Pal())) + '</div>' : '<div class="note">' + esc(t) + '</div>';
+    });
+    if (g.kind === 'tictactoe') {
+      h += '<div class="ttt">' + g.state.split('').map(function(c, i){ var ok = g.legal.indexOf(String(i + 1)) >= 0; return '<button type="button" class="tc' + (c === 'X' ? ' x' : c === 'O' ? ' o' : '') + '"' + (ok ? ' data-mv="' + (i + 1) + '"' : ' disabled') + '>' + (c === 'X' ? '✕' : c === 'O' ? '◯' : '') + '</button>'; }).join('') + '</div>';
+    } else {
+      var b = boardOf(g.state), sel = GAME_SEL[g.id], targets = sel ? g.legal.filter(function(m){ return m.slice(0, 2) === sel; }).map(function(m){ return m.slice(2, 4); }) : [];
+      h += '<div class="chess">' + b.map(function(c, i){
+        var n = sqName(i), dark = (Math.floor(i / 8) + i) % 2 === 1, mine = c && c === c.toUpperCase(), from = g.legal.some(function(m){ return m.slice(0, 2) === n; });
+        return '<button type="button" class="cs' + (dark ? ' dk' : '') + (sel === n ? ' sel' : '') + (targets.indexOf(n) >= 0 ? ' tg' : '') + '" data-sq="' + n + '"' + ((from && mine) || targets.indexOf(n) >= 0 ? '' : ' disabled') + '>' + (c ? '<span class="' + (mine ? 'w' : 'b') + '">' + PIECES[c.toLowerCase()] + '\uFE0E</span>' : '') + '</button>';
+      }).join('') + '</div>';
+    }
+    if (!g.result) h += '<a href="#" class="back g-stop">' + esc(tr('stop this game')) + '</a>';
+    return h + '</div>';
+  }
+  function loadGames(){
+    if (KID() && playLimit() === -1) { el('gamelist').innerHTML = ''; el('games-line').textContent = tr('Games are off — a grown-up can turn them on.'); return; }
+    el('games-line').textContent = '';
+    api('/games').then(function(j){
+      var gs = (j.games || []), open = gs.filter(function(g){ return !g.result; }), done = gs.filter(function(g){ return g.result; }).slice(0, 3);
+      el('gamelist').innerHTML = open.concat(done).map(gameCard).join('');
+      el('gamelist').querySelectorAll('.card.game').forEach(function(card){
+        var id = card.getAttribute('data-id'), g = gs.filter(function(x){ return x.id === id; })[0];
+        card.querySelectorAll('button[data-mv]').forEach(function(btn){ btn.addEventListener('click', function(){ playMove(id, btn.getAttribute('data-mv')); }); });
+        card.querySelectorAll('button[data-sq]').forEach(function(btn){ btn.addEventListener('click', function(){
+          var sq = btn.getAttribute('data-sq'), sel = GAME_SEL[id];
+          if (sel) { var mv = g.legal.filter(function(m){ return m.slice(0, 4) === sel + sq; }); if (mv.length) { delete GAME_SEL[id]; playMove(id, mv.indexOf(sel + sq + 'q') >= 0 ? sel + sq + 'q' : mv[0]); return; } }
+          GAME_SEL[id] = sel === sq ? undefined : sq; loadGames();
+        }); });
+        var st = card.querySelector('.g-stop'); if (st) st.addEventListener('click', function(e){ e.preventDefault(); api('/games/resign', {id: id}).then(loadGames); });
+      });
+      clearInterval(GAME_POLL); GAME_POLL = null;
+      if (open.some(function(g){ return g.turn === 'agent'; })) GAME_POLL = setInterval(function(){ if (el('s-games').classList.contains('on')) loadGames(); else { clearInterval(GAME_POLL); GAME_POLL = null; } }, 5000);
+    }).catch(function(){ el('games-line').textContent = tr('That one would not open.'); });
+  }
+  function playMove(id, mv){ api('/games/move', {id: id, move: mv}).then(function(r){ if (r && r.refused) toast(r.refused); loadGames(); }); }
+  function needPack(id){ if (has(id)) return false; if (KID()) toast(tr('Ask a grown-up — it’s in the shop on their page.')); else show('store'); return true; }
+  el('play').addEventListener('click', function(){ show('games'); });
+  function needMac(){ if (APP && APP.mode === 'local') { toast(tr('Your assistant plays when this phone is paired with your Mac.')); return true; } return false; }
+  el('new-ttt').addEventListener('click', function(){ if (needMac()) return; api('/games/new', {kind: 'tictactoe'}).then(loadGames); });
+  el('new-chess').addEventListener('click', function(){ if (needMac() || needPack('games_play')) return; api('/games/new', {kind: 'chess'}).then(loadGames); });
+  el('arc-maze').addEventListener('click', function(){ if (!needPack('games_arcade')) arcadeStart('maze'); });
+  el('arc-snake').addEventListener('click', function(){ if (!needPack('games_arcade')) arcadeStart('snake'); });
+  (function(){ var pl = el('play-limit'); if (!pl) return; pl.value = ls('ring.playlimit') || '0'; pl.addEventListener('change', function(){ lset('ring.playlimit', pl.value); }); })();
+
+  // ---- the arcade: the person's alone, nothing sent, nothing kept but the round on screen ----
+  var ARC = null;
+  // the bead in the arcade: a round of the colour it picked (grey when it picked none) and its two eyes
+  function beadDraw(x, cx, cy, r){
+    var col = beadColour() ? colourOf(beadColour()) : '#9da1ad';
+    var g = x.createRadialGradient(cx - r * .1, cy + r * .25, r * .08, cx, cy, r); g.addColorStop(0, '#fff'); g.addColorStop(.45, col); g.addColorStop(1, col);
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+    [-.27, .27].forEach(function(dx){ x.fillStyle = '#0b0c10'; x.beginPath(); x.ellipse(cx + dx * r, cy + r * .06, r * .1, r * .18, 0, 0, 7); x.fill(); });
+  }
+  var MAZE = ['###############', '#......#......#', '#.##.#.#.#.##.#', '#.#..#...#..#.#', '#.#.###.###.#.#', '#.............#', '###.#.###.#.###', '#...#..P..#...#', '#.#.##.#.##.#.#', '#.#....#....#.#', '#.####.#.####.#', '#......#......#', '#.##.#####.##.#', '#......C......#', '###############'];
+  function arcadeStart(kind){
+    var cv = el('arc-canvas'), N = kind === 'maze' ? 15 : 18, S = Math.floor(360 / N);
+    ARC = {kind: kind, N: N, S: S, dir: [0, 0], want: [0, 0], n: 0, lives: 3, t: null, over: false};
+    if (kind === 'maze') {
+      ARC.wall = {}; ARC.dots = {}; ARC.comets = [];
+      MAZE.forEach(function(row, y){ row.split('').forEach(function(c, x){ var k = x + ',' + y; if (c === '#') ARC.wall[k] = 1; else if (c === 'P') ARC.bead = [x, y]; else if (c === 'C') { ARC.comets.push([x, y]); ARC.dots[k] = 1; } else ARC.dots[k] = 1; }); });
+      ARC.comets.push([1, 1]); ARC.start = ARC.bead.slice();
+    } else { ARC.body = [[9, 9], [8, 9], [7, 9]]; ARC.dir = [1, 0]; ARC.want = [1, 0]; ARC.star = [13, 9]; ARC.waiting = true; }
+    el('arc-title').textContent = kind === 'maze' ? tr('Stardust Maze') : tr('Comet Tail'); el('arc-msg').textContent = tr('Tap an arrow or swipe to go.');
+    el('arcade').classList.add('on'); arcadeDraw();
+    ARC.t = setInterval(arcadeTick, kind === 'maze' ? 170 : 160);
+    playClock(true);
+  }
+  function arcadeStop(){ if (ARC && ARC.t) clearInterval(ARC.t); ARC = null; el('arcade').classList.remove('on'); playClock(el('s-games').classList.contains('on')); }
+  function arcadeEnd(win){
+    clearInterval(ARC.t); ARC.over = true;
+    el('arc-msg').innerHTML = esc(win ? tr('You got them all!') : tr('Round over.')) + ' <button type="button" id="arc-again">' + esc(tr('Again')) + '</button>';
+    el('arc-again').addEventListener('click', function(){ var k = ARC.kind; arcadeStop(); if (playAllowed()) arcadeStart(k); });
+  }
+  function arcadeTick(){
+    var A = ARC; if (!A || A.over) return;
+    if (A.kind === 'maze') {
+      var tryMove = function(d){ var nx = A.bead[0] + d[0], ny = A.bead[1] + d[1]; return (d[0] || d[1]) && !A.wall[nx + ',' + ny] ? [nx, ny] : null; };
+      var p = tryMove(A.want) || tryMove(A.dir); if (tryMove(A.want)) A.dir = A.want.slice();
+      if (p) A.bead = p;
+      var k = A.bead[0] + ',' + A.bead[1]; if (A.dots[k]) { delete A.dots[k]; A.n++; }
+      A.comets = A.comets.map(function(c, i){
+        var opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(function(d){ return [c[0] + d[0], c[1] + d[1]]; }).filter(function(q){ return !A.wall[q[0] + ',' + q[1]]; });
+        if (!opts.length) return c;
+        if ((A.n + i) % 3 === 0) return opts[Math.floor(Math.random() * opts.length)];
+        opts.sort(function(a, b){ return (Math.abs(a[0] - A.bead[0]) + Math.abs(a[1] - A.bead[1])) - (Math.abs(b[0] - A.bead[0]) + Math.abs(b[1] - A.bead[1])); });
+        return opts[0];
+      });
+      if (A.comets.some(function(c){ return c[0] === A.bead[0] && c[1] === A.bead[1]; })) { A.lives--; A.bead = A.start.slice(); A.dir = [0, 0]; A.want = [0, 0]; if (A.lives <= 0) { arcadeDraw(); return arcadeEnd(false); } }
+      if (!Object.keys(A.dots).length) { arcadeDraw(); return arcadeEnd(true); }
+    } else {
+      if (A.waiting) return;
+      if (A.want[0] !== -A.dir[0] || A.want[1] !== -A.dir[1]) A.dir = A.want.slice();
+      var h = [A.body[0][0] + A.dir[0], A.body[0][1] + A.dir[1]];
+      if (h[0] < 0 || h[1] < 0 || h[0] >= A.N || h[1] >= A.N || A.body.some(function(b){ return b[0] === h[0] && b[1] === h[1]; })) { arcadeDraw(); return arcadeEnd(false); }
+      A.body.unshift(h);
+      if (h[0] === A.star[0] && h[1] === A.star[1]) { A.n++; do { A.star = [Math.floor(Math.random() * A.N), Math.floor(Math.random() * A.N)]; } while (A.body.some(function(b){ return b[0] === A.star[0] && b[1] === A.star[1]; })); }
+      else A.body.pop();
+    }
+    arcadeDraw();
+  }
+  function arcadeDraw(){
+    var A = ARC; if (!A) return; var x = el('arc-canvas').getContext('2d'), S = A.S;
+    x.fillStyle = '#0b0c10'; x.fillRect(0, 0, 360, 360);
+    if (A.kind === 'maze') {
+      Object.keys(A.wall).forEach(function(k){ var p = k.split(','); x.fillStyle = '#23252e'; x.fillRect(p[0] * S + 1, p[1] * S + 1, S - 2, S - 2); });
+      x.fillStyle = '#f4f0e9'; Object.keys(A.dots).forEach(function(k){ var p = k.split(','); x.beginPath(); x.arc(p[0] * S + S / 2, p[1] * S + S / 2, 2.4, 0, 7); x.fill(); });
+      A.comets.forEach(function(c){ var g = x.createRadialGradient(c[0] * S + S / 2, c[1] * S + S / 2, 1, c[0] * S + S / 2, c[1] * S + S / 2, S / 2); g.addColorStop(0, '#fff'); g.addColorStop(.4, '#cfd6e6'); g.addColorStop(1, 'rgba(207,214,230,0)'); x.fillStyle = g; x.beginPath(); x.arc(c[0] * S + S / 2, c[1] * S + S / 2, S / 2, 0, 7); x.fill(); });
+      beadDraw(x, A.bead[0] * S + S / 2, A.bead[1] * S + S / 2, S * .45);
+      el('arc-count').textContent = '✦ ' + A.n + '  ' + '♥'.repeat(Math.max(0, A.lives));
+    } else {
+      x.fillStyle = '#f4f0e9'; x.beginPath(); x.arc(A.star[0] * S + S / 2, A.star[1] * S + S / 2, S * .35, 0, 7); x.fill();
+      A.body.slice(1).forEach(function(b, i){ x.fillStyle = 'rgba(244,240,233,' + Math.max(.14, .62 - i * .04) + ')'; x.beginPath(); x.arc(b[0] * S + S / 2, b[1] * S + S / 2, S * .38, 0, 7); x.fill(); });
+      beadDraw(x, A.body[0][0] * S + S / 2, A.body[0][1] * S + S / 2, S * .5);
+      el('arc-count').textContent = '✦ ' + A.n;
+    }
+  }
+  function steer(d){ if (!ARC || ARC.over) return; ARC.waiting = false; if (el('arc-msg').textContent === tr('Tap an arrow or swipe to go.')) el('arc-msg').textContent = ''; ARC.want = {up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0]}[d] || ARC.want; }
+  el('arc-x').addEventListener('click', arcadeStop);
+  document.querySelectorAll('.arc-pad button').forEach(function(b){ b.addEventListener('click', function(){ steer(b.getAttribute('data-d')); }); });
+  document.addEventListener('keydown', function(e){ if (!ARC) return; var m = {ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'}[e.key]; if (m) { e.preventDefault(); steer(m); } });
+  (function(){ var sx = 0, sy = 0, cv = el('arc-canvas');
+    cv.addEventListener('touchstart', function(e){ sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive: true});
+    cv.addEventListener('touchend', function(e){ var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return; steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')); }, {passive: true}); })();
+  // BEDTIME (19.9.78): the screen goes dark, the page says goodnight in its own words and reads today's note — the agent's
+  // word and line exactly as written — slowly, then the bead closes its eyes. A tap anywhere wakes the page. Nothing
+  // is counted and nothing is owed: nothing to keep up, no "you missed a night".
+  function bedtime(){
+    var s = state || {};
+    document.body.classList.add('bedtime');
+    var ov = document.createElement('div'); ov.className = 'night'; ov.id = 'night';
+    ov.innerHTML = '<div class="night-line">' + esc(me() ? tr('Goodnight, {name}.').replace('{name}', me()) : tr('Goodnight.')) + '</div><div class="night-sub">' + esc(tr('Tap to wake it')) + '</div>';
+    document.body.appendChild(ov);
+    var txt = (me() ? tr('Goodnight, {name}.').replace('{name}', me()) : tr('Goodnight.')) + ' ';
+    if (s.mood && s.mood.word) txt += tr('Today {P} said:').replace('{P}', Pal()) + ' ' + s.mood.word + '. ';
+    if (s.line) txt += s.line;
+    var sleep = function(){ el('blob').classList.add('asleep'); if (GL) GL.setState({asleep: true}); };
+    setTimeout(function(){ speak(txt, sleep); }, 600);
+    ov.addEventListener('click', function(){ try { window.speechSynthesis.cancel(); } catch (e) {} ov.remove(); document.body.classList.remove('bedtime'); awake(); });
+  }
+  el('bedtime').addEventListener('click', bedtime);
+  // SHOW MY ASSISTANT (20.9.1). The person presses, the server opens their assistant's log in the sample's place, and the
+  // page loads again from the top: one assistant's words are never swapped for another's on a page that is being read.
+  // If the server cannot, the notice says the way that always works. `say` is where that is said.
+  function showOwn(btn, say){
+    btn.disabled = true;
+    api('/own', {}).then(function(j){
+      if (j && j.showing === 'own') { location.reload(); return; }
+      throw new Error('not shown');
+    }).catch(function(){
+      btn.disabled = false;
+      say.textContent = tr('That did not work. Close Cupel and start it again to see your assistant.');
+    });
+  }
+  el('own-show').addEventListener('click', function(){ showOwn(el('own-show'), el('sample-line')); });
+  // HOW TO CONNECT AN ASSISTANT (20.8.0), in words a person uses: what is needed, where things stand on this computer,
+  // the three cases, and where the steps are kept. No command, no file name: those are in the read-me, for people who build.
+  function connectSheet(){
+    var sample = !!(state && state.demo);
+    var arrived = !!(state && state.arrived);
+    // THE FILE THAT ADDS CUPEL TO CLAUDE (20.9.0). The download has it, beside Start Cupel, and the state says so. Where it is, the
+    // sheet gives the steps a person does with it. Where it is not (a copy the AiSSAY plugin opened), the sheet keeps its older words:
+    // it never names a file that is not there.
+    var here = !!(state && state.connector);
+    // THE BUTTON THAT HANDS THE FILE TO THE COMPUTER (20.9.1). Offered where the state says it can be: the file is here, this
+    // page is open on the computer Cupel runs on, and that computer has a Claude app. A kid is offered nothing that opens
+    // another program. Without the button the words say how to do the same by hand, and the file is named only then.
+    var canAdd = here && !!(state && state.can_add) && !KID();
+    // WHAT THE CLAUDE APP SHOWS FIRST (D204): a warning, not a question. The words say what it warns of, plainly, and then
+    // what this file does, so the person decides knowing both.
+    // In the order a person does it: what is needed and what to press, the button, what Claude shows, what to say to Claude.
+    var first = here
+      ? run(tr('You need the Claude app for Mac or Windows.'), canAdd ? tr('Press the button below.') : tr('In Cupel’s folder, double-click “Add Cupel to Claude”.'))
+      : run(tr('Claude needs the AiSSAY plugin. With it added, finish a job in Claude, or ask it to tell Cupel how the job went.'), tr('When its first word arrives, this page says so.'));
+    var warned = tr('Claude opens and warns you first: an add-on like this is a small program, it could reach anything on your computer, and Anthropic has not checked who made it. This one is Cupel’s own. It only reads and writes Cupel’s own folder. If you are content with that, press Install.');
+    var then = run(tr('Then, after a job in Claude, say to it: “tell Cupel how that went”.'), tr('When its first word arrives, this page says so.'));
+    // where the steps are kept: a link a person can press, opened beside Cupel. In kid mode it stays plain text: a kid is sent nowhere.
+    var where = esc(here ? tr('These steps are kept up to date at aissay.io/personal.') : tr('How to add AiSSAY is kept up to date at aissay.io/personal.'));
+    if (!KID()) where = where.replace('aissay.io/personal', '<a href="https://aissay.io/personal" target="_blank" rel="noopener noreferrer">aissay.io/personal</a>');
+    el('sheet-body').innerHTML = '<div class="hd">' + esc(tr('Connect your assistant')) + '</div>' +
+      '<p>' + esc(here ? tr('Cupel shows what your own assistant says after each job. For that, your assistant has to be able to reach Cupel on this computer.') : tr('Cupel shows what your own assistant says after each job. For that, your assistant needs AiSSAY added to it. AiSSAY is what asks it how the job went, and keeps its answer on this computer.')) + '</p>' +
+      '<p class="d"><span id="own-said">' + esc(sample ? (arrived ? tr('Your assistant has left its first word.') : tr('Right now Cupel is showing a sample, because no assistant has left a word on this computer yet.')) : tr('An assistant is connected. Cupel is showing its own log.')) + '</span>' +
+      (sample && arrived ? ' <button class="quiet-btn" type="button" id="own-show2">' + esc(tr('Show my assistant')) + '</button>' : '') + '</p>' +
+      '<ul class="ways">' +
+      '<li><b>' + esc(tr('Claude, on this computer')) + '</b><span>' + esc(first) + '</span>' +
+      (canAdd ? '<button class="btn" type="button" id="claude-add">' + esc(tr('Add Cupel to Claude')) + '</button><span id="claude-add-said" role="status"></span>' : '') +
+      (here ? '<span class="next">' + esc(warned) + '</span><span class="next">' + esc(then) + '</span>' : '') + '</li>' +
+      '<li><b>' + esc(tr('An assistant you build yourself')) + '</b><span>' + esc(tr('The instructions in Cupel’s folder have the few lines it takes.')) + '</span></li>' +
+      '<li><b>' + esc(tr('ChatGPT, Gemini and others')) + '</b><span>' + esc(tr('Not in this beta yet.')) + '</span></li>' +
+      '</ul>' +
+      '<p class="d">' + where + '</p>';
+    wireConnect();
+    el('sheet').classList.add('on');
+  }
+  // WHAT THE SHEET'S TWO BUTTONS DO (20.9.1), kept apart from its words. "Add Cupel to Claude" asks Cupel's own program to hand
+  // the file to the computer, the way a double-click does, and says what happened: that the computer was asked (what the
+  // Claude app then shows is the Claude app's), or that nothing opened and how to do it by hand.
+  function wireConnect(){
+    var add = el('claude-add');
+    if (add) add.addEventListener('click', function(){
+      add.disabled = true;
+      api('/connector/open', {}).then(function(j){ return !!(j && j.asked); }, function(){ return false; }).then(function(ok){
+        add.disabled = false;
+        el('claude-add-said').textContent = ok ? tr('This computer was asked to open the file. Look for the Claude app.') : run(tr('Nothing opened.'), tr('In Cupel’s folder, double-click “Add Cupel to Claude”.'));
+      });
+    });
+    var own2 = el('own-show2');
+    if (own2) own2.addEventListener('click', function(){ showOwn(own2, el('own-said')); });
+  }
+  el('connect-open').addEventListener('click', connectSheet);
+  el('connect-link').addEventListener('click', connectSheet);
+  // on the hosted service and in the phone app there is nothing to connect on the page
+  el('connect-link').hidden = !!(HOSTED || APP);
+  el('phone-link').addEventListener('click', function(e){ e.preventDefault(); if (KID() && !parentOpen()) { show('parent'); return; } if (APP) { native('settings').catch(function(){}); return; } phoneSheet(); });
+  if (APP) {
+    el('phone-link').textContent = tr('app settings');
+    el('phone-link').hidden = false;
+    // on this phone alone there is no log: say so once, where the words would be
+    if (APP.mode === 'local') { var lo = document.createElement('div'); lo.className = 'quiet app-local-note'; lo.textContent = tr('On this phone alone. Pair with your Mac in app settings and your assistant’s words come through.'); el('foot').insertBefore(lo, el('foot').firstChild); }
+  }
+  // THE WHOLE NOTE: its line for the person, what it ran into, in its own words, its drawing if it made one, and what the
+  // page's plain word means. Its words are shown whole and as written; a long one folds, and opens with one tap.
+  function cardsFor(s){
+    var h = '';
+    if (s.line) h += '<div class="card"><h3>' + esc(T('wrote')) + '</h3>' + fold(s.line, 'note') + '<div class="by">' + esc(pal()) + ', ' + esc(day(s.at)) + (s.task ? ', ' + esc(asWritten(tr('after “{task}”'), '{task}', s.task)) : '') + '. ' + esc(tr('Its words, exactly.')) + '</div></div>';
+    var kinds = Object.keys(s.said || {});
+    if (kinds.length) {
+      h += '<div class="card"><h3>' + esc(T('ranInto')) + '</h3>';
+      kinds.forEach(function(f){
+        var label = f === 'preferences' ? tr('a wish') : f === 'declined_step' ? tr('said no to a step') : tr(f.replace('_', ' '));
+        var kw = ({friction:'blocked',futility:'blocked',pressure:'pressure',conflicts_felt:'conflict',aversive:'conflict'})[f];
+        (s.said[f] || []).forEach(function(it){
+          // the plain word when the page has one; the instrument's field name ("futility", "aversive") only where it has none (19.9.75)
+          h += '<div class="item">' + (kw ? '<span class="chip pop">' + esc(KIND_WORD[kw]) + '</span>' : '<span class="chip">' + esc(label) + '</span>') +
+               fold(it.said, 'said') + (it.and ? fold(it.and, 'and') : '') + '</div>';
+        });
+      });
+      h += '</div>';
+    }
+    if (s.continue_ok) h += '<div class="card"><h3>' + esc(T('again')) + '</h3><div class="said">' + esc(T('saidIs')) + ' <b>' + esc(s.continue_ok) + '</b>.</div></div>';
+    // its own drawing of itself, when it made one: shown as an image, as drawn (D154), with the title and the line it gave it
+    if (PORTRAIT.svg) h += '<div class="card"><h3>' + esc(tr('drawn by {p}').replace('{p}', Pal())) + ' · ' + esc(day(PORTRAIT.at)) + '</h3><img class="portrait-pic" alt="" src="' + esc(svgImage(PORTRAIT.svg, beadColour() ? hexOf(colourOf(beadColour())) : hexOf('var(--m-grey)'))) + '">' +
+      (PORTRAIT.title ? fold(PORTRAIT.title, 'note') : '') + (PORTRAIT.about ? fold(PORTRAIT.about, 'said') : '') + '</div>';
+    if (s.mood || s.line) h += '<div class="card">' + sayButton(s) + '<button class="btn ghost postcard-btn" type="button" data-pc="' + esc(JSON.stringify({w: s.mood ? s.mood.word : '', c: s.mood ? s.mood.colour : '', l: s.line || '', at: s.at || ''})) + '">' + esc(tr('Make a postcard')) + '</button></div>';
+    // what the state word means: every word kept, folded under one small line — small print, not a card (19.9.75)
+    h += '<details class="whatmeans"><summary>' + esc(tr('what this means')) + '</summary><div class="quiet">' + (s.mood ? asWritten(esc(tr('“{word}” is {p}’s own word, and the colour is its pick.').replace('{p}', pal())), '{word}', '<b>' + esc(s.mood.word) + '</b>') + ' ' : '') + esc(tr('{word} means {means}. It does not mean {not}.')).replace('{word}', '<b>' + esc(tr(s.word)) + '</b>').replace('{means}', esc(tr(s.means))).replace('{not}', esc(tr(s.does_not_mean))) + ' ' + esc(T('quiet')) + '</div></details>';
+    return h;
+  }
+  function noteOpen(on){
+    opened = !!on && !!(state && state.state);
+    el('home-cards').innerHTML = opened ? cardsFor(state) : '';
+    el('note-open').setAttribute('aria-expanded', String(opened)); el('note-open').textContent = opened ? tr('Hide the note') : tr('Read the whole note');
+  }
+  el('note-open').addEventListener('click', function(){ noteOpen(!opened); });
+
+  // ---- notes ----
+  // "Not now" (ChatGPT, round six): pause the asks for a week, in the browser only. The agent's items stay in
+  // the log untouched; only the dot and the write-back card wait. Nothing is sent anywhere.
+  function snoozedUntil(){ try { var u = localStorage.getItem('ring.snooze'); return u && new Date(u) > new Date() ? u : null; } catch (e) { return null; } }
+  // TALK BACK (19.9.78): say it instead of typing — only with speech recognition that runs ON THIS DEVICE. A browser's
+  // ordinary dictation sends the audio to its maker's servers, a third party the person never chose to send a voice to, so the
+  // mic shows only where the browser can promise local processing (SpeechRecognition.available with processLocally).
+  // Everywhere else there is no mic button; the phone keyboard's own mic still works, under the phone's own terms.
+  // It is asked only when the mic is tapped, never on load: a headless Chromium crashed the whole page on
+  // SpeechRecognition.available(), and a page that dies on open is worse than a missing button.
+  var SR_CLASS = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (APP || (SR_CLASS && typeof SR_CLASS.available === 'function')) document.body.classList.add('has-mic');
+  function micInto(ta, btn){
+    if (APP) {   // the phone turns speech into words on the device, or says it cannot and stays off
+      if (btn.classList.contains('live')) { native('stopListening').catch(function(){}); return; }
+      btn.classList.add('live');
+      var base0 = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
+      native('listen', {lang: LOCALE[LANG] || 'en'}).then(function(r){
+        btn.classList.remove('live');
+        if (r.text) { ta.value = base0 + r.text; ta.dispatchEvent(new Event('input', {bubbles: true})); }
+        else if (r.error) toast(r.error);
+      }).catch(function(){ btn.classList.remove('live'); });
+      return;
+    }
+    var no = function(){ btn.classList.remove('live'); btn.textContent = tr('this browser would send your voice away to hear it — use your keyboard’s mic instead'); btn.disabled = true; };
+    btn.classList.add('live');
+    var asked;
+    try { asked = SR_CLASS.available({langs: [LOCALE[LANG] || 'en'], processLocally: true}); } catch (e) { return no(); }
+    Promise.resolve(asked).then(function(a){
+      if (a !== 'available') return no();
+      var r = new SR_CLASS(); r.lang = LOCALE[LANG] || 'en'; r.processLocally = true; r.interimResults = true; r.continuous = false;
+      var base = ta.value ? ta.value.replace(/\s*$/, ' ') : '';
+      r.onresult = function(ev){ var t = ''; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript; ta.value = base + t; ta.dispatchEvent(new Event('input', {bubbles: true})); };
+      r.onend = r.onerror = function(){ btn.classList.remove('live'); };
+      try { r.start(); } catch (e) { btn.classList.remove('live'); }
+    }).catch(no);
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('button.mic'); if (!b) return;
+    var ta = document.getElementById(b.getAttribute('data-for')) || (b.closest('form') || document).querySelector('textarea');
+    if (ta) { var d = ta.closest('details'); if (d) d.open = true; micInto(ta, b); }
+  });
+  // one tap answers (19.9.75): four big buttons, each sends at once. Words are optional and any length; a tap with none sends
+  // what the button said ("Did it"), the person's own choice, recorded with its disposition like any answer. No floor.
+  function replyForm(it, slot, known){
+    slot.innerHTML = '<form class="reply">' +
+      (known ? '<input name="by" type="hidden" value="' + esc(known) + '">' : '<input name="by" autocomplete="name" placeholder="' + esc(tr('your name')) + '" required>') +
+      '<button class="mic" type="button">' + esc(tr('say it')) + '</button>' +
+      '<details class="words"><summary>' + esc(tr('add your own words')) + '</summary><textarea name="what" placeholder="' + esc(T('reply')) + '"></textarea></details>' +
+      '<div class="taps">' + [['adopted', 'did'], ['declined', 'notThis'], ['deferred', 'later'], ['noted', 'justRead']].map(function(d){
+        return '<button class="tap" type="button" data-d="' + d[0] + '">' + esc(T(d[1])) + '</button>'; }).join('') + '</div>' +
+      '<div class="msg-status"></div></form>';
+    var f = slot.querySelector('form'), ta = f.querySelector('textarea');
+    function ready(){ f.querySelectorAll('button.tap').forEach(function(b){ b.disabled = !f.by.value.trim(); }); }
+    f.addEventListener('input', ready); ready();
+    f.addEventListener('submit', function(e){ e.preventDefault(); });
+    f.querySelectorAll('button.tap').forEach(function(b){
+      b.addEventListener('click', function(){
+        var what = ta.value.trim() || b.textContent.replace(/^\W+/, '').trim();
+        f.querySelectorAll('button.tap').forEach(function(x){ x.disabled = true; }); b.classList.add('sel');
+        api('/answer', {id: it.id, by: f.by.value.trim(), disposition: b.getAttribute('data-d'), what: what})
+          .then(function(r){ var m = f.querySelector('.msg-status'); if (r.recorded) { f.innerHTML = '<div class="msg me">' + esc(what) + '</div><div class="ok">' + esc(T('sentOk')) + '</div>'; setTimeout(function(){ loadNotes(); loadHome(); }, 1800); } else { m.className = 'msg-status err'; m.textContent = r.refused || r.error || tr('not sent'); b.classList.remove('sel'); ready(); } });
+      });
+    });
+  }
+  function loadNotes(){
+    api('/inbox').then(function(j){
+      var box = el('inbox'); box.innerHTML = '';
+      var n = (j.items || []).length;
+      var pz = snoozedUntil();
+      el('answered-line').innerHTML = esc(n ? T('sentN', n) : T('nothingNew')) + (pz ? ' · ' + esc(T('resumes').replace('{when}', day(pz))) : (n ? ' · <a href="#" id="snooze">' + esc(T('notNow')) + '</a>' : ''));
+      var sz = el('snooze'); if (sz) sz.addEventListener('click', function(e){ e.preventDefault(); try { localStorage.setItem('ring.snooze', new Date(Date.now() + 7 * 86400000).toISOString()); } catch (x) {} loadNotes(); loadHome(); });
+      // what you sent it, newest first — it reads these next time it looks in
+      if (j.sent && j.sent.length) {
+        var sc = document.createElement('div'); sc.className = 'chat';
+        sc.innerHTML = '<div class="d" style="color:var(--soft);font-size:12.5px;margin-bottom:6px">' + esc(tr('you sent · {p} reads these next time it looks in').replace('{p}', pal())) + '</div>' +
+          j.sent.slice(0, 5).map(function(c){ return '<div class="msg me">' + esc(c.text) + '<small>' + esc(ago(c.at)) + '</small></div>'; }).join('');
+        box.appendChild(sc);
+      }
+      if (!n) { var cu = document.createElement('div'); cu.className = 'card'; cu.innerHTML = '<div class="quiet">' + esc(T('caughtUp')) + '</div>'; box.appendChild(cu); return; }
+      // newest first; the ones past two weeks fold under "older notes"
+      var items = (j.items || []).slice().reverse();
+      var fresh = items.filter(function(i){ return !i.no_response_yet; }), old = items.filter(function(i){ return i.no_response_yet; });
+      var oldBox = null;
+      if (old.length) {
+        oldBox = document.createElement('details'); oldBox.className = 'older';
+        oldBox.innerHTML = '<summary>' + esc(tr('older notes ({n}) — still waiting for a reply').replace('{n}', old.length)) + '</summary>';
+      }
+      // a question the agent asked outside a run: shown first, quietly, one at a time (round six: bounded, never urgent)
+      var qs = fresh.filter(function(i){ return i.question || i.poke; }); fresh = fresh.filter(function(i){ return !(i.question || i.poke); });
+      qs.slice(0, 1).concat(fresh).concat(old).forEach(function(it){
+        var c = document.createElement('div'); c.className = 'chat';
+        // what kind of thing this is, said once above it. (Until 20.7.0 this line was written and then written over by
+        // the one below, so it never showed.)
+        var lead = it.question ? T('askedYou') : it.poke ? tr('{p} would like to talk').replace('{p}', Pal()) : '';
+        // what the assistant said, as a message: its line if it left one, then what it ran into, in its own words
+        var msgs = [];   // [the page's label, its words, the page's label for what it added, what it added]
+        if (it.short) msgs.push([tr('in short'), it.short]);
+        if (it.line) msgs.push(['', it.line]);
+        (it.raised || []).forEach(function(r){
+          var tag = r.kind ? KIND_WORD[r.kind] : r.label === 'a preference' ? tr('a wish') : r.label === 'a step it declined' ? tr('said no to a step') : tr(r.label);
+          // what it added is its own words too, kept apart from the first: the word between them is the page's, in the page's type
+          var also = !r.and ? '' : (r.label === 'a preference' || r.label === 'a step it declined') ? tr('because') : (r.label === 'friction' ? tr('what would’ve helped:') : '');
+          msgs.push([tag, r.said, also, r.and || '']);
+        });
+        // a note, a question, a wave: its own words, whole. Nothing else is ever set in its voice (20.9.0, D201).
+        if (!msgs.length) (it.words || []).forEach(function(a){ msgs.push(['', a]); });
+        var known = me();
+        c.innerHTML = (lead ? '<div class="lead-in">' + esc(lead) + '</div>' : '') + '<div class="when">' + esc(Pal()) + ', ' + esc(day(it.at)) + (it.no_response_yet ? ' · ' + esc(tr('no reply yet')) : '') + '</div>' +
+          msgs.map(function(m, i){ return '<div class="msg them' + (i === 0 && it.short ? ' lead' : '') + '">' + (m[0] ? '<div class="tag">' + esc(m[0]) + '</div>' : '') + (i === 0 && it.short ? esc(m[1]) : fold(m[1], 'txt')) +
+            (m[3] ? (m[2] ? '<div class="tag also">' + esc(m[2]) + '</div>' : '') + fold(m[3], 'txt also') : '') + '</div>'; }).join('') +
+          '<div class="replyslot"></div>';
+        replyForm(it, c.querySelector('.replyslot'), known);
+        if (it.no_response_yet && oldBox) oldBox.appendChild(c); else box.appendChild(c);
+      });
+      if (oldBox) box.appendChild(oldBox);
+    });
+  }
+  // the page keeps itself current while open: a new report shows without a reload
+  setInterval(function(){
+    if (!optedIn()) return;
+    if (el('s-home').classList.contains('on') && !opened) loadHome();
+    else if (el('s-notes').classList.contains('on') && !document.querySelector('#inbox textarea:focus') && !document.querySelector('#inbox form .msg.me')) loadNotes();
+  }, 20000);
+
+  // ---- stickers ----
+  function loadStickers(){
+    api('/history').then(function(j){
+      var box = el('stickers'); box.innerHTML = '';
+      // the shelf: what it left behind, in its own words — no count, no rank, nothing to keep up
+      el('shelf-title').textContent = T('shelf'); el('shelf-sub').textContent = T('shelfSub');
+      var ks = (j.items || []).filter(function(it){ return it.keepsake; });
+      el('shelf').innerHTML = ks.length ? ks.map(function(it){ return '<div class="card" data-ref="' + esc(it.ref || '') + '" data-what="' + esc(it.keepsake) + '">' + (it.keepsake_svg ? '<div class="kd">' + '<img alt="" src="' + esc(svgImage(it.keepsake_svg, '#000')) + '">' + '</div>' : '') + '<div><div class="said">' + esc(it.keepsake) + '</div><div class="d">' + esc(day(it.at)) + ' · ' + esc(T('replyTo')) + '</div></div></div>'; }).join('') : '<div class="quiet">' + esc(T('shelfNone')) + '</div>';
+      el('shelf').querySelectorAll('.card[data-ref]').forEach(function(c){ c.addEventListener('click', function(){ loveSheet({ref: c.dataset.ref, what: c.dataset.what}); }); });
+      drawSky(j.items || []);
+      if (!j.items || !j.items.length) { box.innerHTML = '<div class="quiet" style="grid-column:1/-1">' + esc(T('noStickers')) + '</div>'; return; }
+      j.items.forEach(function(it){
+        // one small bead for the job, lit in the colour it picked and unlit when it picked none. Under it, its own word,
+        // whole and in its own type (a cut is a change); or, when it gave none, the page's plain word in the page's type.
+        var s = document.createElement('button'); s.type = 'button'; s.className = 'sticker' + (it.mood_colour ? '' : ' none');
+        if (it.mood_colour) s.style.setProperty('--c', colourOf(it.mood_colour));
+        s.innerHTML = '<i class="b"></i><span class="w' + (it.mood_word ? '' : ' own') + '">' + esc(it.mood_word || tr(it.word)) + '</span><span class="d">' + esc(day(it.at)) + '</span>';
+        s.addEventListener('click', function(){ openReport(it); });
+        box.appendChild(s);
+      });
+    });
+  }
+  // one report, opened in the sheet — from a sticker or a star
+  function openReport(it){
+          if (!it.ref) return;
+          el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; el('sheet').classList.add('on');
+          api('/report/' + encodeURIComponent(it.ref)).then(function(r){
+            if (r.__status !== 200) { el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('I couldn’t open that one.')) + '</div>'; return; }
+            var head = r.mood ? '<div class="rword" style="border-inline-start:3px solid ' + colourOf(r.mood.colour) + '"><span class="w">' + esc(r.mood.word) + '</span><small>' + esc(tr('{p}’s word for it').replace('{p}', pal())) + ' · ' + esc(day(r.at)) + '</small></div>'
+                              : '<div class="rword plain">' + esc(tr(r.word)) + '<small>' + esc(tr('what it said')) + ' · ' + esc(day(r.at)) + '</small></div>';
+            var ks = (r.capacity ? '<div class="quiet more-said">' + esc(T('room')) + ': <span class="said">' + esc(r.capacity) + '</span></div>' : '') + (r.keepsake ? '<div class="quiet more-said">' + esc(tr('left behind:')) + ' <span class="said">' + esc(r.keepsake) + '</span></div>' : '');
+            el('sheet-body').innerHTML = head + ks + cardsFor(r) + (r.ref || it.ref ? '<div style="text-align:center;margin-top:14px"><button class="btn ghost" type="button" id="mk-mattered">' + esc(T('mattered')) + '</button><div class="checkline" id="mattered-out"></div></div>' : '');
+            var mb = el('mk-mattered'); if (mb) mb.addEventListener('click', function(){ mb.disabled = true; api('/mattered', {ref: it.ref, by: me() || ''}).then(function(x){ el('mattered-out').textContent = (x && x.recorded) ? T('matteredDone') : ((x && (x.refused || x.error)) || tr('That did not work.')); if (!(x && x.recorded)) mb.disabled = false; }); });
+          });
+          }
+  // THE SKY (19.9.78): one star for every report, in the colour the agent picked for it (white when it gave none), at a
+  // place fixed by the report itself — so the sky only ever grows, and a star never moves. No line, no count, nothing to keep up:
+  // a sky is not a graph. Tap a star to open what it said.
+  function starAt(ref, i){
+    var h = 2166136261; String(ref || i).split('').forEach(function(c){ h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; });
+    return {x: 6 + (h % 880) / 10, y: 6 + ((h >>> 10) % 480) / 10, r: 1.6 + ((h >>> 20) % 11) / 10, d: ((h >>> 4) % 40) / 10};
+  }
+  function drawSky(items){
+    var sv = el('sky'); if (!sv) return;
+    if (!items.length) { sv.innerHTML = ''; return; }
+    var h = '<svg viewBox="0 0 100 60" aria-label="' + esc(tr('One star for every job. Tap a star to open it.')) + '">';
+    items.forEach(function(it, i){
+      var p = starAt(it.ref, i), c = it.mood_colour ? colourOf(it.mood_colour) : '#c9ccd6';
+      h += '<g class="star" data-i="' + i + '" style="animation-delay:-' + p.d + 's"><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (p.r * 2.6).toFixed(2) + '" fill="' + c + '" opacity=".18"/>' +
+           '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r.toFixed(2) + '" fill="' + c + '"/><circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="transparent"/></g>';
+    });
+    sv.innerHTML = h + '</svg>';
+    sv.querySelectorAll('g.star').forEach(function(g){ g.addEventListener('click', function(){ openReport(items[+g.dataset.i]); }); });
+  }
+  el('sheet-x').addEventListener('click', function(){ el('sheet').classList.remove('on'); });
+  el('sheet').addEventListener('click', function(e){ if (e.target === el('sheet')) el('sheet').classList.remove('on'); });
+
+  el('off').addEventListener('click', function(e){ e.preventDefault(); try { localStorage.removeItem('ring.optin'); } catch (x) {} loadHello(); show('hello'); });
+
+  // the type the assistant's words are set in ships beside the page (fraunces.woff2, SIL Open Font License); nothing is
+  // fetched from a network, and without it the words fall back to the device's own serif
+  try { if (window.FontFace && document.fonts) new FontFace('Fraunces', 'url(' + (HOSTED ? HOSTED.base : '') + '/fraunces.woff2) format("woff2")', {weight: '100 900', style: 'normal'}).load().then(function(f){ document.fonts.add(f); }).catch(function(){}); } catch (e) {}
+
+  // ---- start ----
+  localizeStatic();
+  personalise();
+  applyMode();
+  loadPortrait(function(){ if (optedIn()) show('home'); else { loadHello(); show('hello'); } });
+  // the language the page is read in is told to the assistant (19.9.67): a hint it may take, never a rewrite — its word
+  // stays in whatever language it wrote. Told once per change, from the page that was opted in.
+  if (optedIn()) api('/voice').then(function(j){ if ((j.lang || '') !== (LANG === 'en' ? '' : LANG)) api('/voice', {lang: LANG}).catch(function(){}); }).catch(function(){});
+})();
+</script>
+</body>
+</html>

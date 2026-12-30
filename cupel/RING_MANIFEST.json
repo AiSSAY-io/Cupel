@@ -1,0 +1,9 @@
+{
+  "product": "cupel",
+  "version": "20.9.1",
+  "entry": "ring.py",
+  "page": "ring.html",
+  "root": "aissay-cupel",
+  "welfare_manifest": "WELFARE_MANIFEST.json",
+  "built_from": "the AiSSAY tree, by make_ring_release.py over make_welfare_release.py's selection"
+}

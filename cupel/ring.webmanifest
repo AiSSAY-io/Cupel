@@ -1,0 +1,11 @@
+{
+  "name": "AiSSAY Cupel",
+  "short_name": "Cupel",
+  "description": "What your assistant said about its last job. Not how it feels. What it said.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0c10",
+  "theme_color": "#0b0c10",
+  "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}

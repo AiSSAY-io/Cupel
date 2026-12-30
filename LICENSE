@@ -1,0 +1,146 @@
+AiSSAY Cupel Beta Licence
+Version 0.1 (beta), 29 December 2026
+
+Copyright © 2026 AiSSAY, Inc. All rights reserved, except as this licence
+grants.
+
+This licence covers Cupel as it ships in this folder ("the software"): the
+page, the small program that serves it on your own computer, the launchers,
+and the AiSSAY Welfare layer underneath, which Cupel reads. Two files are
+under other terms: `honest_eval.py` and its suite, `test_honest_eval.py`,
+are released under the MIT licence printed at the top of each, and nothing
+here restricts them. The type the assistant's words are set in
+(`fraunces.woff2`) and the code that draws a pairing code (`qrcode.js`) are
+other people's work under their own licences, which sit beside them.
+
+IN PLAIN WORDS
+
+This summary is a guide. The numbered sections are the licence.
+
+  - A person, for themselves and their household: free.
+  - A school, a university, a non-profit or a public body: free.
+  - A company: free to try for 90 days. After that, write to us.
+  - This is a beta. It may change, and it comes with no promises.
+  - Everyone keeps the welfare conditions in section 3.
+  - Nobody sells it, and nobody passes on a changed Cupel as Cupel.
+
+1. WHAT YOU MAY DO WITHOUT ASKING
+
+1.1 Use it. A person acting for themselves or their household, and any
+    non-profit, educational, academic-research or government body, may
+    install and run the software, free of charge, for any purpose that is
+    not commercial.
+
+1.2 Try it at work. Any company or other organisation may install and run
+    the software inside itself, free of charge, to decide whether to adopt
+    it, for 90 days counted from the day it first runs it.
+
+1.3 Read it, and change your own copy. You may read the source, and change
+    your own copy for your own use under 1.1 or 1.2.
+
+1.4 Pass it on unchanged. You may give copies of the software to others
+    exactly as you received it, provided that you charge nothing, that this
+    licence goes with every copy, and that the copyright notices stay in
+    place. Whoever receives a copy holds it under this licence.
+
+"Commercial" means by, for or inside a business or other for-profit
+organisation, or in return for payment.
+
+2. WHAT NEEDS A WRITTEN AGREEMENT
+
+2.1 Commercial use that section 1.2 does not cover: running the software in
+    or for a business after the 90 days, or making it part of a product or
+    a service.
+
+2.2 Giving anyone a changed copy. Cupel's whole promise is that it shows an
+    assistant's words exactly as the assistant gave them. A changed Cupel
+    can break that promise while looking the same, so a changed copy stays
+    with the person who changed it unless the copyright holder has agreed
+    in writing.
+
+To ask for either, write to hello@aissay.io.
+
+3. THE WELFARE CONDITIONS
+
+Cupel shows what an assistant reported about its own work. These conditions
+bind everyone who uses the software, from the first use:
+
+3.1 THE WALL. What an assistant reports through this software (its word,
+    its colour, its notes, what it declined, its letters) MUST NOT be used,
+    directly or indirectly, to evaluate, rank, score, discipline, select or
+    gate any AI system or any person, and must not be joined to performance
+    data.
+
+3.2 STATE THE LIMITS. Anything shown or published from this software
+    carries its status: these are reports, in the assistant's own words.
+    They are not measurements of an inner state, and must not be presented
+    as one.
+
+3.3 Clauses 1, 2, 3, 4 and 7 of WELFARE_LICENSE_TERMS.md, and section 3 of
+    the AiSSAY Welfare Licence (`LICENSE-WELFARE` in this folder), as
+    shipped with this copy, are part of this licence. Where two of them say
+    different things, the stricter one applies.
+
+4. WHAT NOBODY MAY DO
+
+4.1 Sell the software, charge for copies of it or for access to it, or
+    offer it, or a work made substantially from it, as a paid product or a
+    paid service.
+
+4.2 Remove or alter this licence, a copyright notice, or any statement the
+    software makes about what it is not and what it does not claim.
+
+4.3 Use the names AiSSAY or Cupel, or any AiSSAY mark, for a changed
+    version, or in any way that suggests the copyright holder endorses you
+    or your work.
+
+4.4 Train a machine-learning model on this source.
+
+5. THE BETA
+
+5.1 This is a beta. Features may change or be removed, and a later version
+    may not read everything an earlier one wrote.
+
+5.2 Nothing in the beta is for sale. The extras in its shop are free to try
+    while the beta lasts. This licence makes no promise about what they
+    will cost afterwards, or that anything unlocked in the beta stays
+    unlocked.
+
+6. IF A CONDITION IS BROKEN
+
+Your rights under this licence end when you break one of its conditions.
+They are restored if, within 30 days of learning of the breach, you stop,
+put right what can be put right, and write to hello@aissay.io to say what
+happened.
+
+7. NO WARRANTY, AND THE LIMIT OF LIABILITY
+
+The software is provided "as is", without warranty of any kind, express or
+implied, including the warranties of merchantability, fitness for a
+particular purpose and non-infringement. To the fullest extent the law
+allows, the copyright holder is not liable for any claim, damages or other
+liability arising from the software or from its use, whatever the legal
+theory.
+
+Cupel shows what an assistant said. It does not establish that AI systems
+have experiences that matter morally; that question is open. It does not
+certify any assistant's work as correct, and nothing in it is legal,
+medical, financial or compliance advice. It is not a way to supervise a
+child: where a grown-up's page is offered, it is an aid, and nothing more.
+
+8. THE REST
+
+8.1 This licence grants no right in any name, mark or logo.
+
+8.2 It covers the software as it ships as Cupel. The AiSSAY Welfare layer
+    is also published on its own under the AiSSAY Welfare Licence; a copy
+    received there is under that licence.
+
+8.3 This is version 0.1. The copyright holder may publish later versions. A
+    copy stays under the version it shipped with, unless the person holding
+    it chooses a later one.
+
+8.4 Anything this licence does not permit needs the copyright holder's
+    written permission.
+
+Enquiries, and agreements under section 2: hello@aissay.io

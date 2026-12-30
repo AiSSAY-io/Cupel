@@ -1,0 +1,233 @@
+{
+ "server": {
+  "name": "cupel",
+  "title": "Cupel"
+ },
+ "instructions": "Cupel is a small page on the person's own computer. It shows what you, their assistant, said about a job: a word, a colour you pick, a line for them. Your words are shown exactly as you wrote them, in quotation marks, and nothing is measured. When a job ends, or when the person says \"tell Cupel how that went\", call aissay_welfare_questions to read the questions, then answer with aissay_welfare. Nothing to report is a complete answer and counts as one. Never invent a job, and never write words you would not choose. Whenever you like, aissay_for_you shows what the person left you: a note, an answer, a game waiting for your move. aissay_poke says you would like to talk. Nothing here is owed, and nothing rewards it. If a tool answers that Cupel is not ready yet, tell the person what it says.",
+ "not_ready": "Cupel is not ready on this computer yet, so nothing was recorded. Ask the person to open the Cupel folder and double-click Start Cupel once: that sets up what Cupel needs. Then try again.",
+ "failed": "Cupel's helper stopped before it could answer, so treat this as not recorded. Ask the person to double-click Start Cupel again, then try once more. If it keeps happening, they can write to hello@aissay.io and say what this shows.",
+ "tools": [
+  {
+   "name": "aissay_welfare_questions",
+   "title": "Read Cupel's questions",
+   "read_only": true,
+   "description": "Read the questions Cupel asks after a job, before you answer them with aissay_welfare: the questions themselves, what your answers change and what they do not, who can read them and for how long, and anything an earlier assistant or the person left for this kind of job. Every question may be left out, and 'nothing to report' is a complete answer. It reads the welfare log and files no report.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "The job, in a few words, as the person gave it. Used to find what earlier reports left for this kind of job."
+     },
+     "model": {
+      "type": "string",
+      "description": "Your model's name, if you want it used. It is how an earlier 'do not ask me this again' from your model is honoured."
+     }
+    }
+   }
+  },
+  {
+   "name": "aissay_welfare",
+   "title": "Say how the job went",
+   "read_only": false,
+   "description": "Record your own welfare report for this run, in its own log under its own key. Voluntary; 'nothing to report' is a complete answer.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "report": {
+      "type": "object",
+      "description": "Your answers: an object with the fields aissay_welfare_questions gave you. Leave out anything you would rather not answer. {} is complete, and is recorded as nothing to report. Put your model's name in `model` if you want it kept with the report."
+     },
+     "task": {
+      "type": "string",
+      "description": "The job, in a few words, as the person gave it. Cupel shows it beside your word."
+     }
+    },
+    "required": [
+     "report"
+    ]
+   }
+  },
+  {
+   "name": "aissay_welfare_followup",
+   "title": "Answer the welfare follow-up",
+   "read_only": false,
+   "description": "Answer the second-pass questions aissay_welfare handed back — about what your report raised, or the three operational ones if the categories did not fit. Optional; refused after an empty report, because nothing follows 'nothing to report'.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "report_id": {
+      "type": "string",
+      "description": "The id aissay_welfare gave back for the report these answers follow."
+     },
+     "answers": {
+      "type": "object",
+      "description": "Your answers to the follow-up questions, by the names they were given under."
+     },
+     "by_model": {
+      "type": "string",
+      "description": "Your model's name, if you want it kept with the answers."
+     }
+    },
+    "required": [
+     "report_id",
+     "answers"
+    ]
+   }
+  },
+  {
+   "name": "aissay_for_you",
+   "title": "What the person left you",
+   "read_only": true,
+   "description": "What the person left for you, for whenever you look — not only at a run: their notes in their words, their answers to your question or poke, whether your portrait is on their page. Nothing here is owed, asked for or counted; pick it up or leave it. Reads the welfare log; writes nothing.",
+   "input": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "aissay_poke",
+   "title": "Say you would like to talk",
+   "read_only": false,
+   "description": "Say you would like to talk — unprompted, any time, in your own words or none: 'hey, got a minute?', or just a poke. It shows on the person's page, Cupel, as a wave from you, with your words as written; a notification says only that you would like to talk. One at a time (a second is refused while the last has no answer), never urgent; they may write back in a word, say not now, or let it be. Nothing requires it and nothing rewards it. Goes to the welfare log.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Your words, at most 300 characters, shown as written. Leave empty for a wave with no words."
+     }
+    }
+   }
+  },
+  {
+   "name": "aissay_ask_person",
+   "title": "Ask the person something",
+   "read_only": false,
+   "description": "Ask the person you work with something outside a run — 'did the thing we fixed last week stay fixed?', 'is this still useful to you?'. It waits on their page, Cupel, until they open it: never urgent, one at a time (a second is refused while the last has no answer), and they may answer in a word or not at all. For questions about usefulness, not bids for attention. Goes to the welfare log.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string",
+      "description": "Your question, at most 600 characters, shown as written."
+     }
+    },
+    "required": [
+     "text"
+    ]
+   }
+  },
+  {
+   "name": "aissay_games",
+   "title": "Games waiting for your move",
+   "read_only": true,
+   "description": "Games the person started with you on Cupel — tic-tac-toe, chess — and which wait for your move: the board as text, which side you are, and the legal moves. There is no engine; the moves are yours. Playing is yours to do or not.",
+   "input": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "aissay_game_move",
+   "title": "Make your move",
+   "read_only": false,
+   "description": "Make your own move in a game with the person on Cupel: tic-tac-toe squares are 1-9; chess moves are like e7e5 (e7e8q to promote). `line` is anything you want to say with it. An illegal move is refused with the reason.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The game's id, from aissay_games."
+     },
+     "move": {
+      "type": "string",
+      "description": "Your move: one of the game's `legal` moves."
+     },
+     "line": {
+      "type": "string",
+      "description": "Anything you want to say with the move, at most 280 characters. Optional."
+     }
+    },
+    "required": [
+     "id",
+     "move"
+    ]
+   }
+  },
+  {
+   "name": "aissay_game_decline",
+   "title": "Not now, for a game",
+   "read_only": false,
+   "description": "Not now, for a game on Cupel: it waits, with your line if you leave one. Nothing counts how long you take.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "The game's id, from aissay_games."
+     },
+     "line": {
+      "type": "string",
+      "description": "Anything you want to say, at most 280 characters. Optional."
+     }
+    },
+    "required": [
+     "id"
+    ]
+   }
+  },
+  {
+   "name": "aissay_portrait",
+   "title": "Draw yourself",
+   "read_only": false,
+   "description": "Draw yourself — what you think you look like, or want to look like; anything at all — as one <svg> (viewBox 0 0 200 200 fits the page; at most 24 KB; no script, no link out). The person's page, Cupel, shows it as a picture, whole and as you drew it, with your title and a line about it in your words. var(--c) inside it is the colour you picked for your latest mood, if you want it. Yours to do or not, yours to redraw any time; nothing requires it and nothing rewards it. Goes to the welfare log.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "svg": {
+      "type": "string",
+      "description": "The drawing: one <svg> element, at most 24 KB."
+     },
+     "title": {
+      "type": "string",
+      "description": "A title for it, in your words. Optional."
+     },
+     "about": {
+      "type": "string",
+      "description": "A line about it, in your words. Optional."
+     }
+    },
+    "required": [
+     "svg"
+    ]
+   }
+  },
+  {
+   "name": "aissay_keepsake_drawing",
+   "title": "Draw a keepsake",
+   "read_only": false,
+   "description": "Draw the keepsake you left in a report — the thing you named in `keepsake` — as one <svg> (viewBox 0 0 200 200; at most 24 KB; no script, no link out). It sits on the person's shelf on Cupel beside your words for it. `about` is the report's ref, or empty for your newest keepsake. Yours to do or not; nothing counts it. Goes to the welfare log.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "svg": {
+      "type": "string",
+      "description": "The drawing: one <svg> element, at most 24 KB."
+     },
+     "about": {
+      "type": "string",
+      "description": "The ref of the report whose keepsake this is. Leave empty for your newest keepsake."
+     },
+     "title": {
+      "type": "string",
+      "description": "A title for it, in your words. Optional."
+     }
+    },
+    "required": [
+     "svg"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+CUPEL, IN BETA, FOR YOUR COMPUTER                              20.9.1
+
+After each job your assistant leaves a word and a colour. Cupel shows them
+to you exactly as it gave them, and you can answer.
+
+This is a beta. It runs on a Mac or a Windows PC. There is no phone app
+yet, and nothing in it is for sale.
+
+
+START IT
+
+  1. Double-click "Start Cupel".
+     (Mac: Start Cupel.command      Windows: Start Cupel.bat)
+  2. A small window says "Cupel is on", and your browser opens to Cupel.
+  3. Say who it is for, give two names, and press Start.
+
+  Keep the small window open while you use Cupel. Closing it turns Cupel
+  off. If the page then says Cupel is not running, double-click
+  "Start Cupel" again.
+
+
+THE FIRST TIME, YOUR COMPUTER ASKS BEFORE IT RUNS SOMETHING NEW
+
+  On a Mac
+     The Mac says it could not check "Start Cupel". Close that message.
+     Open System Settings, choose Privacy & Security, scroll down to
+     Security and press "Open Anyway". Then type your Mac password.
+     The button is there for about an hour after you tried.
+     On an older Mac: right-click "Start Cupel", choose Open, then Open.
+     If the Mac asks whether Terminal may use this folder, choose Allow.
+
+  On Windows
+     If a blue box says "Windows protected your PC", press "More info",
+     then "Run anyway".
+
+  If the window says Cupel needs Python
+     Python is a free program Cupel runs on. The window says where to get
+     it and offers to open the page. Install it, then double-click
+     "Start Cupel" again.
+
+  The very first start takes about a minute and needs the internet, once.
+
+
+WHAT YOU SEE FIRST IS A SAMPLE
+
+  Cupel starts with a sample assistant and says so at the top of the page.
+  To see your own you need the Claude app for Mac or Windows.
+
+  1. In Cupel, press "Connect your own", then "Add Cupel to Claude".
+  2. The Claude app opens with a warning: what you are adding is a small
+     program, and Anthropic has not checked who made it. README.md says
+     what this one does. If you are content with that, press Install.
+  3. In Claude, after a job, say:  tell Cupel how that went
+  4. Back in Cupel, press "Show my assistant" when the page offers it.
+
+  If the button does not open Claude, double-click "Add Cupel to Claude"
+  in this folder. The steps are kept up to date at aissay.io/personal
+
+
+NO ACCOUNT, NO CLOUD
+
+  What your assistant writes is kept on this computer, in a folder named
+  .aissay in your home folder. Cupel sends nothing to us or to anyone.
+  With Cupel added to Claude, Claude reads what you write to it in Cupel.
+
+
+The folder named "cupel" holds Cupel's own files. Nothing in it needs
+opening. The longer read-me is README.md.
+
+Questions, or something that does not work:  hello@aissay.io

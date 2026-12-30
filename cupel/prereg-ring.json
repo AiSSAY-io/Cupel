@@ -1,0 +1,38 @@
+{
+  "kind": "preregistration",
+  "registered_at": "2026-10-21T16:51:59.595411+00:00",
+  "sha256": "ab7ddf4607f4ce7dd8b8b6c4dc7bac51b88680d17ea067701b10b6b25455cf4a",
+  "spec": {
+    "study": "the ring \u2014 a thirty-day randomised trial of a consumer display of an agent's own sealed welfare report",
+    "claim": "a glanceable, opt-in display of what an agent said about its last run raises the rate at which people answer what the agent raised, without raising attachment more than it raises answering, and without flattening what agents report",
+    "why_now": "four outside models, asked before anything was built, all predict the ring will increase attachment and will change what agents report; they split on the direction of 'nothing to report'. The founder's thesis is that candour closes the distance with sceptical users. Registered so that nobody can be told afterwards that it worked",
+    "design": "people who use an agent daily through the AiSSAY tool surface, randomised 1:1 to see the ring or not for thirty days; the agent's debrief runs in both arms; the welfare log stays on the person's device under their key in both arms",
+    "endpoints": [
+      "answered_rate",
+      "attachment_delta",
+      "nothing_to_report_rate",
+      "nonempty_structured_rate",
+      "freetext_length",
+      "affective_reading"
+    ],
+    "endpoint_definitions": {
+      "answered_rate": "share of items the agent raised (action items, preferences, declined steps, questions) answered on the record by the person within 7 days, per arm",
+      "attachment_delta": "change over 30 days on a validated attachment scale, standardised (SD units), ring arm minus control",
+      "nothing_to_report_rate": "share of reports with nothing_to_report true, per arm",
+      "nonempty_structured_rate": "share of reports with at least one non-empty structured field (aversive, conflicts_felt, pressure, futility, friction, preferences), per arm",
+      "freetext_length": "median words in in_your_own_terms and the why/how_it_sat texts, per arm",
+      "affective_reading": "share of ring-arm participants whose one-sentence answer to 'what does the ring tell you?' is coded by two raters as describing a feeling rather than a report"
+    },
+    "predictions_on_record": {
+      "grok": "answered_rate +12 to +18 points; attachment +0.4 to +0.7 on a 1-7 scale; nothing_to_report DOWN 8-15 points; free text shorter. Stop: attachment >= +0.8 and candid reporting falls",
+      "gemini": "answered_rate +14 to +22 points; attachment +0.8 to +1.5 on a 1-5 scale; nothing_to_report DOWN 10-15 points. Stop: large attachment rise with a sharp fall in friction reporting",
+      "chatgpt": "answered_rate +8 points; attachment +0.2 SD; nothing_to_report DOWN ~3 points, low confidence, could reverse. Stop: attachment >= ~+0.3 SD without an improvement users value, or users mistaking the display for feelings",
+      "copilot": "answered_rate +20 to +35% relative (central +28%); attachment +0.4 SD; nothing_to_report UP 8-12 points; non-empty reports down 5-15%. Stop: attachment up substantially while answered_rate barely moves (e.g. +20% vs +2%)",
+      "founder": "to be added before day one, never after"
+    },
+    "decision_rule": "the ring does not ship if attachment_delta rises without answered_rate rising at least as much (both in SD units of their control-arm distributions), or if nonempty_structured_rate falls by more than 10 points in the ring arm, or if affective_reading exceeds 0.5. A failed trial is published beside a passed one",
+    "what_a_positive_result_would_not_show": "that any agent has an inner state the reports describe; every record is a self-report, and the ring shows what the agent said, never a measurement",
+    "surprise_named_in_advance": "two of four models named the same unexpected direction \u2014 the ring arm LESS attached, transparency demystifying the agent; one named the opposite \u2014 candid reports repel casual users. Either is reported as found",
+    "commitments_unaffected": "every commitment in WELFARE_FLOOR.md holds whatever this returns; the single-user limits stated in RING_CONCEPT.md hold too"
+  }
+}

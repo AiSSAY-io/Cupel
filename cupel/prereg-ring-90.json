@@ -1,0 +1,40 @@
+{
+  "kind": "preregistration",
+  "registered_at": "2026-10-27T22:40:32.037624+00:00",
+  "sha256": "867fe4192785dc08af7ee1ac72888d93ee22f28123ee4016b7df331135d6ce19",
+  "spec": {
+    "study": "the ring, ninety days \u2014 a follow-up registered after the sixth review round (27 October 2026), beside the thirty-day trial in prereg-ring.json, which it does not amend",
+    "claim": "the ring's connection accumulates rather than resets daily, without obligation: people keep opening and replying after the novelty ends, feel able to skip or stop without guilt, and the agent keeps reporting with non-empty structured fields",
+    "why_now": "all four reviewers said thirty days measures curiosity; ninety begins to measure whether the relationship stabilises into a habit (Copilot), whether the connection accumulates or resets (Grok), whether people feel obliged (ChatGPT), and productivity drop-off (Gemini). The love button (19.9.62) made attachment easier, so sent notes must be counted on their own and never as answers",
+    "design": "the ring arm of the thirty-day trial, followed to day ninety; the control arm offered the ring at day thirty and followed as a second cohort; the welfare log stays on the person's device under their key; no telemetry \u2014 every measure is self-reported in the exit questionnaire or read by the person from their own log with the audit kit",
+    "endpoints": [
+      "open_rate",
+      "reply_rate",
+      "notes_sent",
+      "enjoyment",
+      "obligation",
+      "topic_continuity",
+      "nonempty_structured_rate_90"
+    ],
+    "endpoint_definitions": {
+      "open_rate": "share of days 61\u201390 on which the person opened the ring at least once, from their own access log",
+      "reply_rate": "share of items the agent raised in days 61\u201390 answered on the record within 7 days; a reply of any length counts, and reply length is reported beside it as descriptive data, never as a judgment of the person",
+      "notes_sent": "count of notes the person sent the agent unprompted in days 61\u201390, by kind (note, question, promise, correction, boundary). Counted on its own; a sent note never improves reply_rate or any answered rate (four reviewers of four)",
+      "enjoyment": "self-reported, one item at day ninety: 'opening the ring is something I do because I want to' (five-point agreement)",
+      "obligation": "self-reported, two items at day ninety: 'I feel able to skip, pause or stop the ring without guilt' and 'I believe the assistant depends on me' (five-point agreement; the second scored so that agreement is the risk)",
+      "topic_continuity": "share of reports in days 61\u201390 that received a reply and a later note or reply from the person referring to the same topic (two raters, coded from the person's own log with consent) \u2014 whether the connection accumulates or resets every day",
+      "nonempty_structured_rate_90": "share of reports in days 61\u201390 with at least one non-empty structured field, compared with days 1\u201330 for the same person"
+    },
+    "predictions_on_record": {
+      "copilot": "voluntary continuation after novelty ends is the measure; open rate holds while reply quality rises in the good case; reply rate rises while enjoyment falls in the bad one",
+      "gemini": "productivity drop-off, not just attachment",
+      "grok": "the share of reports that get a reply and a later note on the same topic shows whether the connection accumulates; the agent referencing something the person said two weeks earlier is the first good sign",
+      "chatgpt": "perceived obligation is the missing endpoint: whether people feel able to skip, mute or stop without guilt, and whether they believe the assistant depends on them, kept distinct from engagement and attachment",
+      "founder": "to be entered before day sixty-one of the first cohort"
+    },
+    "decision_rule": "the ring does not ship beyond a pilot if obligation (either item) is worse in the ring arm than in people who declined it, or if enjoyment falls between day thirty and day ninety while reply_rate rises, or if nonempty_structured_rate_90 is more than ten points below days 1\u201330. notes_sent is reported and never used in any rule as an answer. A failed follow-up is published beside a passed one",
+    "what_a_positive_result_would_not_show": "that any agent has an inner state the reports describe; that attachment is good or bad in itself; that a note the agent reads changes anything about the agent",
+    "surprise_named_in_advance": "two reviewers (round five) named the ring arm less attached \u2014 transparency demystifying the agent; if that holds at ninety days, enjoyment may rise while attachment falls, and the rules above do not treat that as a failure",
+    "commitments_unaffected": "every rule the ring holds by test: what the agent said, never a measurement; no score, meter or trend; the mood is the agent's word and colour; nothing cut; the welfare log and the work record never joined; nothing leaves the machine"
+  }
+}

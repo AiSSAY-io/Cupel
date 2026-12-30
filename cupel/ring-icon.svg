@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Cupel: the bead in its cup. A drawing of what the page draws live (cupel3d.js), for a browser tab and a home screen. -->
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="45%" r="56%"><stop offset="0" stop-color="#ff8a2b" stop-opacity=".62"/><stop offset=".5" stop-color="#ff6a1a" stop-opacity=".2"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bead" cx="50%" cy="68%" r="72%"><stop offset="0" stop-color="#fff0c4"/><stop offset=".36" stop-color="#ffc463"/><stop offset=".76" stop-color="#f6902a"/><stop offset="1" stop-color="#d7681c"/></radialGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9a692"/><stop offset=".4" stop-color="#857b73"/><stop offset="1" stop-color="#433f3d"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dfc0"/><stop offset="1" stop-color="#c2ad98"/></linearGradient>
+    <radialGradient id="dish" cx="50%" cy="20%" r="80%"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#c98a52"/></radialGradient>
+  </defs>
+  <rect width="256" height="256" fill="#0b0c10"/>
+  <rect width="256" height="256" fill="url(#glow)"/>
+  <ellipse cx="128" cy="216" rx="72" ry="8" fill="#000" opacity=".4"/>
+  <ellipse cx="128" cy="155" rx="82" ry="16" fill="url(#rim)"/>
+  <ellipse cx="128" cy="156" rx="69" ry="11" fill="url(#dish)"/>
+  <circle cx="128" cy="116" r="56" fill="url(#bead)"/>
+  <path d="M46 155 A82 16 0 0 0 210 155 L187 205 Q183 214 172 214 H84 Q73 214 69 205 Z" fill="url(#cup)"/>
+  <path d="M46 155 A82 16 0 0 0 210 155" fill="none" stroke="url(#rim)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M103 79 L129 69 L124 88 L99 97 Z" fill="#fff" opacity=".82"/>
+  <rect x="105" y="110" width="12" height="21" rx="6" fill="#2a1408"/>
+  <rect x="139" y="110" width="12" height="21" rx="6" fill="#2a1408"/>
+  <circle cx="109" cy="115.5" r="2.8" fill="#fff"/>
+  <circle cx="143" cy="115.5" r="2.8" fill="#fff"/>
+</svg>
