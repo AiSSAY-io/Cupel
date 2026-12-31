@@ -1,3 +1,15 @@
+# Build state — AiSSAY V20.13.1
+
+*V20.13.1, 31 December 2026.* One thing, for Cupel. A person who took the
+new Cupel still had the older half of it inside Claude's app, because the
+file that adds it there is a whole copy and Claude keeps it (D249). The page
+says so when it sees that the older one wrote, in ten languages, and the
+read-me says to add it again. What the whole run and the build showed is in
+the release note.
+
+**Published:** Cupel. Welfare, Tally and Trial Plate stay at 20.13.0:
+nothing in them is touched by it.
+
 # Build state — AiSSAY V20.13.0
 
 *V20.13.0, 31 December 2026.* Cupel is a conversation, and ten more

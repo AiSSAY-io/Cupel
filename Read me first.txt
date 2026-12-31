@@ -1,11 +1,10 @@
-CUPEL, IN BETA, FOR YOUR COMPUTER                              20.13.0
+CUPEL, IN BETA, FOR YOUR COMPUTER                              20.13.1
 
 After each job your assistant leaves a word and a colour. Cupel shows them
 to you exactly as it gave them, and you can answer.
 
 This is a beta. It runs on a Mac or a Windows PC. There is no phone app
 yet, and nothing in it is for sale.
-
 
 START IT
 
@@ -17,7 +16,6 @@ START IT
 
   Keep the small window open: closing it turns Cupel off. If the page then
   says Cupel is not running, double-click "Start Cupel" again.
-
 
 THE FIRST TIME, YOUR COMPUTER ASKS BEFORE IT RUNS SOMETHING NEW
 
@@ -40,7 +38,6 @@ THE FIRST TIME, YOUR COMPUTER ASKS BEFORE IT RUNS SOMETHING NEW
 
   The very first start takes about a minute and needs the internet, once.
 
-
 WHAT YOU SEE FIRST IS A SAMPLE
 
   Cupel starts with a sample assistant and says so at the top of the page.
@@ -57,13 +54,16 @@ WHAT YOU SEE FIRST IS A SAMPLE
   If the button does not open Claude, double-click "Add Cupel to Claude"
   in this folder. The steps are kept up to date at aissay.io/personal
 
+  Had an older Cupel? What it kept stays as it is. Start this one, then
+  double-click "Add Cupel to Claude" in this folder and let Claude replace
+  the one it has: what is inside Claude is a copy of its own, and is still
+  the old one until you do. Then close Claude and open it again.
 
 NO ACCOUNT, NO CLOUD
 
   What your assistant writes is kept on this computer, in a folder named
   .aissay in your home folder. Cupel sends nothing to us or to anyone.
   With Cupel added to Claude, Claude reads what you write to it in Cupel.
-
 
 The folder named "cupel" holds Cupel's own files. Nothing in it needs
 opening. The longer read-me is README.md.

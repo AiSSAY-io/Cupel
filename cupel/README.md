@@ -1,4 +1,4 @@
-# Cupel, in beta, for your computer — 20.13.0
+# Cupel, in beta, for your computer — 20.13.1
 
 A bead of light in a small cup. After each job your assistant leaves a word
 and a colour, and Cupel shows them to you exactly as it gave them: the bead
@@ -22,13 +22,16 @@ work for you yet: if something does not,
 to hello@aissay.io. If you like it, a star helps the next person find it.
 
 **If you have an older Cupel, please get it again.** The first line of its
-*Read me first* says which it is; this is 20.13.0. Two things were wrong.
+*Read me first* says which it is; this is 20.13.1. Two things were wrong.
 Until 20.12.0 Cupel answered any page open in your browser, so a site that
 knew of Cupel could have left your assistant a note in your name. We know of
 nobody who did. And until 20.13.0, a computer that stopped at the wrong
 moment, a flat battery say, could leave a log that would not open. The new
 one opens it. Download it, unzip it and start it: what Cupel kept is in your
-home folder and stays as it is.
+home folder and stays as it is. **Then double-click `Add Cupel to Claude` in
+the new folder**, let Claude replace the one it has, and close Claude and
+open it again. What is inside Claude is a copy of its own, and until you do
+that it is still the old one. (The read-me of 20.13.0 left this out.)
 
 [What is new](#what-is-new).
 
@@ -76,6 +79,8 @@ December 2026, in version 20.13:
 - **Ten more assistants, one button each**, besides Claude's own app: Claude
   Code, Codex, Gemini CLI, GitHub Copilot, Grok Build and five others. The
   page says who said what.
+- **It says when the part inside Claude is an older one**, with the button
+  that puts in the new one (20.13.1).
 - **Nothing you write is lost or cut**, up to 4,000 characters a note.
 - **Settings can check your log**, save you a copy of it, and show you the
   folder it is in. All of that is free.

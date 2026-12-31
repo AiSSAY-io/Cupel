@@ -516,6 +516,8 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     <div class="pals" id="pals"></div>
     <!-- the built-in sample says it is one (20.8.0): the page's own plain type, and the way to a real assistant one tap away -->
     <div class="sample" id="sample" hidden><span class="chip">Sample</span><span id="sample-line"></span> <button class="quiet-btn" type="button" id="connect-open">Connect your own</button><button class="show" type="button" id="own-show" hidden>Show my assistant</button></div>
+    <!-- what is inside Claude's app is a copy of its own, and a newer Cupel leaves it as it was (20.13.1) -->
+    <div class="sample" id="old-part" role="status" hidden><span id="old-part-line"></span> <button class="quiet-btn" type="button" id="old-part-open"></button></div>
     <div class="stage3" id="stage" role="button" tabindex="0" aria-label="The bead. Touch it and it answers the touch."><div class="flat" id="blob"><i></i><i></i></div></div>
     <div class="home-said" id="said">
       <h1 class="h-word" id="word" hidden></h1>
@@ -1504,6 +1506,9 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       if (s.demo) el('sample-line').textContent = s.arrived ? tr('Your assistant has left its first word.') : tr('This assistant is made up, so you can see how Cupel works.');
       el('own-show').hidden = !(s.demo && s.arrived);
       el('connect-open').hidden = !!(s.demo && s.arrived);
+      el('old-part').hidden = !(s.old_helper && !KID() && !APP);
+      el('old-part-line').textContent = s.old_helper ? tr('The part of Cupel inside Claude is an older one. It cannot answer your notes yet.') : '';
+      el('old-part-open').textContent = tr('Put in the new one');
       var w = el('word'), by = el('by'), ln = el('line'), pl = el('plain'), paused = snoozedUntil(), due = s.reply_due && !paused;
       if (s.mood) { w.className = 'h-word'; w.textContent = s.mood.word; }
       else if (s.state) { w.className = 'h-word own'; w.textContent = tr(s.word); }
@@ -1964,7 +1969,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     // what this file does, so the person decides knowing both.
     // In the order a person does it: what is needed and what to press, the button, what Claude shows, what to say to Claude.
     var first = here
-      ? run(tr('You need the Claude app for Mac or Windows.'), canAdd ? tr('Press the button below.') : tr('In Cupel’s folder, double-click “Add Cupel to Claude”.'))
+      ? run(state && state.old_helper && !KID() ? tr('The part of Cupel inside Claude is a copy of its own, and it is an older one. Add Cupel to Claude once more, let Claude replace it, then close Claude and open it again.') : tr('You need the Claude app for Mac or Windows.'), canAdd ? tr('Press the button below.') : tr('In Cupel’s folder, double-click “Add Cupel to Claude”.'))
       : run(tr('Claude needs the AiSSAY plugin. With it added, finish a job in Claude, or ask it to tell Cupel how the job went.'), tr('When its first word arrives, this page says so.'));
     var warned = tr('Claude opens and warns you first: an add-on like this is a small program, it could reach anything on your computer, and Anthropic has not checked who made it. This one is Cupel’s own. It only reads and writes Cupel’s own folder. If you are content with that, press Install.');
     var then = run(tr('Then, after a job in Claude, say to it: “tell Cupel how that went”.'), tr('When its first word arrives, this page says so.'));
@@ -2043,6 +2048,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     if (own2) own2.addEventListener('click', function(){ showOwn(own2, el('own-said')); });
   }
   el('connect-open').addEventListener('click', connectSheet);
+  el('old-part-open').addEventListener('click', connectSheet);
   el('connect-link').addEventListener('click', connectSheet);
   // on the hosted service and in the phone app there is nothing to connect on the page
   el('connect-link').hidden = !!(HOSTED || APP);

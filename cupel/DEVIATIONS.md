@@ -9327,6 +9327,33 @@ named here exists.
   second file.
 - **Test:** `test_b6_assurance.py`.
 
+### D249 — a newer Cupel left the older half inside Claude
+
+- **Date:** 2026-12-31
+- **We believed:** a person who downloads the new Cupel, unzips it and starts
+  it has the new Cupel. The read-me of 20.13.0 asked everybody with an older
+  one to do that, because of D245.
+- **What was true:** the file that adds Cupel to Claude is a whole copy, and
+  Claude's app keeps it. So what Claude reads and writes the log with stayed
+  the older one. The fault of D245 was still in that half, and Claude could
+  not answer a note, which is what 20.13.0 is about. Neither the page nor the
+  read-me said so. D242 was put right by the new one alone: that fault was in
+  the half a person starts.
+- **How it surfaced:** by telling the founder how to replace the one on his
+  own Mac, an hour after 20.13.0 was published.
+- **What changed:** the read-me, *Read me first* and the Personal page say to
+  double-click the file again. The page says it by itself. An older one is
+  known by what it leaves: since 20.13.0 whatever comes by the connector says
+  which program it came by, so a thing written since this Cupel was first
+  started that does not say it was written by an older one. It is not said of
+  anything written before that, or before the page last handed the file to
+  Claude. Each record now says the version it was written with, so that a
+  later one can be told too.
+- **Class mechanism:** instance-only fix; class open. The AiSSAY plugin for
+  Claude Code carries a copy of its own as well, and nothing tells its owner
+  when that is an older one.
+- **Test:** `test_ring.py`; `test_cupel_connect.py`; `test_cupel_browser.py`.
+
 ### Cross-references
 
 Security findings live in `THREAT_MODEL.md` section 6. Two of them are

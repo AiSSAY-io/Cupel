@@ -20,7 +20,7 @@ import testenv as _te                                         # noqa: E402
 # THIS SUITE DRIVES THE COMMAND LINE AS A CHILD PROCESS. A declaration that
 # executes — `static_check` rule 11 looks for this call.
 _te.require_child_execution("test_ring")
-FLOOR = 620
+FLOOR = 632
 RAN, fails = [], []
 
 
@@ -34,6 +34,7 @@ def check(name, got, want=True):
 tmp = pathlib.Path(tempfile.mkdtemp())
 os.environ["AISSAY_STORE"] = str(tmp / "ev")
 os.environ["AISSAY_WELFARE_STORE"] = str(tmp / "w")
+os.environ["AISSAY_HOME"] = str(tmp / "home"); (tmp / "home").mkdir()      # Cupel's own small files: this suite's, never the person's (D206)
 import util                                                    # noqa: E402
 import welfare as W                                            # noqa: E402
 import ring as R                                               # noqa: E402
@@ -1865,10 +1866,12 @@ STEPS9 = ("You need the Claude app for Mac or Windows.", "Press the button below
           "This one is Cupel’s own. It only reads and writes Cupel’s own folder. If you are content with that, press Install.",
           "Then, after a job in Claude, say to it: “tell Cupel how that went”.", "When its first word arrives, this page says so.")
 PLUGIN9 = "Claude needs the AiSSAY plugin. With it added, finish a job in Claude, or ask it to tell Cupel how the job went."
+OLDER9 = ("The part of Cupel inside Claude is a copy of its own, and it is an older one. Add Cupel to Claude once more, let Claude replace it, "
+          "then close Claude and open it again.")                 # (20.13.1)
 check("the connect sheet asks the state whether the connector is here, and says one thing or the other: never both, never a file that is not there",
       ("var here = !!(state && state.connector);" in _connect9, [w for w in NEW9 + OLD9 + STEPS9 + (PLUGIN9,) if "tr('%s')" % w.replace("'", "\\'") not in _connect9],
        all(_connect9.count("here ? tr('%s') : tr('%s')" % (n, o)) == 1 for n, o in zip(NEW9, OLD9)),
-       _connect9.count("var first = here\n      ? run(tr('%s')," % STEPS9[0]), _connect9.count(": run(tr('%s'), tr('%s'));" % (PLUGIN9, STEPS9[5])),
+       _connect9.count("var first = here\n      ? run(state && state.old_helper && !KID() ? tr('%s') : tr('%s')," % (OLDER9, STEPS9[0])), _connect9.count(": run(tr('%s'), tr('%s'));" % (PLUGIN9, STEPS9[5])),
        _connect9.count("(here ? '<span class=\"next\">' + esc(warned) + '</span><span class=\"next\">' + esc(then) + '</span>' : '')")), (True, [], True, 1, 1, 1))
 check("  where the connector is here, the steps are the ones a person does: the app they need, the button to press or the file to double-click, what Claude warns of before it adds anything, what to say to Claude, and that the page says when the word arrives",
       [w for w in ("the Claude app for Mac or Windows", "double-click “Add Cupel to Claude”", "warns you first", "press Install", "“tell Cupel how that went”", "this page says so") if w not in " ".join(STEPS9)], [])
@@ -2402,6 +2405,56 @@ try:
           (ask13("/connect/add", body={"id": "codex"}, near=False)[0], ask13("/connect/add", body={"id": "codex"}, hosted=True)[0], len(_did13)), (403, 404, _n13))
 finally:
     _CA.look, _CA.add, _CA.remove, _CA.note_folder = _realca
+# --- what is inside Claude's app is a copy of its own (20.13.1) ---------------------------------------------------------------
+# The file that adds Cupel to Claude is whole, and the Claude app keeps it: a person who took a newer Cupel still had the older half
+# there, which could not answer a note, and wrote with the code an interrupted write could stop. The read-me of 20.13.0 did not say so.
+import cupel_connect as _CC                                       # noqa: E402
+_real31 = (R.connector_here, R.hand_to_computer, R.can_hand_over, R.connector_path)
+_home31, _k31 = tmp / "home", {"task": "t"}
+_first31 = _home31 / _CA.FOLDER_NOTE
+
+
+def wrote31(store, program="", version="", actor=R.HELPER):
+    """One report as it comes by the connector: by one from before 20.13.0, which says nothing of itself, or by a newer one."""
+    s = W.WelfareStore(str(store.dir), actor=actor)
+    s.through, s.through_version = program, version
+    return W.record_report(s, {"nothing_to_report": True}, **_k31)
+
+
+try:
+    R.connector_here = lambda *a: True; R.can_hand_over = lambda platform=None: True; R.hand_to_computer = lambda p, **kw: True
+    R.connector_path = lambda *a: HERE / "x"
+    _first31.write_text("here\n", encoding="utf-8"); (_home31 / _CA.ADDED).unlink(missing_ok=True)
+    s31 = W.WelfareStore(str(tmp / "s31"), actor="ring")
+    old31 = lambda st=s31, **k: ask13("/state", st, **k)[1]["old_helper"]
+    check("the name the connector goes by in the log of reads is one name", R.HELPER, _CC.ACTOR)
+    check("nothing written by it yet: nothing is said of it", old31(), False)
+    os.utime(_first31, (4_000_000_000, 4_000_000_000))
+    wrote31(s31)
+    check("what an older one wrote before this Cupel was ever started here says nothing about now", old31(), False)
+    os.utime(_first31, (1_700_000_000, 1_700_000_000))
+    check("the part inside Claude is an older one when what it wrote since says nothing of the program it came by", old31())
+    check("  a page on a phone, or on the hosted service, is not told", [ask13("/state", s31, near=n, hosted=h)[1]["old_helper"] for n, h in ((False, False), (True, True))], [False, False])
+    s31.ring_demo = True
+    check("  nor is it said over the sample", old31(), False)
+    s31.ring_demo = False
+    check("the page hands the file to Claude's app, and it is not said again of what was written before", (ask13("/connector/open", s31, {})[1], old31()), ({"asked": True}, False))
+    check("  that is one line in Cupel's own file, beside the programs it was added to", list(_CA._read(_home31 / _CA.ADDED)), [_CA.CLAUDE_APP])
+    wrote31(s31)
+    check("  the older one writes again, so it is still there: it is said again", old31())
+    wrote31(s31, "claude-ai", "20.13.1")
+    check("  and once the new one has written, it is not", old31(), False)
+    wrote31(s31, "codex-mcp-client", "")
+    check("  the one from 20.13.0 says which program it is and not its version, and is no older one", old31(), False)
+    wrote31(s31, actor="mcp")
+    check("  and what came to this log another way is not Claude's part of Cupel", old31(), False)
+    R.connector_here = lambda *a: False; wrote31(s31)
+    check("  a Cupel with no such file beside it says nothing: there is nothing to put in", old31(), False)
+finally:
+    R.connector_here, R.hand_to_computer, R.can_hand_over, R.connector_path = _real31
+_l31 = pg11[pg11.index("  function loadHome(after){"):]
+check("the page says it above the bead, to a grown-up at this computer, and its button opens the sheet that has the other one",
+      ("el('old-part').hidden = !(s.old_helper && !KID() && !APP);" in _l31, "el('old-part-open').addEventListener('click', connectSheet);" in pg11), (True, True))
 _oa13 = pg11[pg11.index("  function otherApps(did){"):pg11.index("  // back from the other program:")]
 check("the page puts a name or a command it was given into itself as text, never as markup",
       re.findall(r"\+ (?:a\.(?:name|id)|x|did\.command|did\.text)\b", _oa13), [])

@@ -428,7 +428,7 @@ class _Kept:
     def __init__(self, store):
         self._s, self._lock = store, threading.RLock()
         self._mark, self._list, self._said = None, None, {}
-        self._read_to, self._last, self._handed = 0, None, {}
+        self._read_to, self._last, self._handed, self._helper = 0, None, {}, ("", "")
 
     def list(self):
         with self._lock:
@@ -460,11 +460,11 @@ class _Kept:
         the person wrote: when it was first in front of the assistant}).
         The access log is read on from where the last answer left it."""
         import welfare as W
-        want = [w.encode() for w in (W.FOR_YOU_REASON, W.HANDED_REASON, W._HANDED_BEFORE)]
+        want = [w.encode() for w in (W.FOR_YOU_REASON, W.HANDED_REASON, W._HANDED_BEFORE, HELPER)]
         with self._lock:
             try:
                 if os.stat(self._s.access_path).st_size < self._read_to:
-                    self._read_to, self._last, self._handed = 0, None, {}
+                    self._read_to, self._last, self._handed, self._helper = 0, None, {}, ("", "")
                 with open(self._s.access_path, "rb") as f:
                     f.seek(self._read_to)
                     for line in f:
@@ -477,11 +477,19 @@ class _Kept:
                         why, at = str(r.get("note") or ""), str(r.get("at") or "")
                         if why.startswith(W.FOR_YOU_REASON):
                             self._last = max(self._last or "", at)
-                        elif r.get("action") == "read" and (why.startswith(W.HANDED_REASON) or r.get("actor") != "ring"):
+                        elif r.get("action") == "read" and (why.startswith(W.HANDED_REASON) or why.startswith(W._HANDED_BEFORE) and r.get("actor") != "ring"):
                             self._handed.setdefault(str(r.get("run_id")), at)
+                        elif r.get("action") == "write" and r.get("actor") == HELPER:
+                            self._helper = (str(r.get("run_id")), at)
             except (OSError, ValueError):
                 pass
             return self._last, dict(self._handed)
+
+    def helper_wrote(self) -> tuple:
+        """(the id of the last thing that was written by the connector, when),
+        or ("", ""): read on from the same place."""
+        self.looked()
+        return self._helper
 
     def __getattr__(self, name):
         if name in ("put", "delete", "set_hold", "apply_retention", "export"):
@@ -928,7 +936,7 @@ _ROUTES_POST = ("/answer", "/self-review", "/voice", "/cheer", "/mattered", "/pe
                 "/games/new", "/games/move", "/games/resign", "/own", "/connector/open", "/folder/open", "/connect/add", "/connect/remove", "/check")
 # /answer, /self-review and /cheer write to the welfare log; /voice writes a preference (the language), never a record; the two
 # /personal routes write to the WORK record (an examined chat, a receipt) and never to the welfare log; /own,
-# /connector/open and /folder/open write nothing anywhere, and /connect/add and /connect/remove run another program's own
+# and /folder/open write nothing anywhere, /connector/open writes down when it was pressed, and /connect/add and /connect/remove run another program's own
 # command for adding a helper (cupel_apps.py): they are this computer's own doors (20.9.1), and the hosted service has none
 # of them; /check reads the whole log to see that it is as it was written (20.13.0)
 
@@ -1374,6 +1382,8 @@ def dispatch(method, path, query, body, *, primary, pals, authed, hosted=False, 
                 # page is open on this computer and not on a phone paired with it, and this kind of computer has a
                 # Claude app to hand it to. Anywhere else the page keeps to the words for doing it by hand.
                 st["can_add"] = bool(st["connector"] and near and can_hand_over())
+                # and whether what is inside Claude's app already is an older copy of it (20.13.1)
+                st["old_helper"] = bool(st["connector"] and near and not st["demo"] and helper_is_old(page))
                 # and whether it may offer to show the folder the log is in: never the sample's, which is a scratch one
                 st["can_show_folder"] = bool(near and not hosted and not st["demo"] and can_hand_over())
                 return _reply_json(200, st)
@@ -1447,6 +1457,9 @@ def dispatch(method, path, query, body, *, primary, pals, authed, hosted=False, 
                 r = (cupel_apps.add if path == "/connect/add" else cupel_apps.remove)(app)
             return _reply_json(200 if r.get("done") else 409, r)
         r = open_connector() if path == "/connector/open" else show_folder(store)
+        if r.get("asked") and path == "/connector/open":
+            import cupel_apps
+            cupel_apps.note_handed()
         return _reply_json(200 if r.get("asked") else 409, r)
     try:
         data = json.loads((body if body is not None else b"\x00").decode("utf-8") or "{}")
@@ -1838,6 +1851,39 @@ def open_connector(here=None) -> dict:
     except Exception:                                    # noqa: BLE001
         ok = False
     return {"asked": True} if ok else {"refused": "this computer did not open the file"}
+
+
+HELPER = "assistant (connector)"          # the name under which whatever comes by the connector stands in the log of reads (cupel_connect.ACTOR)
+
+
+def helper_is_old(store, home=None) -> bool:
+    """Whether the part of Cupel that is inside Claude's app is from before
+    20.13.0 (20.13.1).
+
+    The file that adds Cupel to Claude is a whole copy, and Claude's app
+    keeps it. So a person who took a newer Cupel, as the read-me asked them
+    to, still had the older half: it could not answer a note, handed over
+    five of them and no more, and wrote to the log with the code that an
+    interrupted write could stop. Nothing told them.
+
+    It is known by what it leaves. Since 20.13.0 whatever is written by the
+    connector says which program it came by. And it is said only of a thing
+    it wrote since this Cupel was first started here, and since the page last
+    handed the file to Claude's app: nobody is told to do what they have
+    done, and nobody is told it on a guess."""
+    import cupel_apps
+    h = cupel_apps._home(home)
+    try:
+        rid, at = store.helper_wrote()
+        rec = store.get(rid, reason="ring: what the agent said")
+        if rec.get("through") or rec.get("through_version"):
+            return False
+        since = [datetime.datetime.fromtimestamp((h / cupel_apps.FOLDER_NOTE).stat().st_mtime, datetime.timezone.utc)]
+        handed = cupel_apps._read(h / cupel_apps.ADDED).get(cupel_apps.CLAUDE_APP)
+        since += [datetime.datetime.fromisoformat(handed)] if handed else []
+        return datetime.datetime.fromisoformat(at) > max(since)
+    except Exception:                                    # noqa: BLE001 - nothing was written by it, or it cannot be told: then nothing is said
+        return False
 
 
 def show_folder(store) -> dict:

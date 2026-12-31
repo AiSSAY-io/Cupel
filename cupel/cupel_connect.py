@@ -153,7 +153,7 @@ def _open(create: bool):
 
     def opened(create_):
         ws = W.WelfareStore(str(d), actor=ACTOR, create=create_)
-        ws.through = THROUGH["name"]
+        ws.through, ws.through_version = THROUGH["name"], (HERE / "VERSION").read_text(encoding="utf-8").strip()
         return ws
     if d.exists():
         return opened(None if create else False)

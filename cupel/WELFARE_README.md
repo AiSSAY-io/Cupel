@@ -1,6 +1,6 @@
 > This is the read-me of the welfare layer's own repository, https://github.com/AiSSAY-io/Welfare, kept here for what it says of the layer underneath Cupel. The page it starts with and the files that open it are there, and not in this folder. Its pictures are left out here.
 
-# AiSSAY Welfare Layer — 20.13.0
+# AiSSAY Welfare Layer — 20.13.1
 
 A welfare floor for AI agents, as code you can run.
 

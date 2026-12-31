@@ -522,6 +522,9 @@ check("what the person wrote comes with the name to answer it by, marked new the
 wb, ewb = call("aissay_write_back", to=_note, text="It was. The second page helped most.")
 check("  answered through the tool, it is recorded, and the assistant is told where it is shown", (ewb, bool(wb.get("recorded")), "under what they wrote" in str(wb.get("shown"))), (False, True, True))
 check("  the page has it under the note, in its words", [(e["words"], e["to"]) for e in R.talk(_ws_talk)["talk"] if e["id"] == wb.get("recorded")], [("It was. The second page helped most.", _note)])
+_mine = _ws_talk.get(wb.get("recorded"))
+check("  and what is written by the connector says which version of it wrote: a program can keep a copy of its own (20.13.1, D249)",
+      _mine.get("through_version"), (HERE / "VERSION").read_text(encoding="utf-8").strip())
 wb2, ewb2 = call("aissay_write_back", to=_note, text="Also this.")
 check("  a second answer is a refusal with its reason, not a mistake", (ewb2, "answered this one already" in str(wb2.get("refused"))), (False, True))
 wb3, ewb3 = call("aissay_write_back", text="to nobody")

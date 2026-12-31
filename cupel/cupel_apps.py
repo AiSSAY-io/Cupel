@@ -45,6 +45,7 @@ NAME = "cupel"                           # what Cupel is called in another progr
 FOLDER_NOTE = "cupel-folder"             # one line: where Cupel's folder is
 STARTER = "cupel-mcp.py"                 # what another program starts
 ADDED = "cupel-added.json"               # which programs Cupel was added to from here, and when
+CLAUDE_APP = "claude-app"                # and, in the same file, when the page last handed Claude's app the file that adds it (20.13.1)
 TIMEOUT = 120                            # a program's own command, on a slow computer, the first time it is run
 PLAIN = re.compile(r"[\w:./\\~-]+")       # a word none of Windows's terminals does anything to
 
@@ -187,6 +188,17 @@ def _read(p) -> dict:
         return got if isinstance(got, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+def note_handed(home=None) -> None:
+    """The page has just handed Claude's app the file that adds Cupel to it.
+    Whether the person then pressed Install is Claude's to know; what is
+    known here is when they were last on their way to it."""
+    p = _home(home) / ADDED
+    try:
+        p.write_text(json.dumps({**_read(p), CLAUDE_APP: datetime.datetime.now(datetime.timezone.utc).isoformat()}), encoding="utf-8")
+    except OSError:
+        pass
 
 
 def look(home=None, path=None) -> list:

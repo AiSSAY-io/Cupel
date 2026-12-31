@@ -6648,6 +6648,42 @@
    "hi": "यह {program} के ज़रिए आया।",
    "id": "Datang lewat {program}.",
    "ar": "وصل عبر {program}."
+  },
+  "The part of Cupel inside Claude is an older one. It cannot answer your notes yet.": {
+   "es": "La parte de Cupel que está dentro de Claude es de una versión anterior. Todavía no puede responder a tus notas.",
+   "pt": "A parte do Cupel que fica dentro do Claude é de uma versão anterior. Ela ainda não pode responder aos seus recados.",
+   "ja": "Claudeの中にあるCupelの部品は古い版です。まだあなたのメモに返事ができません。",
+   "de": "Der Teil von Cupel in Claude ist noch ein älterer. Er kann auf deine Notizen noch nicht antworten.",
+   "fr": "La partie de Cupel qui est dans Claude est plus ancienne. Elle ne peut pas encore répondre à tes notes.",
+   "zh": "Claude 里的那部分 Cupel 还是旧版，还不能回复你的留言。",
+   "ko": "Claude 안에 있는 Cupel 부분이 예전 버전이에요. 아직 내 쪽지에 답할 수 없어요.",
+   "hi": "Claude के अंदर Cupel का जो हिस्सा है, वह पुराना है। वह अभी तुम्हारे नोट का जवाब नहीं दे सकता।",
+   "id": "Bagian Cupel di dalam Claude masih versi lama. Bagian itu belum bisa menjawab catatanmu.",
+   "ar": "الجزء الموجود من Cupel داخل Claude أقدم، ولا يستطيع بعد أن يرد على ملاحظاتك."
+  },
+  "Put in the new one": {
+   "es": "Poner la nueva",
+   "pt": "Colocar a nova",
+   "ja": "新しいものに入れ替える",
+   "de": "Den neuen einsetzen",
+   "fr": "Mettre la nouvelle",
+   "zh": "换成新的",
+   "ko": "새것으로 바꾸기",
+   "hi": "नया वाला लगाओ",
+   "id": "Pasang yang baru",
+   "ar": "ضع الجديد"
+  },
+  "The part of Cupel inside Claude is a copy of its own, and it is an older one. Add Cupel to Claude once more, let Claude replace it, then close Claude and open it again.": {
+   "es": "La parte de Cupel que está dentro de Claude es una copia aparte, y es de una versión anterior. Añade Cupel a Claude otra vez, deja que Claude la reemplace y luego cierra Claude y vuelve a abrirlo.",
+   "pt": "A parte do Cupel que fica dentro do Claude é uma cópia à parte, e é de uma versão anterior. Adicione o Cupel ao Claude mais uma vez, deixe o Claude substituí-la e depois feche o Claude e abra de novo.",
+   "ja": "Claudeの中にあるCupelの部品は別のコピーで、古い版です。もう一度CupelをClaudeに追加して、Claudeに置き換えてもらい、そのあとClaudeをいったん閉じて開き直してください。",
+   "de": "Der Teil von Cupel in Claude ist eine eigene Kopie, und sie ist älter. Füge Cupel noch einmal zu Claude hinzu, lass Claude sie ersetzen, dann schließ Claude und öffne es wieder.",
+   "fr": "La partie de Cupel qui est dans Claude est une copie à part, et elle est plus ancienne. Ajoute encore une fois Cupel à Claude, laisse Claude la remplacer, puis ferme Claude et rouvre-le.",
+   "zh": "Claude 里的那部分 Cupel 是单独的一份，而且是旧版。再把 Cupel 添加到 Claude 一次，让 Claude 替换它，然后关掉 Claude 再重新打开。",
+   "ko": "Claude 안에 있는 Cupel 부분은 따로 있는 사본이고, 예전 버전이에요. Claude에 Cupel을 한 번 더 추가하고, Claude가 그것을 바꾸게 한 다음, Claude를 닫았다가 다시 여세요.",
+   "hi": "Claude के अंदर Cupel का जो हिस्सा है, वह एक अलग कॉपी है, और वह पुरानी है। Cupel को Claude में एक बार फिर जोड़ो, Claude को उसे बदलने दो, फिर Claude बंद करके दोबारा खोलो।",
+   "id": "Bagian Cupel di dalam Claude adalah salinan tersendiri, dan versinya lama. Tambahkan Cupel ke Claude sekali lagi, biarkan Claude menggantinya, lalu tutup Claude dan buka lagi.",
+   "ar": "الجزء الموجود من Cupel داخل Claude نسخة مستقلة، وهي أقدم. أضف Cupel إلى Claude مرة أخرى، ودع Claude يستبدلها، ثم أغلق Claude وافتحه من جديد."
   }
  }
 }

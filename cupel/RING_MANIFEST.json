@@ -1,6 +1,6 @@
 {
   "product": "cupel",
-  "version": "20.13.0",
+  "version": "20.13.1",
   "entry": "ring.py",
   "page": "ring.html",
   "root": "aissay-cupel",
