@@ -1,4 +1,4 @@
-CUPEL, IN BETA, FOR YOUR COMPUTER                              20.13.1
+CUPEL, IN BETA, FOR YOUR COMPUTER                              20.13.2
 
 After each job your assistant leaves a word and a colour. Cupel shows them
 to you exactly as it gave them, and you can answer.

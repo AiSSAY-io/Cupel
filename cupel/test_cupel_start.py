@@ -37,6 +37,7 @@ def check(name, got, want=True):
 
 
 import cupel_start as S                                        # noqa: E402
+import ring                                                    # noqa: E402
 
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="cupel_start_"))
 
@@ -146,8 +147,9 @@ check("a Python that already has what Cupel needs is used as it is: no place of 
 check("  what it leaves is under the person's own AiSSAY folder: which Python runs Cupel, for the file that adds Cupel to Claude, and where Cupel is, for the other assistants it was added to",
       (S.PYTHON_NOTE, sorted(f.name for f in (tmp / "home7").iterdir()) if (tmp / "home7").exists() else None,
        (tmp / "home7" / S.PYTHON_NOTE).read_text(encoding="utf-8") if (tmp / "home7" / S.PYTHON_NOTE).exists() else None),
-      ("cupel-python", ["cupel-folder", "cupel-mcp.py", "cupel-python"], os.path.abspath(sys.executable)))
-check("    where Cupel is, is one line: this folder", (tmp / "home7" / "cupel-folder").read_text(encoding="utf-8"), str(HERE) + "\n")
+      ("cupel-python", ["cupel-folder", "cupel-mcp.py", *(["cupel-part"] if ring.on_mac() else []), "cupel-python"], os.path.abspath(sys.executable)))
+check("    where Cupel is, is one line: this folder. On a Mac a second says which copy of its part to start (20.13.2)",
+      [x.split("/")[0] if i else x for i, x in enumerate((tmp / "home7" / "cupel-folder").read_text(encoding="utf-8").splitlines())], [str(HERE), *(["cupel-part"] if ring.on_mac() else [])])
 started8 = []
 with contextlib.redirect_stdout(io.StringIO()) as _o8:
     rc8 = S.main([], python=fake_python("py-plain", 1), home=tmp / "home8", run=Runner(fail=("venv", "pip"), makes_python=False),

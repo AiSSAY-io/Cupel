@@ -2395,8 +2395,8 @@ try:
     _CA.add = lambda app, **k: (_did13.append(("add", app)), {"done": True} if app == "codex" else {"refused": "Cupel does not know that program"})[1]
     _CA.remove = lambda app, **k: (_did13.append(("remove", app)), {"done": True})[1]
     _g13 = ask13("/connect")[1]
-    check("the page at this computer is told which other assistants are here, which ten there could be, and what any other program would be told to start",
-          (_g13["apps"], len(_g13["known"]), _g13["by_hand"]["name"], len(_g13["by_hand"]["args"])), (_CA.look(), 10, "cupel", 1))
+    check("the page at this computer is told which other assistants are here, which there could be, ChatGPT among them by its own name, and what any other program would be told to start",
+          (_g13["apps"], len(_g13["known"]), "ChatGPT" in _g13["known"], _g13["by_hand"]["name"], len(_g13["by_hand"]["args"])), (_CA.look(), 11, True, "cupel", 1))
     check("  a page on a phone, or on the hosted service, is told of none", [ask13("/connect", near=n, hosted=h)[1] for n, h in ((False, False), (True, True))], [{"apps": [], "by_hand": None}] * 2)
     check("  a press adds the one named, and takes it out again", (ask13("/connect/add", body={"id": "codex"}), ask13("/connect/remove", body={"id": "codex"}), _did13), ((200, {"done": True}), (200, {"done": True}), [("add", "codex"), ("remove", "codex")]))
     check("  a name that is not in the table is refused, and so is a body that is not one", (ask13("/connect/add", body={"id": "rm -rf"})[0], R.dispatch("POST", "/connect/add", {}, b"[1]", primary=ws13, pals={}, authed=True, near=True)[0]), (409, 400))

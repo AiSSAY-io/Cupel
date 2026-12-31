@@ -6397,41 +6397,41 @@
    "id": "Keluarkan",
    "ar": "أزِله"
   },
-  "Cupel can be added to {list}. None of them is on this computer.": {
-   "es": "Cupel se puede añadir a {list}. Ninguno de ellos está en este ordenador.",
-   "pt": "O Cupel pode ser adicionado a {list}. Nenhum deles está neste computador.",
-   "ja": "Cupelを追加できるのは {list} です。このコンピューターにはどれもありません。",
-   "de": "Cupel lässt sich zu {list} hinzufügen. Keines davon ist auf diesem Computer.",
-   "fr": "Cupel peut être ajouté à {list}. Aucun d’eux n’est sur cet ordinateur.",
-   "zh": "Cupel 可以添加到 {list}。这台电脑上一个都没有。",
-   "ko": "Cupel은 {list}에 추가할 수 있어요. 이 컴퓨터에는 그중 아무것도 없어요.",
-   "hi": "Cupel को {list} में जोड़ा जा सकता है। इनमें से कोई भी इस कंप्यूटर पर नहीं है।",
-   "id": "Cupel bisa ditambahkan ke {list}. Tidak satu pun ada di komputer ini.",
-   "ar": "يمكن إضافة Cupel إلى {list}. لا يوجد أي منها على هذا الحاسوب."
+  "Cupel can be added to {list}. It did not find any of them on this computer.": {
+   "es": "Cupel se puede añadir a {list}. No ha encontrado ninguno de ellos en este ordenador.",
+   "pt": "O Cupel pode ser adicionado a {list}. Ele não encontrou nenhum deles neste computador.",
+   "ja": "Cupelを追加できるのは {list} です。このコンピューターには、どれも見つかりませんでした。",
+   "de": "Cupel lässt sich zu {list} hinzufügen. Auf diesem Computer hat es keines davon gefunden.",
+   "fr": "Cupel peut être ajouté à {list}. Il n’en a trouvé aucun sur cet ordinateur.",
+   "zh": "Cupel 可以添加到 {list}。它在这台电脑上一个都没有找到。",
+   "ko": "Cupel은 {list}에 추가할 수 있어요. 이 컴퓨터에서는 그중 아무것도 찾지 못했어요.",
+   "hi": "Cupel को {list} में जोड़ा जा सकता है। इस कंप्यूटर पर उसे इनमें से कोई नहीं मिला।",
+   "id": "Cupel bisa ditambahkan ke {list}. Cupel tidak menemukan satu pun di komputer ini.",
+   "ar": "يمكن إضافة Cupel إلى {list}. لم يجد أيًّا منها على هذا الحاسوب."
   },
-  "A program that is not in this list": {
-   "es": "Un programa que no está en esta lista",
-   "pt": "Um programa que não está nesta lista",
-   "ja": "このリストにないプログラム",
-   "de": "Ein Programm, das nicht in dieser Liste steht",
-   "fr": "Un programme qui n’est pas dans cette liste",
-   "zh": "不在这个列表里的程序",
-   "ko": "이 목록에 없는 프로그램",
-   "hi": "ऐसा प्रोग्राम जो इस सूची में नहीं है",
-   "id": "Program yang tidak ada di daftar ini",
-   "ar": "برنامج ليس في هذه القائمة"
+  "A program with no button here": {
+   "es": "Un programa sin botón aquí",
+   "pt": "Um programa sem botão aqui",
+   "ja": "ここにボタンがないプログラム",
+   "de": "Ein Programm ohne Knopf hier",
+   "fr": "Un programme sans bouton ici",
+   "zh": "这里没有按钮的程序",
+   "ko": "여기에 버튼이 없는 프로그램",
+   "hi": "ऐसा प्रोग्राम जिसका बटन यहाँ नहीं है",
+   "id": "Program yang tidak punya tombol di sini",
+   "ar": "برنامج ليس له زر هنا"
   },
-  "If its settings have a place for MCP servers, add one there. Cursor, VS Code and LM Studio have one. The name is cupel, and these are the command and its argument.": {
-   "es": "Si en sus ajustes hay un lugar para servidores MCP, añade uno ahí. Cursor, VS Code y LM Studio lo tienen. El nombre es cupel, y estos son el comando y su argumento.",
-   "pt": "Se nas configurações dele houver um lugar para servidores MCP, adicione um ali. Cursor, VS Code e LM Studio têm. O nome é cupel, e estes são o comando e o argumento dele.",
-   "ja": "設定にMCPサーバーの欄があれば、そこにひとつ追加してください。Cursor、VS Code、LM Studioにはあります。名前は cupel、コマンドと引数は次のとおりです。",
-   "de": "Wenn es in seinen Einstellungen einen Platz für MCP-Server gibt, füge dort einen hinzu. Cursor, VS Code und LM Studio haben einen. Der Name ist cupel, und das sind der Befehl und sein Argument.",
-   "fr": "S’il y a dans ses réglages un endroit pour les serveurs MCP, ajoutes-en un là. Cursor, VS Code et LM Studio en ont un. Le nom est cupel, et voici la commande et son argument.",
-   "zh": "如果它的设置里有放 MCP 服务器的地方，就在那里添加一个。Cursor、VS Code 和 LM Studio 都有。名称是 cupel，命令和它的参数如下。",
-   "ko": "설정에 MCP 서버를 넣는 곳이 있으면 거기에 하나 추가하세요. Cursor, VS Code, LM Studio에는 있어요. 이름은 cupel이고, 명령과 인수는 아래와 같아요.",
-   "hi": "अगर उसकी सेटिंग्स में MCP सर्वर की जगह है, तो वहाँ एक जोड़ो। Cursor, VS Code और LM Studio में है। नाम cupel है, और कमांड और उसका आर्ग्युमेंट ये हैं।",
-   "id": "Kalau di pengaturannya ada tempat untuk server MCP, tambahkan satu di sana. Cursor, VS Code, dan LM Studio punya. Namanya cupel, dan ini perintah serta argumennya.",
-   "ar": "إن كان في إعداداته مكان لخوادم MCP، فأضف واحدًا هناك. لدى Cursor وVS Code وLM Studio مكان كهذا. الاسم هو cupel، وهذان هما الأمر ووسيطه."
+  "If its settings have a place for MCP servers, add one there. ChatGPT’s app, Cursor, VS Code and LM Studio have one. The name is cupel, and these are the command and its argument.": {
+   "es": "Si en sus ajustes hay un lugar para servidores MCP, añade uno ahí. La app de ChatGPT, Cursor, VS Code y LM Studio lo tienen. El nombre es cupel, y estos son el comando y su argumento.",
+   "pt": "Se nas configurações dele houver um lugar para servidores MCP, adicione um ali. O app do ChatGPT, Cursor, VS Code e LM Studio têm. O nome é cupel, e estes são o comando e o argumento dele.",
+   "ja": "設定にMCPサーバーの欄があれば、そこにひとつ追加してください。ChatGPTのアプリ、Cursor、VS Code、LM Studioにはあります。名前は cupel、コマンドと引数は次のとおりです。",
+   "de": "Wenn es in seinen Einstellungen einen Platz für MCP-Server gibt, füge dort einen hinzu. Die ChatGPT-App, Cursor, VS Code und LM Studio haben einen. Der Name ist cupel, und das sind der Befehl und sein Argument.",
+   "fr": "S’il y a dans ses réglages un endroit pour les serveurs MCP, ajoutes-en un là. L’app ChatGPT, Cursor, VS Code et LM Studio en ont un. Le nom est cupel, et voici la commande et son argument.",
+   "zh": "如果它的设置里有放 MCP 服务器的地方，就在那里添加一个。ChatGPT 应用、Cursor、VS Code 和 LM Studio 都有。名称是 cupel，命令和它的参数如下。",
+   "ko": "설정에 MCP 서버를 넣는 곳이 있으면 거기에 하나 추가하세요. ChatGPT 앱, Cursor, VS Code, LM Studio에는 있어요. 이름은 cupel이고, 명령과 인수는 아래와 같아요.",
+   "hi": "अगर उसकी सेटिंग्स में MCP सर्वर की जगह है, तो वहाँ एक जोड़ो। ChatGPT के ऐप, Cursor, VS Code और LM Studio में है। नाम cupel है, और कमांड और उसका आर्ग्युमेंट ये हैं।",
+   "id": "Kalau di pengaturannya ada tempat untuk server MCP, tambahkan satu di sana. Aplikasi ChatGPT, Cursor, VS Code, dan LM Studio punya. Namanya cupel, dan ini perintah serta argumennya.",
+   "ar": "إن كان في إعداداته مكان لخوادم MCP، فأضف واحدًا هناك. لدى تطبيق ChatGPT وCursor وVS Code وLM Studio مكان كهذا. الاسم هو cupel، وهذان هما الأمر ووسيطه."
   },
   "For an assistant you build yourself, the instructions in Cupel’s folder have the few lines it takes.": {
    "es": "Para un asistente que construyes tú, las instrucciones de la carpeta de Cupel tienen las pocas líneas que hacen falta.",

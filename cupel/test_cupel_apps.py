@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE))
 import testenv as _te                                         # noqa: E402
 _te.require_child_execution("test_cupel_apps")
 import cupel_apps as C                                        # noqa: E402
-FLOOR = 50
+FLOOR = 68
 RAN, fails = [], []
 
 
@@ -81,13 +81,13 @@ check("a program is called what people call it, by the name it gives itself; one
 
 # --- where Cupel is ---------------------------------------------------------------------------
 home = tmp / "a home, with spaces & such" / ".aissay"
-check("each start of Cupel writes down where Cupel is, and the small file that goes there", (C.note_folder(home), sorted(p.name for p in home.iterdir()), (home / C.FOLDER_NOTE).read_text(encoding="utf-8")),
+check("each start of Cupel writes down where Cupel is, and the small file that goes there", (C.note_folder(home, mac=False), sorted(p.name for p in home.iterdir()), (home / C.FOLDER_NOTE).read_text(encoding="utf-8")),
       (True, [C.FOLDER_NOTE, C.STARTER], str(HERE) + "\n"))
 os.utime(home / C.STARTER, (1_000_000_000, 1_000_000_000))
-C.note_folder(home)
+C.note_folder(home, mac=False)
 check("  nothing is written again when nothing has changed", int((home / C.STARTER).stat().st_mtime), 1_000_000_000)
 (home / C.FOLDER_NOTE).write_text("/where/it/was\n", encoding="utf-8")
-C.note_folder(home)
+C.note_folder(home, mac=False)
 check("  a Cupel that was moved is found at its next start", (home / C.FOLDER_NOTE).read_text(encoding="utf-8"), str(HERE) + "\n")
 (tmp / "a file").write_text("x", encoding="utf-8")
 check("  where it cannot be written, Cupel goes on without it", C.note_folder(tmp / "a file"), False)
@@ -117,13 +117,101 @@ _ws = W.WelfareStore(str(home / "welfare"), create=False) if _logs else None
 _rec = [_ws.get(m["run_id"], reason="t") for m in _ws.list()] if _ws else []
 check("  letter for letter, and with the name of the program it came by", [(r["report"]["mood"]["word"], r.get("through")) for r in _rec], [("静か “calm”", "codex-mcp-client")])
 check("  and that the program reached Cupel is written down, with when", list(json.loads((home / "cupel-reached.json").read_text(encoding="utf-8"))), ["codex-mcp-client"])
-gone = tmp / "gone" / ".aissay"; C.note_folder(gone)
+gone = tmp / "gone" / ".aissay"; C.note_folder(gone, mac=False)
 (gone / C.FOLDER_NOTE).write_text(str(tmp / "no such folder") + "\n", encoding="utf-8")
 said, err = spoken(gone, HELLO, {"jsonrpc": "2.0", "method": "notifications/initialized"}, "a line that is no message", {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}, {"jsonrpc": "2.0", "id": 3, "method": "ping"},
                    {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "aissay_welfare", "arguments": {}}})
 check("CUPEL'S FOLDER WAS MOVED OR THROWN AWAY: the program is not left with a helper that failed. It is told, in words for the person, and offered no tool",
       ([m["id"] for m in said], "double-click Start Cupel" in said[0]["result"]["instructions"], said[1]["result"]["tools"], said[2]["result"], "double-click Start Cupel" in said[3]["error"]["message"], err)
       if len(said) == 4 else (said, err), ([1, 2, 3, 4], True, [], {}, True, ""))
+
+# --- on a Mac: nothing in Cupel's folder is opened (20.13.2, D251) ----------------------------------
+# A Mac keeps other apps out of Downloads, Documents and the Desktop, and that is where people have Cupel. What a program starts is
+# that program to the Mac, so the helper was refused, or the Mac asked whether ChatGPT may read all of Downloads. A Mac's rule is
+# stood in for here, on any computer: whether a thing is there can be asked, and opening it, or looking through its folder, is refused.
+import ast                                                    # noqa: E402
+import ring                                                   # noqa: E402
+_seen, _todo = set(), ["cupel_connect"]
+while _todo:
+    _m = _todo.pop()
+    if _m not in _seen and (HERE / f"{_m}.py").is_file():
+        _seen.add(_m)
+        for _n in ast.walk(ast.parse((HERE / f"{_m}.py").read_text(encoding="utf-8"))):
+            _todo += [x.name.split(".")[0] for x in _n.names] if isinstance(_n, ast.Import) else [_n.module.split(".")[0]] if isinstance(_n, ast.ImportFrom) and _n.module else []
+check("ON A MAC another program starts a copy of the part of Cupel it needs: every module that part can come to, by the code itself, and no other",
+      sorted(x[:-3] for x in C.PARTS if x.endswith(".py")), sorted(_seen))
+mac = tmp / "mac" / ".aissay"
+_ok = C.note_folder(mac, mac=True)
+_line = (mac / C.FOLDER_NOTE).read_text(encoding="utf-8").splitlines()
+_part = mac / _line[1]
+check("  it is in the person's own AiSSAY folder, and the note says which, after where Cupel is", (_ok, _line[0], _line[1].split("/")[0], _part.is_dir()), (True, str(HERE), C.PART, True))
+check("  letter for letter, and nothing else is in it", {x.name: x.read_bytes() for x in _part.iterdir()}, {n: (HERE / n).read_bytes() for n in C.PARTS})
+_when = {x.name: x.stat().st_mtime_ns for x in _part.iterdir()}
+C.note_folder(mac, mac=True)
+check("  the next start writes none of it again", {x.name: x.stat().st_mtime_ns for x in _part.iterdir()}, _when)
+(_part / "welfare.py").write_text("half of it", encoding="utf-8"); (_part / "util.py").unlink()
+C.note_folder(mac, mac=True)
+check("  one that is spoiled, or gone, is put right by the next", ((_part / "welfare.py").read_bytes(), (_part / "util.py").exists()), ((HERE / "welfare.py").read_bytes(), True))
+for _i, _old in enumerate(("0000000000000001", "0000000000000002", "0000000000000003")):
+    (mac / C.PART / _old).mkdir(); os.utime(mac / C.PART / _old, (1_700_000_000 + _i,) * 2)
+C.note_folder(mac, mac=True)
+check("  the one before it stays, for a helper that is still running on it, and what is older goes", sorted(x.name for x in (mac / C.PART).iterdir()), sorted(["0000000000000003", _part.name]))
+
+GUARD = """
+import os, runpy, sys, time
+shut, slow, starter = os.path.join(os.path.realpath(sys.argv[1]), ""), sys.argv[2], sys.argv[3]
+def hook(event, args):
+    if event in ("open", "os.listdir", "os.scandir") and isinstance(args[0], str) and os.path.realpath(args[0]).startswith(shut):
+        raise PermissionError(1, "Operation not permitted", args[0])
+real = os.stat
+class Stat:                             # not a function: Python 3.9's pathlib keeps this one in a class, and would hand a function itself
+    def __call__(self, p, *a, **k):
+        if slow != "no" and isinstance(p, str) and os.path.realpath(os.path.dirname(p)) + os.sep == shut:
+            if slow == "ask": time.sleep(120)
+            raise PermissionError(1, "Operation not permitted", p)
+        return real(p, *a, **k)
+os.stat = Stat()
+sys.addaudithook(hook)
+sys.argv = [starter]
+runpy.run_path(starter, run_name="__main__")
+"""
+(tmp / "guard.py").write_text(GUARD, encoding="utf-8")
+downloads = tmp / "Downloads" / "cupel"; downloads.mkdir(parents=True)
+for _n in C.PARTS:
+    shutil.copy(HERE / _n, downloads / _n)
+
+
+def guarded(at, slow="no", *messages):
+    e = {**os.environ, "AISSAY_HOME": str(at), "HOME": str(at.parent), "USERPROFILE": str(at.parent), "PYTHONDONTWRITEBYTECODE": "1"}
+    e.pop("AISSAY_WELFARE_STORE", None)
+    r = subprocess.run([w["command"], str(tmp / "guard.py"), str(downloads), slow, str(at / C.STARTER)], input="".join(json.dumps(m) + "\n" for m in messages).encode("ascii"), capture_output=True, timeout=300, env=e,
+                       cwd=str(tmp))
+    return [json.loads(x) for x in r.stdout.decode("utf-8").splitlines()], r.stderr.decode("utf-8", "replace")
+
+
+ALL = [{"jsonrpc": "2.0", "id": 100 + i, "method": "tools/call", "params": {"name": t["name"], "arguments": {}}} for i, t in enumerate(json.loads((HERE / "cupel_tools.json").read_text(encoding="utf-8"))["tools"])]
+WORD = {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "aissay_welfare", "arguments": {"report": {"mood": {"word": "steady", "colour": "green"}}, "task": "t"}}}
+(mac / C.FOLDER_NOTE).write_text(f"{downloads}\n", encoding="utf-8")
+said, err = guarded(mac, "no", HELLO)
+check("  (started from Cupel's folder, as it was, a Mac's rule stops it: the program is left with a helper that failed)", (said, "Operation not permitted" in err), ([], True))
+(mac / C.FOLDER_NOTE).write_text(f"{downloads}\n{_line[1]}\n", encoding="utf-8")
+said, err = guarded(mac, "no", HELLO, WORD)
+shutil.copytree(mac / "welfare", tmp / "the same log")
+more, err2 = guarded(mac, "no", *ALL)
+said += more; err += err2
+check("  STARTED FROM THE COPY, IT IS CUPEL, with the folder shut to it: a word told to it is kept, and every tool answers",
+      ([m["id"] for m in said], said[1]["result"]["isError"], [m["id"] for m in said if "error" in m], "could not answer" in err) if len(said) > 1 else (said, err[-600:]), ([1, 3, *(m["id"] for m in ALL)], False, [], False))
+_there = subprocess.run([w["command"], str(HERE / "cupel_connect.py"), "--mcp"], input="".join(json.dumps(m) + "\n" for m in ALL).encode("ascii"), capture_output=True, timeout=300,
+                        env={**os.environ, "AISSAY_HOME": str(tmp / "there"), "HOME": str(tmp), "USERPROFILE": str(tmp), "AISSAY_WELFARE_STORE": str(tmp / "the same log"), "PYTHONDONTWRITEBYTECODE": "1"}, cwd=str(tmp))
+_say = lambda ms: {m["id"]: (m["result"].get("isError"), sorted(json.loads(m["result"]["content"][0]["text"])) if m["result"]["content"][0]["text"].startswith("{") else m["result"]["content"][0]["text"]) for m in ms if m["id"] >= 100}      # noqa: E731
+check("  the same answers as Cupel's own folder gives", _say(said), _say([json.loads(x) for x in _there.stdout.decode("utf-8").splitlines()]))
+import time as _t                                             # noqa: E402
+_at = _t.monotonic(); said, err = guarded(mac, "ask", HELLO); _took = _t.monotonic() - _at
+check("  a Mac that keeps it from looking, or takes its time over that, holds nothing up", ([m["result"]["serverInfo"]["version"] != "0" for m in said], _took < 60, [m["result"]["serverInfo"]["version"] != "0" for m in guarded(mac, "shut", HELLO)[0]]),
+      ([True], True, [True]))
+shutil.rmtree(downloads.parent)
+said, err = guarded(mac, "no", HELLO)
+check("  and with Cupel's folder in the bin it says so, as it does anywhere else", ["double-click Start Cupel" in m["result"].get("instructions", "") for m in said], [True])
 
 # --- the button --------------------------------------------------------------------------------
 os.environ["HOME"] = os.environ["USERPROFILE"] = str(home.parent)      # where a program's own command is run
@@ -263,6 +351,33 @@ check("  while a quote in one opens nothing: what comes after it is still inside
       [('a"&calc.exe&"b', True), ('"&c', True)])
 
 # --- ChatGPT's app --------------------------------------------------------------------------------
+# WHERE IN THE APP ITS CODEX IS HAS MOVED (20.13.2, D250). On a Mac it was `Resources/codex`; on the founder's it was
+# `Resources/codex-cli/bin/codex`, and the page told him that ChatGPT was not on his computer.
+_was = {k: os.environ.get(k) for k in ("HOME", "USERPROFILE")}
+os.environ["HOME"] = os.environ["USERPROFILE"] = str(tmp / "a mac")
+_res = tmp / "a mac" / "Applications" / "ChatGPT.app" / "Contents" / "Resources"
+_mine = [x for x in C.CHATGPT if x.startswith("~")]           # those in this home: whoever runs this may have the app
+_found = []
+for _at in ("codex-cli/bin/codex", "codex-cli/CodexCLI.app/Contents/MacOS/codex", "codex", "wherever-next/bin/codex", "wherever-next/codex"):
+    f = _res / _at; f.parent.mkdir(parents=True); f.write_text("#!/bin/sh\n", encoding="utf-8"); f.chmod(0o755)
+    _found.append(pathlib.Path(C.chatgpt(_mine) or "nowhere") == f)
+    shutil.rmtree(_res)
+check("ChatGPT's app is found by its Codex: where it is now, where it was, and in a folder it has not been in yet", _found, [True] * 5)
+for _at in ("codex-cli/bin/codex", "codex"):
+    f = _res / _at; f.parent.mkdir(parents=True, exist_ok=True); f.write_text("#!/bin/sh\n", encoding="utf-8"); f.chmod(0o755)
+check("  with both there, the newer place", pathlib.Path(C.chatgpt(_mine)), _res / "codex-cli" / "bin" / "codex")
+(_res / "codex").unlink()
+try:
+    (_res / "codex").symlink_to(tmp / "nothing there"); (_res / "codex-cli" / "bin" / "codex").unlink()
+except OSError:                                               # this computer makes no such links, and then there is none to be misled by
+    (_res / "codex-cli" / "bin" / "codex").unlink()
+check("  a name that leads nowhere, as an update leaves one, is not it", C.chatgpt(_mine), None)
+check("  the older app, called Codex, is looked for as well, and the one for everybody on the computer before a person's own",
+      ([x for x in C.CHATGPT if x.endswith("/Codex.app/Contents/Resources/codex-cli/bin/codex")], C.CHATGPT[0]), (["/Applications/Codex.app/Contents/Resources/codex-cli/bin/codex", "~/Applications/Codex.app/Contents/Resources/codex-cli/bin/codex"],
+                                                                                                                        "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"))
+for k, v in _was.items():
+    os.environ.pop(k) if v is None else os.environ.__setitem__(k, v)
+check("a person is told of ChatGPT by its own name: with the app and nothing else, nobody knows that Codex is theirs", (C.known()[1:3], len(C.known()), len(set(C.known()))), (["ChatGPT", "Codex"], 11, 11))
 app = tmp / "ChatGPT.app"; (app / "v1").mkdir(parents=True); (app / "v2").mkdir()
 for i, v in enumerate(("v1", "v2")):
     f = app / v / "codex.exe"; f.write_text("x", encoding="utf-8"); f.chmod(0o755); os.utime(f, (1_700_000_000 + i, 1_700_000_000 + i))
@@ -274,6 +389,10 @@ try:
     r = next(x for x in C.look(home, only) if x["id"] == "codex")
     check("  where the app is, the row is both of theirs, because they share one setting", (r["name"], r["shared"]), ("ChatGPT and Codex", True))
     check("  and with no `codex` command of its own on the computer, the app's is the one that is run", C.find("codex", str(tmp / "empty")), str(app / "v2" / "codex.exe"))
+    _ran = []
+    _no = C.add("codex", home, str(tmp / "empty"), run=lambda cmd, **k: (_ran.append(cmd[0]), subprocess.CompletedProcess(cmd, 1))[1])
+    check("  if it does not take it, what the page says to type is that one, by its whole path: there is no `codex` to type", (set(_ran), str(app / "v2" / "codex.exe") in _no.get("command", ""), _no.get("command", "").startswith("codex")),
+          ({str(app / "v2" / "codex.exe")}, True, False))
 finally:
     C.chatgpt = _real
 

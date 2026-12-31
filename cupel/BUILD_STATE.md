@@ -1,3 +1,29 @@
+# Build state — AiSSAY V20.13.2
+
+*V20.13.2, 31 December 2026.* Two faults of one feature, the other
+assistants on a computer, both found by the founder pressing the button.
+
+**The page said ChatGPT was not on his Mac, and it was (D250).** Its app had
+moved the Codex inside it, and Cupel knew one place. It looks in the newest
+place first, then the older ones, then in any folder beside them, and it no
+longer says of a program that it is not there, only that it was not found.
+Tried here with the real Codex put where the app has it: the version before
+finds nothing, and this one adds Cupel, Codex lists it, and it comes out
+again.
+
+**On a Mac the button could work and Cupel still not start (D251).** A Mac
+keeps other apps out of Downloads, Documents and the Desktop, where most
+people have Cupel, and to the Mac what an app starts is that app. The part
+they start is now in the person's own AiSSAY folder, 27 files, made at each
+start. `test_cupel_apps.py` stands in for the Mac's rule on any computer:
+the version before does not start under it, and this one does.
+
+**Not known yet.** Cupel in ChatGPT's app itself: the founder is about to
+try it. What the whole run and the build showed is in the release note.
+
+**Published:** Cupel. Welfare, Tally and Trial Plate stay at 20.13.0:
+nothing in them is touched by it.
+
 # Build state — AiSSAY V20.13.1
 
 *V20.13.1, 31 December 2026.* One thing, for Cupel. A person who took the

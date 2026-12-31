@@ -1351,7 +1351,7 @@ def dispatch(method, path, query, body, *, primary, pals, authed, hosted=False, 
                 if hosted or not near:
                     return _reply_json(200, {"apps": [], "by_hand": None})
                 import cupel_apps
-                return _reply_json(200, {"apps": cupel_apps.look(), "known": [a["name"] for a in cupel_apps.APPS.values()],
+                return _reply_json(200, {"apps": cupel_apps.look(), "known": cupel_apps.known(),
                                          "by_hand": {"name": cupel_apps.NAME, **cupel_apps.what_to_start()} if cupel_apps.note_folder() else None})
             if path == "/games":
                 import games as G

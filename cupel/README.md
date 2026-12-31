@@ -1,4 +1,4 @@
-# Cupel, in beta, for your computer — 20.13.1
+# Cupel, in beta, for your computer — 20.13.2
 
 A bead of light in a small cup. After each job your assistant leaves a word
 and a colour, and Cupel shows them to you exactly as it gave them: the bead
@@ -22,7 +22,7 @@ work for you yet: if something does not,
 to hello@aissay.io. If you like it, a star helps the next person find it.
 
 **If you have an older Cupel, please get it again.** The first line of its
-*Read me first* says which it is; this is 20.13.1. Two things were wrong.
+*Read me first* says which it is; this is 20.13.2. Two things were wrong.
 Until 20.12.0 Cupel answered any page open in your browser, so a site that
 knew of Cupel could have left your assistant a note in your name. We know of
 nobody who did. And until 20.13.0, a computer that stopped at the wrong
@@ -81,6 +81,10 @@ December 2026, in version 20.13:
   page says who said what.
 - **It says when the part inside Claude is an older one**, with the button
   that puts in the new one (20.13.1).
+- **It finds ChatGPT's app on a Mac, and your other assistants can start it
+  from Downloads or the Desktop** (20.13.2). Until now it could say that
+  ChatGPT was not on a computer that had it. And a Mac keeps other apps out
+  of those folders, so what they start is now kept in Cupel's own.
 - **Nothing you write is lost or cut**, up to 4,000 characters a note.
 - **Settings can check your log**, save you a copy of it, and show you the
   folder it is in. All of that is free.
@@ -171,9 +175,10 @@ file to take it out of.)
   says the two share one setting. So where the app is, the button adds
   Cupel to both. We have tried it in Codex. We have not tried it in the app
   yet, and would like to hear how it goes.
-- **A program that is not in the list.** If its settings have a place for
-  MCP servers, as Cursor, VS Code and LM Studio do, the same sheet has the
-  two lines to put there. We have not tried those three.
+- **A program with no button.** If its settings have a place for MCP
+  servers, as ChatGPT's app, Cursor, VS Code and LM Studio do, the same
+  sheet has the two lines to put there. We have not tried those four that
+  way.
 - **More than one at once.** They write in one log, and each reads what you
   write in Cupel. Once words from more than one are there, Cupel says which
   program each came through.
@@ -236,7 +241,10 @@ other assistant you add, and whoever runs it.
 - The add-on Cupel fetched on its first start is in `.aissay/cupel-env`.
   A few small notes are beside it: which Python runs Cupel, where Cupel's
   folder is, which programs you added it to and which of them have reached
-  it, and the one small file those programs start.
+  it, and the one small file those programs start. On a Mac the part of
+  Cupel that file needs is there too, in `.aissay/cupel-part`, because a
+  Mac does not let other apps read your Downloads or your Desktop, and
+  should not have to.
 - *Settings* has *What Cupel keeps*: a check that nothing in the log was
   changed since it was written, a copy of it to save, and the folder.
 - The name you gave your assistant stays in your browser, and so does what
@@ -404,7 +412,9 @@ alone it says what is on this computer:
         python3 cupel_apps.py remove codex
 
 A program is told to start a small file in `.aissay`, and that goes on to
-wherever Cupel's folder is now, so moving Cupel breaks nothing.
+wherever Cupel's folder is now, so moving Cupel breaks nothing. On a Mac it
+goes on to `.aissay/cupel-part`, a copy of the 27 files that part needs,
+which each start of Cupel holds to its own folder's, letter for letter.
 
 **Checking it.** Each time Cupel changes, a Windows, a Mac and a Linux
 machine of GitHub's own, with nothing on them but Python, start it the way

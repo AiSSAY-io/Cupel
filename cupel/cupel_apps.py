@@ -20,7 +20,8 @@ them or to write them: they hold keys.
 WHAT A PROGRAM IS TOLD TO START is the Python that runs Cupel and a small
 file in the person's own AiSSAY folder (`~/.aissay/cupel-mcp.py`), which
 goes on to wherever Cupel's folder is now. So moving Cupel, or getting a new
-one, breaks nothing: each start of Cupel writes down where it is.
+one, breaks nothing: each start of Cupel writes down where it is. On a Mac
+it goes on to a copy of the part it needs, kept beside it (`keep_part`).
 
 WHAT IS SHOWN IS WHAT IS KNOWN. "Added" is that Cupel added it, by Cupel's
 own note. "It has reached Cupel" is that the program has in fact started the
@@ -31,6 +32,7 @@ for a list.
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import os
 import pathlib
@@ -42,8 +44,13 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 NAME = "cupel"                           # what Cupel is called in another program's settings
-FOLDER_NOTE = "cupel-folder"             # one line: where Cupel's folder is
+FOLDER_NOTE = "cupel-folder"             # one line: where Cupel's folder is. On a Mac a second: which copy of its part to start (20.13.2)
 STARTER = "cupel-mcp.py"                 # what another program starts
+PART = "cupel-part"                      # and, on a Mac, the part of Cupel it goes on to, a folder for each version of it
+# What that part is: all that `cupel_connect.py --mcp` can come to read, and no more. A suite works it out from the code and holds this to it.
+PARTS = ("VERSION", "WELFARE_STEWARDSHIP.md", "anchor.py", "attest.py", "chain.py", "continuity.py", "cupel_apps.py", "cupel_connect.py", "cupel_start.py",
+         "cupel_tools.json", "deep.py", "evidence_grade.py", "forge_coherent.py", "games.py", "honest_eval.py", "instrument.py", "kid_safety.py", "kms.py",
+         "local_server.py", "observation.py", "rawkey.py", "redact.py", "ring.py", "store.py", "util.py", "welfare.py", "welfare_briefing.py")
 ADDED = "cupel-added.json"               # which programs Cupel was added to from here, and when
 CLAUDE_APP = "claude-app"                # and, in the same file, when the page last handed Claude's app the file that adds it (20.13.1)
 TIMEOUT = 120                            # a program's own command, on a slow computer, the first time it is run
@@ -73,21 +80,42 @@ APPS = {
 
 START = '''\
 # Written by Cupel. An assistant's program starts this, and this goes on to Cupel, wherever Cupel's folder is now: each start
-# of Cupel writes that down in the file called cupel-folder, beside this one. It reads that line and opens nothing else.
+# of Cupel writes that down in the file called cupel-folder, beside this one. It reads that note and opens nothing else.
+#
+# On a Mac the note has a second line, a copy of the part of Cupel that is needed here, beside this file. A Mac keeps other apps
+# out of Downloads, Documents and the Desktop, and that is where most people have Cupel: started from there it was refused, or
+# the Mac asked whether the other app may read that whole folder. So nothing in Cupel's folder is opened. Whether it is
+# still there is asked, which a Mac allows, and with a limit on the wait, so that no question on the screen can hold this up.
 import json
 import os
 import runpy
 import sys
+import threading
 
 here = os.path.dirname(os.path.abspath(__file__))
 try:
     with open(os.path.join(here, "cupel-folder"), encoding="utf-8") as f:
-        folder = f.read().strip()
+        folder, own = (f.read().splitlines() + ["", ""])[:2]
 except OSError:
-    folder = ""
-part = os.path.join(folder, "cupel_connect.py")
-if folder and os.path.isfile(part):
-    sys.path.insert(0, folder)
+    folder = own = ""
+
+
+def gone(path, said):
+    try:
+        os.stat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        said.append(True)
+    except OSError:
+        pass
+
+
+said = []
+look = threading.Thread(target=gone, args=(os.path.join(folder, "cupel_connect.py"), said), daemon=True)
+look.start()
+look.join(3)
+part = os.path.join(here, own, "cupel_connect.py") if own else os.path.join(folder, "cupel_connect.py")
+if folder and not said and os.path.isfile(part):
+    sys.path.insert(0, os.path.dirname(part))
     sys.argv = [part, "--mcp"]
     runpy.run_path(part, run_name="__main__")
 else:
@@ -113,7 +141,11 @@ else:
 # ChatGPT's app for a computer has Codex in it, and the two share one setting (OpenAI's guide to MCP servers, read on 31 December
 # 2026). So where the app is, what adds Cupel to Codex adds it to both, and where there is no `codex` command the app's own is used.
 # We have tried Codex. We have not tried the app, and the page says so until it has reached Cupel on that computer.
-CHATGPT = ("/Applications/ChatGPT.app/Contents/Resources/codex", "~/Applications/ChatGPT.app/Contents/Resources/codex",       # a Mac
+# WHERE IN THE APP IT IS MOVES. On a Mac it was `Resources/codex`, and by the end of 2026 it is `Resources/codex-cli/bin/codex`.
+# Cupel knew the first alone, and told a person who had the app that it was not on his computer (D250). So the newest place is
+# looked in first, then the older ones, then whatever folder beside them has a program of that name, for the next time it moves.
+CHATGPT = (*(f"{at}/{app}.app/Contents/Resources/{part}" for part in ("codex-cli/bin/codex", "codex-cli/CodexCLI.app/Contents/MacOS/codex", "codex", "*/bin/codex", "*/codex")
+             for at in ("/Applications", "~/Applications") for app in ("ChatGPT", "Codex")),                                   # a Mac; an older one is called Codex
            "$LOCALAPPDATA/OpenAI/Codex/bin/codex.exe", "$LOCALAPPDATA/OpenAI/Codex/bin/*/codex.exe")                           # Windows
 
 
@@ -125,6 +157,13 @@ def chatgpt(places=CHATGPT):
         if there:
             return max(there, key=os.path.getmtime)      # its app keeps one for each version it had
     return None
+
+
+def known() -> list:
+    """Every program there is a button for, by the name a person has for it.
+    ChatGPT is one of them: a person who has its app and nothing else does
+    not know that Codex is theirs."""
+    return [n for a, A in APPS.items() for n in ((("ChatGPT",) if a == "codex" else ()) + (A["name"],))]
 
 
 def called(name) -> str:
@@ -143,14 +182,44 @@ def _home(home=None) -> pathlib.Path:
     return pathlib.Path(home) if home else cupel_start.default_home()
 
 
-def note_folder(home=None) -> bool:
+def keep_part(h) -> str:
+    """Put the part of Cupel another program starts beside the small file it
+    is told to start, and say which folder of it is this Cupel's.
+
+    A MAC KEEPS OTHER APPS OUT of Downloads, Documents and the Desktop, and
+    most people have Cupel in one of them. To the Mac, a helper that ChatGPT's
+    app starts is ChatGPT. So the Mac either asked whether ChatGPT may read
+    the whole of that folder, for one small file in it, or asked nothing and
+    refused (D251). The person's own AiSSAY folder is none of those places.
+
+    A folder for each version, named by what is in it, so that a helper that
+    is running is never left with half of another. The one before is kept
+    for the same reason, and what is older goes."""
+    data = {name: (HERE / name).read_bytes() for name in PARTS}
+    which = hashlib.sha256("".join(f"{n} {hashlib.sha256(d).hexdigest()}\n" for n, d in sorted(data.items())).encode()).hexdigest()[:16]
+    at = h / PART / which
+    at.mkdir(parents=True, exist_ok=True)
+    for name, d in data.items():
+        p = at / name
+        if not p.is_file() or p.read_bytes() != d:
+            q = at / f"{name}.{os.getpid()}.new"
+            q.write_bytes(d)
+            os.replace(q, p)
+    for old in sorted((x for x in (h / PART).iterdir() if x.is_dir() and x.name != which), key=lambda x: x.stat().st_mtime, reverse=True)[1:]:
+        shutil.rmtree(old, ignore_errors=True)
+    return f"{PART}/{which}"
+
+
+def note_folder(home=None, mac=None) -> bool:
     """Write down where Cupel is, and the small file that goes there. Done at
     each start, so that a Cupel that was moved, or a newer one, is the one
     that answers. Never an error: Cupel itself does not need either."""
+    import ring
     h = _home(home)
     try:
         h.mkdir(parents=True, exist_ok=True)
-        for name, text in ((FOLDER_NOTE, str(HERE) + "\n"), (STARTER, START)):
+        own = keep_part(h) + "\n" if (ring.on_mac() if mac is None else mac) else ""      # first the part, whole, and then the note that sends anybody to it
+        for name, text in ((FOLDER_NOTE, str(HERE) + "\n" + own), (STARTER, START)):
             p = h / name
             if not p.is_file() or p.read_text(encoding="utf-8") != text:
                 p.write_text(text, encoding="utf-8")
@@ -169,17 +238,21 @@ def _places() -> list:
     """Where programs land that a window opened by a double-click may not
     have been told of: those of these places that are on this computer."""
     h = pathlib.Path.home()
-    own = [pathlib.Path(os.environ[k]) / rest for k, rest in (("APPDATA", "npm"), ("LOCALAPPDATA", "Programs"), ("LOCALAPPDATA", "Microsoft/WinGet/Links")) if os.environ.get(k)]
+    own = [pathlib.Path(os.environ[k]) / rest for k, rest in (("APPDATA", "npm"), ("LOCALAPPDATA", "Programs"), ("LOCALAPPDATA", "Programs/OpenAI/Codex/bin"), ("LOCALAPPDATA", "Microsoft/WinGet/Links"))
+           if os.environ.get(k)]
     node = sorted((h / ".nvm" / "versions" / "node").glob("*/bin"), reverse=True)[:3]
     return [str(p) for p in (h / ".local/bin", h / ".npm-global/bin", h / ".bun/bin", h / ".volta/bin", *node, "/opt/homebrew/bin", "/usr/local/bin",
                              h / ".claude/local", *own, h / "scoop/shims") if os.path.isdir(p)]
 
 
+def _command(app, path=None):
+    """Where a program's own command is, or None."""
+    return shutil.which(APPS[app]["command"], path=path if path is not None else os.pathsep.join([os.environ.get("PATH", ""), *_places()]))
+
+
 def find(app, path=None):
     """Where a program is on this computer, or None."""
-    if path is None:
-        path = os.pathsep.join([os.environ.get("PATH", ""), *_places()])
-    return shutil.which(APPS[app]["command"], path=path) or (chatgpt() if app == "codex" else None)
+    return _command(app, path) or (chatgpt() if app == "codex" else None)
 
 
 def _read(p) -> dict:
@@ -272,8 +345,8 @@ def _ask(app, what, home=None, path=None, run=None) -> dict:
     start = [w["command"], *w["args"]]
     words = {"{run}": start, "{typed}": [_as_typed(s) for s in start], "{quoted}": [_in_quotes(s) for s in start]}
     args = [y for x in A[what] for y in words.get(x, [x])]
-    by_hand = _shown([A["command"], *args])
     where = find(app, path)
+    by_hand = _shown([A["command"] if where is None or _command(app, path) else where, *args])        # with the app alone, nobody can type `codex`
     if where is None:
         return {"refused": "that program is not on this computer", "command": by_hand}
     try:
@@ -327,7 +400,7 @@ def main(argv=None) -> int:
     for a in here:
         print(f"{a['name']:<20} {'added ' + a['added'][:10] if a['added'] else 'not added':<18} {'reached Cupel ' + a['reached'][:16] if a['reached'] else ''}")
     if not here:
-        print("None of the ten programs Cupel can be put into is on this computer: " + ", ".join(A["name"] for A in APPS.values()) + ".")
+        print("Cupel found none of the programs it can be put into on this computer: " + ", ".join(known()) + ".")
     print("\nAny other program that takes a helper over MCP starts this one with:\n" + json.dumps({"mcpServers": {NAME: what_to_start()}}, indent=2))
     return 0
 

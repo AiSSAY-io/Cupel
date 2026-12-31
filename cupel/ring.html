@@ -2011,9 +2011,9 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
           return '<div class="app"><b>' + esc(a.name) + '</b>' + (!a.added ? '<button class="btn" type="button" data-add="' + esc(a.id) + '">' + esc(tr('Add Cupel')) + '</button>'
             : '<button class="quiet-btn" type="button" data-out="' + esc(a.id) + '">' + esc(a.removable ? tr('Take it out') : tr('I took it out')) + '</button>') +
             '<span role="status" tabindex="-1">' + esc(run.apply(null, says)) + (mine && did.command ? '<br><code>' + esc(did.command) + '</code>' : '') + '</span></div>';
-        }).join('') : '<span>' + esc(asWritten(tr('Cupel can be added to {list}. None of them is on this computer.'), '{list}', j.known.join(COMMA))) + '</span>') +
-        '<details' + was + '><summary>' + esc(tr('A program that is not in this list')) + '</summary><span>' +
-        esc(run(tr('If its settings have a place for MCP servers, add one there. Cursor, VS Code and LM Studio have one. The name is cupel, and these are the command and its argument.'), tr('For an assistant you build yourself, the instructions in Cupel’s folder have the few lines it takes.'))) + '</span>' +
+        }).join('') : '<span>' + esc(asWritten(tr('Cupel can be added to {list}. It did not find any of them on this computer.'), '{list}', j.known.join(COMMA))) + '</span>') +
+        '<details' + was + '><summary>' + esc(tr('A program with no button here')) + '</summary><span>' +
+        esc(run(tr('If its settings have a place for MCP servers, add one there. ChatGPT’s app, Cursor, VS Code and LM Studio have one. The name is cupel, and these are the command and its argument.'), tr('For an assistant you build yourself, the instructions in Cupel’s folder have the few lines it takes.'))) + '</span>' +
         [j.by_hand.command].concat(j.by_hand.args).map(function(x){ return '<div class="copyline"><code>' + esc(x) + '</code><button class="quiet-btn" type="button" data-copy="' + esc(x) + '">' + esc(tr('Copy it')) + '</button></div>'; }).join('') + '</details>';
       li.hidden = false; if (el('own-build')) el('own-build').hidden = true;
       if (did) { var row = li.querySelector('[data-add="' + did.id + '"],[data-out="' + did.id + '"]'), at = row && row.closest('.app').querySelector('span'); if (at) at.focus(); }
