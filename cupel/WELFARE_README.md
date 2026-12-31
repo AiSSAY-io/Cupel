@@ -1,4 +1,4 @@
-# AiSSAY Welfare Layer — 20.9.1
+# AiSSAY Welfare Layer — 20.10.2
 
 A welfare floor for AI agents, as code you can run.
 
@@ -59,17 +59,26 @@ are done looking.
 
 ## What it costs, and the licence
 
-Nothing. It is free, and the source is here to be read. It is not public
-domain: `LICENSE` is the AiSSAY Welfare Licence, and in short it says
+For a person, a school, a university or a non-profit: nothing. For a
+company or a government body: nothing for the first 90 days, and after
+that a signed agreement, which carries a fee. The source is here to be
+read. It is not public domain: `LICENSE` is the AiSSAY Welfare Licence,
+and in short it says
 
-- a person, a school, a university, a non-profit or a public body may use
-  it without asking;
-- a company may try it for 90 days, and keeps using it after that under a
-  signed agreement that costs nothing (write to hello@aissay.io);
+- a person, a school, a university or a non-profit may use it without
+  asking, free;
+- a company or a government body may try it for 90 days, and after that
+  needs a signed agreement, which carries a fee (write to
+  hello@aissay.io);
 - everyone keeps the welfare conditions: what an agent reports is never
   used to rank, train, select or discipline it, and is never claimed to
   measure an inner state;
-- nobody sells it.
+- only AiSSAY may charge for it.
+
+That summary is a guide. The licence file is the licence. It is version
+1.1, of 30 December 2026. Version 1.0 let a government body use the layer
+without asking and promised a company an agreement with no fee; a copy
+that shipped under 1.0 stays under 1.0.
 
 One file is under plainer terms. `honest_eval.py`, which tells a refusal
 from a failure when a model is scored, is released with its suite under
@@ -111,7 +120,7 @@ is not published.
 | `forge_coherent.py` | coherent forgeries, pre-registered before any arm runs. |
 | `games.py` | games a person plays WITH their agent on Cupel (19.9.80). |
 | `handoff.py` | open agent-to-agent handoffs, with receipts. |
-| `honest_eval.py` | tell a refusal from a failure, and catch a false premise before |
+| `honest_eval.py` | the reader: tell a refusal from a failure, and catch a false premise before it ships. |
 | `instrument.py` | the part of the judge that is allowed to learn. |
 | `kid_safety.py` | for a kid's Cupel: is this conversation one a grown-up |
 | `kms.py` | the store's master key, held by the customer's own key manager. |

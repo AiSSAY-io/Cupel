@@ -910,8 +910,13 @@ Walked from the download to the first report, the way such a person would:
   for people was weighed and not made: it would be a second thing to
   verify, and the first one already passes its own suites standing alone.
 - **A licence that lets a person run it,** on the lines the founder chose
-  for the welfare layer: free for a person, a school or a non-profit; free
-  for a company to try; the welfare conditions kept. One thing is stricter
+  for the welfare layer: free for a person, a school, a university or a
+  non-profit; for a company or a government body, free to try for 90 days
+  and then under a signed agreement, which carries a fee; the welfare
+  conditions kept. (The last two are his decision of 30 December 2026,
+  version 0.2. Until then a government body was among those who used it
+  free, and the licence asked a company to write to us after the 90 days
+  without saying what the agreement cost.) One thing is stricter
   than the welfare layer's: a changed copy is not passed on. Cupel's whole
   promise is that it shows an assistant's words exactly as given, and a
   changed Cupel can break that promise while looking the same.

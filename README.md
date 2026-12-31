@@ -1,4 +1,4 @@
-# Cupel, in beta, for your computer — 20.9.1
+# Cupel, in beta, for your computer — 20.10.2
 
 A bead of light in a small cup. After each job your assistant leaves a word
 and a colour, and Cupel shows them to you exactly as it gave them: the bead
@@ -342,9 +342,10 @@ README is `WELFARE_README.md`; its floor is `WELFARE_FLOOR.md`; what it may
 never be used for is `WELFARE_LICENSE_TERMS.md`.
 
 **The licence.** Cupel is under the AiSSAY Cupel Beta Licence, which is
-`LICENSE` in this folder: free for a person, a school or a non-profit; free
-for a company to try; nobody sells it, and nobody passes on a changed Cupel
-as Cupel. The welfare layer is also published on its own, without Cupel,
+`LICENSE` in this folder: free for a person, a school, a university or a
+non-profit; free for a company or a government body to try for 90 days,
+and after that under a signed agreement, which carries a fee; only AiSSAY
+may charge for it, and nobody passes on a changed Cupel as Cupel. The welfare layer is also published on its own, without Cupel,
 under the AiSSAY Welfare Licence, which is `LICENSE-WELFARE` here.
 
 Built from the same tree as the full AiSSAY archive by

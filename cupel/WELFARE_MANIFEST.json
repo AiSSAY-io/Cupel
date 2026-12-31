@@ -1,5 +1,5 @@
 {
-  "version": "20.9.1",
+  "version": "20.10.2",
   "modules": [
     "anchor",
     "attest",
@@ -754,6 +754,7 @@
         "references",
         "ring_personal",
         "scenarios_propagating",
+        "session_reader",
         "share_link",
         "study_complexity",
         "support_table",
