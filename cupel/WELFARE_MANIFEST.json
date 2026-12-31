@@ -1,5 +1,5 @@
 {
-  "version": "20.10.2",
+  "version": "20.11.0",
   "modules": [
     "anchor",
     "attest",
@@ -22,6 +22,7 @@
     "instrument",
     "kid_safety",
     "kms",
+    "local_server",
     "observation",
     "prereg",
     "publish_welfare",
@@ -115,6 +116,7 @@
     "cupel-icon-512.png",
     "LICENSE-WELFARE"
   ],
+  "extras": [],
   "full_only": {
     "test_audit_kit.py": {
       "reason": "builds a run record with the reconciler's Tracer",
@@ -739,6 +741,7 @@
         "gate",
         "grounding",
         "hosted",
+        "instructions_check",
         "ios_acceptance",
         "lineage",
         "make_release",
@@ -852,6 +855,21 @@
         "witness"
       ]
     },
+    "test_welfare_desk.py": {
+      "reason": "the welfare layer's own page (welfare_desk.py) ships in the welfare archive; Cupel has a page of its own",
+      "needs": [
+        "desk",
+        "instructions_check",
+        "welfare_desk",
+        "welfare_start"
+      ]
+    },
+    "test_welfare_easy.py": {
+      "reason": "the `with` block for a developer's own agent (welfare_easy.py) ships in the welfare archive; Cupel starts no agents",
+      "needs": [
+        "welfare_easy"
+      ]
+    },
     "test_welfare_floor.py": {
       "reason": "reads aissay_mcp and broker source to prove the floor is enforced where runs open",
       "needs": [
@@ -907,6 +925,7 @@
     "test_welfare_release.py": {
       "reason": "the builder of this archive lives in the full tree; the archive does not rebuild itself",
       "needs": [
+        "instructions_check",
         "make_release",
         "make_welfare_release"
       ]

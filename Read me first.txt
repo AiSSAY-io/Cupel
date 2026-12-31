@@ -1,4 +1,4 @@
-CUPEL, IN BETA, FOR YOUR COMPUTER                              20.10.2
+CUPEL, IN BETA, FOR YOUR COMPUTER                              20.11.0
 
 After each job your assistant leaves a word and a colour. Cupel shows them
 to you exactly as it gave them, and you can answer.
@@ -9,10 +9,11 @@ yet, and nothing in it is for sale.
 
 START IT
 
-  1. Double-click "Start Cupel".
+  1. Unzip it.  (Windows: right-click the download, choose "Extract All")
+  2. In the folder that makes, double-click "Start Cupel".
      (Mac: Start Cupel.command      Windows: Start Cupel.bat)
-  2. A small window says "Cupel is on", and your browser opens to Cupel.
-  3. Say who it is for, give two names, and press Start.
+  3. A small window says "Cupel is on", and your browser opens to Cupel.
+  4. Say who it is for, give two names, and press Start.
 
   Keep the small window open while you use Cupel. Closing it turns Cupel
   off. If the page then says Cupel is not running, double-click
@@ -66,5 +67,4 @@ NO ACCOUNT, NO CLOUD
 
 The folder named "cupel" holds Cupel's own files. Nothing in it needs
 opening. The longer read-me is README.md.
-
 Questions, or something that does not work:  hello@aissay.io

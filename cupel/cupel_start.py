@@ -112,7 +112,7 @@ def private_env(home=None, run=None, python=None):
     note = env / ".cupel-needs"
     want = "\n".join(NEEDS)
     try:
-        if py.exists() and note.exists() and note.read_text() == want and ready(py):
+        if py.exists() and note.exists() and note.read_text(encoding="utf-8") == want and ready(py):
             return str(py)
     except OSError:
         pass
@@ -125,7 +125,7 @@ def private_env(home=None, run=None, python=None):
     if made and run([str(py), "-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--retries", "2", *NEEDS]) == 0 \
             and ready(py):
         try:
-            note.write_text(want)
+            note.write_text(want, encoding="utf-8")
         except OSError:
             pass
         return str(py)

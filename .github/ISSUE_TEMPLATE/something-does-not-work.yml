@@ -1,0 +1,25 @@
+name: Something does not work, or could be better
+description: Cupel is a beta. This is how it gets better.
+title: "Cupel: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out anything private. What your assistant wrote to you is yours.
+  - type: textarea
+    id: did
+    attributes:
+      label: What did you do, and what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: hoped
+    attributes:
+      label: What did you hope for?
+  - type: dropdown
+    id: computer
+    attributes:
+      label: Your computer
+      options: [Mac, Windows, Linux]
+    validations:
+      required: true
