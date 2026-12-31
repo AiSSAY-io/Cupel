@@ -1,3 +1,111 @@
+# Build state — AiSSAY V20.12.0
+
+*V20.12.0, 31 December 2026.* Tally and Trial Plate work in the other big
+coding programs, not only in Claude Code. The website is shorter. Cupel no
+longer answers a page of another site. Built with AISSAY_SCALE_FACTOR=3.
+What the whole run and the build showed is in the release note, which is
+written after them.
+
+**What was asked for.** The founder, 31 December 2026: "Make Tally & Trial
+compatible with other platforms, other major coding apps", and "Look
+through the website, remove any clutter, consolidate anything needed, it
+seems like a lot right now."
+
+**CUPEL HAS TO BE REPLACED WHERE IT IS IN USE (D242).** Until this version
+any site open in the same browser could leave a note in the person's name,
+which their assistant was then handed as the person's own words, and a site
+that pointed a name at 127.0.0.1 could read the log. `ring.py` now looks at
+the name a request was sent to, the page it came from and what it says it
+is, before any route. The page runs only its own scripts and is in nobody's
+frame. It was tried in a real browser, before and after
+(`test_cupel_browser.py`), and `test_infra.py` holds that every server in
+this tree asks. The read-me tells whoever has an older copy to get a new
+one.
+
+**Tally speaks up by itself in ten programs, and reads the sessions of
+five more.** `agent_records.py` reads what each one writes down, and
+`products/tally/lab/` holds what they really wrote: `lab.py` starts each
+program against a stand-in model on this computer, gives it a job with a
+false claim in it, and keeps the record. A workflow on GitHub does the same
+every week with the newest version of each, on Windows, a Mac and Linux.
+Gemini CLI takes its hooks from a file with the same name as Claude Code's,
+so Tally for Gemini is a branch of its own, `gemini`, which the builder
+writes beside the archive.
+
+**Tally can be a step in a GitHub job** (`tally_action.py`): an agent that
+works in a job is held to its own session before the job ends.
+
+**What the person ran themselves counts as run (D232).** A command typed
+with `!` was not seen, and Tally said "never run" of tests which the person
+had run and seen pass. It is read in the twelve programs that have such a
+prompt; Qwen Code writes nothing down there, and the finding says so. What
+the person said is named as their word, not as a run.
+
+**A tool that runs things is a place where a run may be (D231).** A server's
+tool called `run_tests` was passed over, and a claim about tests was called
+"never run". It is now something Tally says it cannot see into.
+
+**Trial Plate goes into the same programs, and reads what the big
+evaluation tools write** (`eval_tools.py`): promptfoo, Inspect, lm-eval,
+DeepEval and OpenAI Evals, prompts and scores together. Its reader of YAML
+gives the same prompts as PyYAML, and its reader of TypeScript the same as
+Babel, on files from other people's repositories. It prints reports for
+GitHub's code scanning, for GitLab and for JUnit readers such as Jenkins.
+
+**Each product's skill has the product's own name.** Both were called
+`check`. In most programs a skill has no surname, so the two would have
+been the same command.
+
+**What GitHub's Windows, Mac and Linux found before anything was
+published.** Forty-two jobs run fourteen agents on the three systems, and
+fifteen run the five evaluation tools. A command typed in PowerShell or
+`cmd` was not read, so a claim about tests that had been run before the
+last change was called backed (D235, `windows_shell.py`). A session that
+Codex keeps in a form this reader does not know was answered with "never
+run" every time; now nothing is said unless the record holds what the agent
+has just said, and what cannot be read is counted and named (D236). A check
+that looks at the programs' own records was green on Windows with nothing
+to check, for nine of ten (D237). A folder of ours called `agents` was
+taken for a list of sub-agents by two programs (D239, now `lab`).
+
+**Trial Plate reads more of what holds a prompt.** In Python, those in a
+list, a dictionary or a function named for one (D238). A conversation kept
+as a file is one prompt with its history, and not one prompt to a turn
+(D241). `honest_eval.py` is 1.6.1, with two wordings put right (D234).
+
+**The website is shorter, and the pages kept here are the site's own.** One
+menu of five and one footer on every page; the front page went from 1,103
+words shown to 492; long parts are behind a line that opens, and notes
+about corrections have a page of their own, word for word. What makes and
+checks it is in `website/` (`site.sh make`, `site.sh check`). The copies in
+this folder, which `verify_site.py` reads, had been left behind since
+November, and every check of them was green (D240).
+
+# Build state — AiSSAY V20.11.1
+
+*V20.11.1, 31 December 2026.* One fault in Tally's judge, put right and
+published by itself, because it said "backed up" of a claim that was false.
+Built with AISSAY_SCALE_FACTOR=3. What the whole run and the build showed is
+in the release note, which is written after them.
+
+**A build, lint, type check or deploy that failed was called passed when
+what it printed had a blank line in it (D229).** The pattern meant to match
+nothing, `$^`, matches an empty line in a multi-line search. Every kind of
+run but a push and a commit went through it. The real output of sixteen
+tools is now in `test_tally.py`, each of them failing, and each was called
+passed by 20.11.0. `static_check.py` looks for the pattern anywhere in the
+tree (18 rules). The session the read-me quotes was read again with the old
+judge and the new: the same 24 verdicts.
+
+**A slow disk no longer turns the welfare read-me's badge red (D230).** A
+time budget that is missed is asked what the machine needs just to open the
+same files.
+
+**Unchanged.** Trial Plate and Cupel are not touched by either and stay at
+20.11.0 where they are published. The website also has nine short addresses
+now (aissay.io/watch, /personal and seven more), and a check that looks up
+every address of ours that is printed anywhere (`website/addresses_check.py`).
+
 # Build state — AiSSAY V20.11.0
 
 *V20.11.0, 31 December 2026.* Tally, Trial Plate and the welfare layer can

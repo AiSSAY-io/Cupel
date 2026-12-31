@@ -30,6 +30,9 @@ unless a token is set. The log stays under their key. Nothing here reaches
 a network the person did not open. Every read is an access-log entry with
 its reason, like every other reader of the log.
 
+WHO IT ANSWERS. Its own page, and no other page the person has open
+(`turned_away`, 20.12.0, D242).
+
     python3 ring.py --store ~/.aissay/welfare            # serve on 127.0.0.1:8790
     python3 ring.py --store DIR --state                   # the state, as JSON
     python3 ring.py --check                               # the copy check
@@ -42,14 +45,16 @@ from __future__ import annotations
 import argparse
 import datetime
 import hmac
+import ipaddress
 import json
 import os
 import pathlib
 import re
+import secrets
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlparse, urlsplit
 
 from local_server import LocalServer
 
@@ -597,6 +602,97 @@ def self_review(store, by, finding="") -> dict:
     return W.access_review(store, by=by[:120],
                            finding=("self-review by the user who holds the key: "
                                     + (str(finding).strip() or "nothing noted"))[:1500])
+
+
+# --------------------------------------------------------------------------
+# who is answered, and what a browser may do with the answer (20.12.0, D242)
+# --------------------------------------------------------------------------
+# A page of any site, open in the browser on this computer, can send a request to 127.0.0.1. Until 20.12.0 Cupel answered
+# every one of them. A site could leave a note, and the assistant was handed it as the person's own words. A site that
+# pointed its own name at 127.0.0.1 could read the log. So a request is answered when it can only be from Cupel's own
+# page, from this computer or a phone paired with it, or from a program that is no web page at all (the phone's widget).
+
+MAX_BODY = 8 * 1024 * 1024            # the largest thing the page sends is a chat pasted into Checked
+OTHER_NAMES = "AISSAY_RING_HOSTS"     # names a person gave this computer themselves (a tunnel of their own), with commas between
+
+
+def _name_in(host) -> str:
+    """The name in a Host header, without its port, as the URL parser reads it."""
+    try:
+        return (urlsplit("//" + str(host or "").strip()).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def _is_number(name) -> bool:
+    try:
+        ipaddress.ip_address(str(name).split("%")[0])
+        return True
+    except ValueError:
+        return False
+
+
+def turned_away(method, path, headers, names=()) -> tuple | None:
+    """(status, why) for a request that is not Cupel's own page's, else None.
+
+    THE NAME IT WAS SENT TO is a number or localhost. A site can point a name
+    of its own at this computer, and the browser then takes Cupel for that
+    site and lets it read the answer; it cannot do that with a number.
+    THE PAGE IT CAME FROM, where the browser says (Origin, Sec-Fetch-Site), is
+    this one. A page on another port of this computer is another page.
+    WHAT IT SENDS says that it is JSON. A page of another site cannot say
+    that without asking first, and nothing here answers that question."""
+    get = lambda k: headers.get(k)                                                                   # noqa: E731
+    host = _name_in(get("Host"))
+    if not (host == "localhost" or _is_number(host) or host in names):
+        return 403, "Cupel is opened at the address it gave when it started"
+    origin = get("Origin")
+    if origin is not None:
+        try:
+            of = urlsplit(origin.strip()).netloc.lower()
+        except ValueError:
+            of = ""
+        if not of or of != str(get("Host")).strip().lower():
+            return 403, "that came from another page, not from Cupel"
+    site = str(get("Sec-Fetch-Site") or "").strip().lower()
+    if site not in ("", "same-origin", "none"):
+        # a link to Cupel somewhere else opens it, in a window of its own. Nothing else of another page's is answered
+        if not (method == "GET" and path == "/" and get("Sec-Fetch-Mode") == "navigate" and get("Sec-Fetch-Dest") == "document"):
+            return 403, "that came from another page, not from Cupel"
+    if method == "POST" and str(get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+        return 415, "what is sent to Cupel is JSON, and says so"
+    return None
+
+
+def page_policy(nonce: str) -> str:
+    """What the page may do, told to the browser. It shows words and a
+    drawing that an assistant made: were one of them ever read as markup, it
+    still runs nothing, because only the scripts of this very answer run (the
+    nonce, new each time), and nothing is fetched from or sent to anywhere
+    but here. The hosted page has the same, set up for where it is served
+    (cupel_web.page_csp, 20.1.0)."""
+    return (f"default-src 'none'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+            "connect-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+_SCRIPT_TAG = re.compile(r"<script\b([^>]*)>(.*?)</script\s*>", re.S | re.I)
+
+
+def with_nonce(page: str, nonce: str) -> str:
+    """Every script of the page given this answer's nonce, element by
+    element: a string inside a script that says "<script>" is not one, and
+    neither is the table of languages, which is data and does not run."""
+    return _SCRIPT_TAG.sub(lambda m: m.group(0) if "application/json" in m.group(1) else f'<script{m.group(1)} nonce="{nonce}">{m.group(2)}</script>', page)
+
+
+def safe_headers(path, ctype) -> dict:
+    """What goes with every answer: never in another page's frame (a button
+    in a frame can be pressed by somebody who does not see it), read as what
+    it says it is, and nothing about where the person was."""
+    return {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
+            "Cross-Origin-Resource-Policy": "same-origin", "Cross-Origin-Opener-Policy": "same-origin",
+            "Content-Security-Policy": ("default-src 'none'; " if ctype.startswith("application/json") else "")
+            + "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}
 
 
 # --------------------------------------------------------------------------
@@ -1184,8 +1280,10 @@ def make_handler(primary, token, pals=None):
             pals.clear()
             pals.update(found)
 
+    names = {n.strip().lower() for n in os.environ.get(OTHER_NAMES, "").split(",") if n.strip()}
+
     class Handler(BaseHTTPRequestHandler):
-        server_version = "aissay-ring"
+        server_version, sys_version = "aissay-ring", ""
 
         def log_message(self, *a):          # quiet; the access log is the log
             pass
@@ -1200,6 +1298,12 @@ def make_handler(primary, token, pals=None):
             if r is None:
                 return
             code, ctype, body, headers = r
+            path = urlparse(self.path).path
+            headers = {**safe_headers(path, ctype), **headers}
+            if path == "/" and ctype.startswith("text/html"):
+                nonce = secrets.token_urlsafe(16)
+                body = with_nonce(body.decode("utf-8"), nonce).encode("utf-8")
+                headers["Content-Security-Policy"] = page_policy(nonce)
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
@@ -1208,19 +1312,39 @@ def make_handler(primary, token, pals=None):
             self.end_headers()
             self.wfile.write(body)
 
+        def _refused(self, method, path):
+            """True when the request was not Cupel's own page's, and has been told so. What it sent is not read."""
+            why = turned_away(method, path, self.headers, names)
+            if why:
+                self.close_connection = True
+                self._send(_reply_json(why[0], {"error": why[1]}))
+            return bool(why)
+
         def _near(self):
             # the computer Cupel is running on, and not a phone paired with it
             return str(self.client_address[0]) in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
 
         def do_GET(self):
             u = urlparse(self.path)
+            if self._refused("GET", u.path):
+                return
             self._send(dispatch("GET", u.path, parse_qs(u.query), None,
                                 primary=primary, pals=pals, authed=self._authed(), switch=switch, near=self._near()))
 
         def do_POST(self):
             u = urlparse(self.path)
+            if self._refused("POST", u.path):
+                return
             try:
-                raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                n = -1
+            if n < 0 or n > MAX_BODY:
+                self.close_connection = True
+                self._send(_reply_json(413 if n > 0 else 400, {"error": "that is more than Cupel can take at once" if n > 0 else "how long it is was not said"}))
+                return
+            try:
+                raw = self.rfile.read(n)
             except Exception:                            # noqa: BLE001
                 raw = None
             self._send(dispatch("POST", u.path, parse_qs(u.query), raw,

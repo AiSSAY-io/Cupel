@@ -1,4 +1,4 @@
-# Cupel, in beta, for your computer — 20.11.0
+# Cupel, in beta, for your computer — 20.12.0
 
 A bead of light in a small cup. After each job your assistant leaves a word
 and a colour, and Cupel shows them to you exactly as it gave them: the bead
@@ -20,6 +20,12 @@ app yet. Nothing in it is for sale. It may change, and some of it may not
 work for you yet: if something does not,
 [say so here](https://github.com/AiSSAY-io/Cupel/issues/new/choose), or write
 to hello@aissay.io. If you like it, a star helps the next person find it.
+
+**If you downloaded Cupel before 31 December 2026, please get it again.**
+Until version 20.12.0 Cupel answered any page open in your browser, so a
+site that knew of Cupel could have left your assistant a note in your name.
+We know of nobody who did. Download it, unzip it and start the new one: what
+Cupel kept is in your home folder and stays as it is.
 
 ## Start it: one double-click
 
@@ -151,6 +157,11 @@ There is no account, no cloud and no sync. Cupel sends nothing to us or to
 anyone. It uses the internet once, when it first sets itself up, to fetch
 one add-on it needs; after that it opens no connection to anything.
 
+Cupel answers its own page and no other: a page of another site, open in
+the same browser, is turned away. While it is on, somebody signed in to
+this same computer could open it at its address, as they could any other
+program's page here.
+
 Your assistant is another matter, because it is not on your computer. It
 is told what you write to it: your notes and your answers, with your first
 name on them, your moves in a game, and whether you opened what it wrote
@@ -279,6 +290,12 @@ assistant of their own, or checking Cupel's work.
 `AISSAY_WELFARE_STORE`; `~/.aissay/welfare`; then any welfare log beside
 Cupel's own files (`<evidence store>_welfare`, which is where the full
 AiSSAY install writes). With none of them there, it serves the sample.
+
+**Under a name of your own.** Cupel answers at the address it prints: a
+number, or `localhost`. A request sent to any other name is turned away,
+because any site can point a name at your computer. If you reach Cupel
+through a name you gave this computer yourself, tell it so:
+`AISSAY_RING_HOSTS=my-computer.example`.
 
 **Filing a report from your own host.** After each job, ask your assistant
 the questions in `welfare.WELFARE_PROMPT`, in the shape

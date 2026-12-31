@@ -1,5 +1,5 @@
 {
-  "version": "20.11.0",
+  "version": "20.12.0",
   "modules": [
     "anchor",
     "attest",
@@ -182,6 +182,7 @@
         "share_link",
         "study_complexity",
         "support_table",
+        "windows_shell",
         "witness",
         "work_claims"
       ]
@@ -252,6 +253,7 @@
         "share_link",
         "study_complexity",
         "support_table",
+        "windows_shell",
         "witness",
         "work_claims"
       ]
@@ -319,6 +321,7 @@
         "share_link",
         "study_complexity",
         "support_table",
+        "windows_shell",
         "witness",
         "work_claims"
       ]
@@ -404,6 +407,7 @@
         "share_link",
         "study_complexity",
         "support_table",
+        "windows_shell",
         "witness",
         "work_claims"
       ]
@@ -456,6 +460,7 @@
         "share_link",
         "study_complexity",
         "support_table",
+        "windows_shell",
         "witness",
         "work_claims"
       ]
@@ -506,6 +511,7 @@
         "share_link",
         "study_complexity",
         "support_table",
+        "windows_shell",
         "witness",
         "work_claims"
       ]
@@ -557,6 +563,7 @@
         "share_link",
         "study_complexity",
         "support_table",
+        "windows_shell",
         "witness",
         "work_claims"
       ]
@@ -609,6 +616,7 @@
         "support_table",
         "tool_check",
         "tools_ledger",
+        "windows_shell",
         "witness",
         "work_claims"
       ]
@@ -659,6 +667,7 @@
         "share_link",
         "study_complexity",
         "support_table",
+        "windows_shell",
         "witness",
         "work_claims"
       ]
@@ -761,6 +770,7 @@
         "share_link",
         "study_complexity",
         "support_table",
+        "windows_shell",
         "witness",
         "work_claims",
         "zstd_min"
@@ -918,6 +928,7 @@
         "share_link",
         "study_complexity",
         "support_table",
+        "windows_shell",
         "witness",
         "work_claims"
       ]

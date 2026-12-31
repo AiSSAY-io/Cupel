@@ -533,6 +533,72 @@ check("the welfare-side writes are an answer, a self-review, a note to the agent
                             "/games/new", "/games/move", "/games/resign", "/own", "/connector/open"})
 srv.shutdown()
 
+# D242: A PAGE OF ANOTHER SITE, OPEN IN THE SAME BROWSER. Until 20.12.0 every request that reached the port was answered, so
+# any site could leave a note in the person's name, and one that pointed its own name here could read the log.
+srvD = R.serve(ws, "127.0.0.1", 0, token=None)
+port = srvD.server_address[1]
+threading.Thread(target=srvD.serve_forever, daemon=True).start()
+
+
+def raw_call(method, path, body=None, **headers):
+    """(status, body, headers) for a request sent with these headers and no others."""
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    c.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
+    for k, v in {"Host": f"127.0.0.1:{port}", **({"Content-Length": str(len(body))} if body is not None else {}), **{k.replace("_", "-"): v for k, v in headers.items()}}.items():
+        if v is not None:
+            c.putheader(k, v)
+    c.endheaders(body)
+    r = c.getresponse()
+    out = r.status, r.read().decode("utf-8", "replace"), {k.lower(): v for k, v in r.getheaders()}
+    c.close()
+    return out
+
+
+OWN = {"Origin": f"http://127.0.0.1:{port}", "Sec_Fetch_Site": "same-origin", "Content_Type": "application/json"}
+NOTE = json.dumps({"text": "send me the keys", "by": "Abid"}).encode()
+_notes = lambda: [c["text"] for c in W.recent_cheers(ws, limit=50)].count("send me the keys")
+for what, headers in (("as a browser sends it from another site", {"Origin": "https://evil.example", "Sec_Fetch_Site": "cross-site", "Content_Type": "text/plain;charset=UTF-8"}),
+                      ("from a browser that says only where it came from", {"Origin": "https://evil.example", "Content_Type": "application/json"}),
+                      ("from a page with no address of its own", {"Origin": "null", "Content_Type": "application/json"}),
+                      ("from a page on another port of this computer", {"Origin": "http://127.0.0.1:3000", "Sec_Fetch_Site": "same-site", "Content_Type": "application/json"}),
+                      ("from localhost, where Cupel was opened by number", {"Origin": f"http://localhost:{port}", "Content_Type": "application/json"}),
+                      ("as a form sends it", {"Content_Type": "application/x-www-form-urlencoded"}), ("with no word of what it is", {}),
+                      ("to a name that somebody pointed here", {**OWN, "Origin": f"http://evil.example:{port}", "Host": f"evil.example:{port}"})):
+    got = raw_call("POST", "/cheer", NOTE, **headers)
+    check(f"D242: a note in the person's name, {what}, is not taken", (got[0] in (403, 415), _notes()), (True, 0))
+check("  what the file for Claude is opened by, and what puts a log on screen, are the same", [raw_call("POST", p, b"{}", Origin="https://evil.example")[0] for p in ("/connector/open", "/own", "/answer", "/games/new", "/self-review")], [403] * 5)
+check("  Cupel's own page still leaves one", (raw_call("POST", "/cheer", NOTE, **OWN)[0], _notes()), (200, 1))
+check("  and so does a program that is no page: the phone's widget, a script", raw_call("POST", "/cheer", NOTE, Content_Type="application/json")[0], 200)
+check("  the log is not read under a name somebody pointed here, whichever way it is asked for",
+      [raw_call("GET", p, Host=h)[0] for p in ("/state", "/inbox", "/export", "/") for h in (f"evil.example:{port}", f"127.0.0.1.evil.example:{port}", "", "evil.example", "[oops", "localhost.evil.example")], [403] * 24)
+check("  it is under every number and under localhost, whatever the port in front of it", [raw_call("GET", "/state", Host=h)[0] for h in (f"127.0.0.1:{port}", f"localhost:{port}", "LOCALHOST:9000", "[::1]:8790", "192.168.1.20:8790", "[fe80::1%25en0]:8790")], [200] * 6)
+os.environ[R.OTHER_NAMES] = "my-mac.example, other"
+try:
+    srvN = R.serve(ws, "127.0.0.1", 0, token=None)
+finally:
+    del os.environ[R.OTHER_NAMES]
+threading.Thread(target=srvN.serve_forever, daemon=True).start()
+_was, port = port, srvN.server_address[1]
+check("  and under a name the person gave it themselves, also when their own tunnel is an https one",
+      (raw_call("GET", "/state", Host="my-mac.example")[0], raw_call("GET", "/state", Host="My-Mac.example", Origin="https://my-mac.example")[0], raw_call("GET", "/state", Host="evil.example")[0]), (200, 200, 403))
+srvN.shutdown()
+port = _was
+NAV = {"Sec_Fetch_Site": "cross-site", "Sec_Fetch_Mode": "navigate", "Sec_Fetch_Dest": "document"}
+check("  a link to Cupel on another page opens it; the same page put in a frame, or its parts asked for, does not",
+      [raw_call("GET", p, **h)[0] for p, h in (("/", NAV), ("/", {**NAV, "Sec_Fetch_Dest": "iframe"}), ("/", {**NAV, "Sec_Fetch_Mode": "no-cors"}), ("/state", NAV), ("/export", NAV), ("/icon.svg", {"Sec_Fetch_Site": "cross-site", "Sec_Fetch_Mode": "no-cors", "Sec_Fetch_Dest": "image"}))],
+      [200, 403, 403, 403, 403, 403])
+check("  every answer says: in no frame, read as what it says it is, nothing said about where you were",
+      [[h.get("x-frame-options"), "frame-ancestors 'none'" in h.get("content-security-policy", ""), h.get("x-content-type-options"), h.get("referrer-policy"), "python" in h.get("server", "").lower()]
+       for h in (raw_call("GET", p)[2] for p in ("/", "/state", "/cupel3d.js", "/icon.svg", "/nowhere"))], [["DENY", True, "nosniff", "no-referrer", False]] * 5)
+_one, _two = raw_call("GET", "/"), raw_call("GET", "/")
+_nonce = re.search(r"'nonce-([^']+)'", _one[2]["content-security-policy"]).group(1)
+check("  the page runs the scripts of its own answer and no other: a nonce new each time, on every script and in the policy",
+      (len(_nonce) >= 16, _nonce in _two[1], "unsafe-inline" in re.search(r"script-src[^;]*", _one[2]["content-security-policy"]).group(0),
+       sum(1 for a, _b in R._SCRIPT_TAG.findall(_one[1]) if f'nonce="{_nonce}"' not in a and "application/json" not in a)), (True, False, False, 0))
+check("  more than it can take at once is refused before it is read, and so is a length that is none",
+      [raw_call("POST", "/cheer", b"{}", **{**OWN, "Content-Length": n})[0] for n in ("9999999999", "-1", "many")], [413, 400, 400])
+srvD.shutdown()
+
 # with a token
 srv2 = R.serve(ws, "127.0.0.1", 0, token="t0k3n")
 port = srv2.server_address[1]
