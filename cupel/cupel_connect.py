@@ -29,7 +29,7 @@ and for each tool call it runs this file once: one request in, one line out.
 
 WHAT THIS HALF HOLDS TO.
   - THE TABLE (`cupel_tools.json`) names every tool once. Both halves read it.
-    The ten tools the AiSSAY plugin also has carry the plugin's own words
+    The tools the AiSSAY plugin also has carry the plugin's own words
     (test_connector_parity.py reads the two against each other).
   - IT WRITES WHERE THE PAGE LOOKS FIRST: `AISSAY_WELFARE_STORE`, else
     `ring.DEFAULT_STORE`. One rule, the page's.
@@ -45,7 +45,15 @@ WHAT THIS HALF HOLDS TO.
     the wording here is Cupel's own (`CHANGES`), and two keys of the layer's
     briefing that promise the same are left out (`NOT_ON_ITS_OWN`).
 
+ANY OTHER PROGRAM (20.13.0). Claude's desktop app is one of many programs
+that can start a helper over stdio, and the others do not bring Node with
+them. So this half can also speak the protocol itself (`speak`), and
+`cupel_apps.py` puts it into the ones it finds on the computer. The tools,
+their words and what they answer are the same ones; test_cupel_connector.py
+says the same things to both halves and holds the answers to each other.
+
     python3 cupel_connect.py --call        one request on stdin, one line of JSON on stdout
+    python3 cupel_connect.py --mcp         the protocol itself, until the program that started it is done
 """
 from __future__ import annotations
 
@@ -90,6 +98,11 @@ class Refusal(Exception):
 
 # Who the access log says looked: the page lists its readers by this name, so it is a name a person can read.
 ACTOR = "assistant (connector)"
+THROUGH = {"name": ""}                   # the program on the other side, by the name it gives itself: what it writes says so (20.13.0)
+
+
+def from_program(name) -> None:
+    THROUGH["name"] = " ".join(name.split())[:80] if isinstance(name, str) else ""
 
 
 class _NotYet:
@@ -137,9 +150,14 @@ def _open(create: bool):
     `create=True` a log that is not there yet is made by the first thing written to it (`_NotYet`)."""
     import welfare as W
     d = store_dir()
+
+    def opened(create_):
+        ws = W.WelfareStore(str(d), actor=ACTOR, create=create_)
+        ws.through = THROUGH["name"]
+        return ws
     if d.exists():
-        return W.WelfareStore(str(d), actor=ACTOR, create=None if create else False)
-    return _NotYet(lambda: W.WelfareStore(str(d), actor=ACTOR)) if create else None
+        return opened(None if create else False)
+    return _NotYet(lambda: opened(None)) if create else None
 
 
 def _text(args, key, required=False, limit=None, what=None) -> str:
@@ -191,7 +209,8 @@ CHANGES = (
     "there in your words under a plain word of Cupel's own, and waits in the person's notes for an answer; they "
     "may answer in a word, with a reason, or not at all, and no answer is never treated as agreement. Their "
     "answers to what a report raised reach you the next time these questions are read for this kind of job; their "
-    "notes, and their answers to a question or a poke of yours, reach you through aissay_for_you. "
+    "notes, and their answers to a question or a poke of yours, reach you through aissay_for_you, and "
+    "aissay_write_back answers one. "
     "A preference, or a no to continue_ok, is shown for {shelf} days to the next assistant that reads these "
     "questions for this kind of job, unless you scope it to this instance in the second set of questions; what to "
     "do about it is between that assistant and the person. "
@@ -338,6 +357,15 @@ def _t_for_you(_a):
     return out
 
 
+def _t_write_back(a):
+    import welfare as W
+    to, text = _text(a, "to", required=True), _text(a, "text", required=True)
+    ws = _open(create=False)
+    if ws is None:
+        return {"refused": "there is no log on this computer yet, so the person has written nothing"}
+    return W.write_back(ws, to, text)
+
+
 def _t_poke(a):
     import welfare as W
     return W.poke(_open(create=True), _text(a, "text"))
@@ -399,6 +427,7 @@ TOOLS = {
     "aissay_welfare": _t_welfare,
     "aissay_welfare_followup": _t_followup,
     "aissay_for_you": _t_for_you,
+    "aissay_write_back": _t_write_back,
     "aissay_poke": _t_poke,
     "aissay_ask_person": _t_ask,
     "aissay_games": _t_games,
@@ -492,6 +521,122 @@ def bundle(files: dict, version: str, stamp=(2026, 1, 1, 0, 0, 0)) -> bytes:
 
 
 # --------------------------------------------------------------------------
+# the protocol, spoken by this half (20.13.0)
+# --------------------------------------------------------------------------
+
+PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")      # the ones cupel_connector.cjs speaks, newest first
+MAX_LINE = 4 * 1024 * 1024
+REACHED_FILE = "cupel-reached.json"      # which programs have reached Cupel this way, and when last: the page says so
+
+
+def note_reached(client, home=None) -> None:
+    """Write down that a program reached Cupel, by the name it gives itself.
+    The page can then say so of one a person has just added, where until its
+    first word nothing else would. Never an error: it is only a note."""
+    import datetime
+    import cupel_start
+    try:
+        name = str((client or {}).get("name") or "").strip()[:80]
+        p = pathlib.Path(home or cupel_start.default_home()) / REACHED_FILE
+        try:
+            seen = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            seen = {}
+        if name and p.parent.is_dir() and isinstance(seen, dict):
+            seen[name] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            p.write_text(json.dumps(dict(sorted(seen.items(), key=lambda kv: str(kv[1]))[-40:])), encoding="utf-8")
+    except Exception:                                    # noqa: BLE001
+        pass
+
+
+def reply(msg, version, can_run=True):
+    """The answer to one message, or None when none is owed. The same as
+    cupel_connector.cjs gives, word for word."""
+    def failure(i, code, why):
+        return {"jsonrpc": "2.0", "id": i, "error": {"code": code, "message": why}}
+
+    def is_id(v):
+        return isinstance(v, str) or (isinstance(v, (int, float)) and not isinstance(v, bool))
+    if not isinstance(msg, dict):
+        return failure(None, -32600, "Invalid Request")
+    i, method = msg.get("id"), msg.get("method")
+    if not isinstance(method, str):
+        return None if "result" in msg or "error" in msg else failure(i if is_id(i) else None, -32600, "Invalid Request")
+    if "id" not in msg:
+        return None                                      # a notification: nothing is owed, whatever it says
+    if not is_id(i):
+        return failure(None, -32600, "Invalid Request")
+    params, t = msg.get("params") if isinstance(msg.get("params"), dict) else {}, table()
+    if method == "initialize":
+        asked = params.get("protocolVersion")
+        client = params.get("clientInfo") if isinstance(params.get("clientInfo"), dict) else {}
+        from_program(client.get("name"))
+        note_reached(client)
+        result = {"protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0], "capabilities": {"tools": {"listChanged": False}},
+                  "serverInfo": {"name": t["server"]["name"], "title": t["server"]["title"], "version": version}, "instructions": t["instructions"]}
+    elif method == "ping":
+        result = {}
+    elif method == "tools/list":
+        result = {"tools": [{"name": x["name"], "title": x["title"], "description": x["description"], "inputSchema": x["input"],
+                             "annotations": {"title": x["title"], "readOnlyHint": x.get("read_only") is True, "destructiveHint": False, "openWorldHint": False}}
+                            for x in t["tools"]]}
+    elif method == "tools/call":
+        name, args = params.get("name"), params.get("arguments")
+        if not isinstance(name, str) or name not in TOOLS:
+            return failure(i, -32602, "Unknown tool: " + ("undefined" if "name" not in params else str(name))[:80])
+        if args is not None and not isinstance(args, dict):
+            return failure(i, -32602, "The arguments of a tool call are an object.")
+        if can_run:
+            said, wrong = call(name, args)
+            text = json.dumps(said, ensure_ascii=False, default=str)
+        else:
+            text, wrong = t["not_ready"], True
+        result = {"content": [{"type": "text", "text": text}], "isError": bool(wrong)}
+    else:
+        return failure(i, -32601, "Method not found: " + method[:80])
+    return {"jsonrpc": "2.0", "id": i, "result": result}
+
+
+def speak(inp, out) -> int:
+    """MCP over standard input and output, one message to a line, one at a
+    time and in order, until the program that started this closes its end."""
+    version = (HERE / "VERSION").read_text(encoding="utf-8").strip()
+    try:
+        import cryptography                              # noqa: F401
+        can_run = True
+    except ImportError:
+        can_run = False
+
+    def one(m):
+        try:
+            return reply(m, version, can_run)
+        except Exception as e:                           # noqa: BLE001 - said to whoever reads the program's own log, never a traceback in the chat
+            print(f"[cupel] could not answer a message: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+            return {"jsonrpc": "2.0", "id": m.get("id") if isinstance(m, dict) else None, "error": {"code": -32603, "message": "Internal error"}}
+    while True:
+        line = inp.readline(MAX_LINE)
+        if not line:
+            return 0
+        if not line.strip():
+            continue
+        if not line.endswith(b"\n") and len(line) >= MAX_LINE:
+            while line and not line.endswith(b"\n"):     # a message with no end: answered once, and what is left of it passed over
+                line = inp.readline(MAX_LINE)
+            line = b"{"
+        try:
+            msg = json.loads(line.decode("utf-8"))
+        except ValueError:
+            _answer(out, {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}})
+            continue
+        if isinstance(msg, list):                        # a batch: the 2025-03-26 version of the protocol allows one
+            said = [r for r in map(one, msg) if r is not None] if msg else {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}
+        else:
+            said = one(msg)
+        if said:
+            _answer(out, said)
+
+
+# --------------------------------------------------------------------------
 # the worker: one request in, one line out
 # --------------------------------------------------------------------------
 
@@ -504,6 +649,9 @@ def _answer(out_stream, obj) -> int:
 
 def main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv == ["--mcp"]:
+        out, sys.stdout = sys.stdout.buffer, sys.stderr
+        return speak(sys.stdin.buffer, out)
     if argv != ["--call"]:
         print(__doc__)
         return 0 if {"-h", "--help"} & set(argv) else 2
@@ -523,6 +671,7 @@ def main(argv=None) -> int:
             raise ValueError("not an object")
     except (ValueError, UnicodeDecodeError):
         return _answer(out, {"ok": False, "why": "the request could not be read: it is one JSON object in plain ASCII, with `tool` and `arguments`"})
+    from_program(req.get("client"))
     result, is_error = call(req.get("tool"), req.get("arguments"))
     return _answer(out, {"ok": True, "is_error": bool(is_error),
                          "text": json.dumps(result, ensure_ascii=False, default=str)})

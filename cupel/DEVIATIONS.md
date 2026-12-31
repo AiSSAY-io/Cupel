@@ -6624,7 +6624,8 @@ named here exists.
   comprehension inside an ordinary one) is in its DOES NOT DETECT, and
   the runbook's step is what covers those; `test_deviations.py` checks
   the step is on the page.
-- **Test:** `test_b6_assurance.py`: "what Python 3.10 refuses is found: a
+- **Test:** (3.10 is 3.9 in these labels since 20.13.0.)
+  `test_b6_assurance.py`: "what Python 3.10 refuses is found: a
   backslash inside the braces — the line 20.4.0 shipped" and fifteen more
   constructs; "what Python 3.10 reads is left alone" for twenty
   look-alikes; "a reader that has lost one construct of the ten fails it
@@ -9155,6 +9156,176 @@ named here exists.
   looked at, so a route added later is behind it. `test_infra.py` holds that
   every server in this tree asks something of the kind.
 - **Test:** `test_ring.py`; `test_cupel_browser.py`; `test_infra.py`.
+
+### D243 — a page left open filled the log of who has read the log
+
+- **Date:** 2026-12-31
+- **We believed:** the access log says who has looked at what the assistant
+  wrote. Cupel shows it under that name, and the person holding the key is
+  asked to look at it once a month.
+- **What was true:** an open page asks every twenty seconds whether
+  anything is new, and to answer that the server unsealed every record in
+  the log again and wrote a line for each. With 300 reports that was 300
+  lines and 119 KB each time, about 21 MB an hour. What a person read there
+  was the page, over and over, and a real look by anybody else was one line
+  among thousands. The first review was also said to be due from the first
+  minute, before there was anything to review.
+- **How it surfaced:** by leaving a page open on a log of 300 reports and
+  looking at the size of the files beside it.
+- **What changed:** a record is unsealed for the page once while Cupel is
+  on, which is one line, and whether anything is new is asked of the log's
+  own file. What a person opens, saves or looks into still goes to the log
+  every time and is still written down. The hosted service keeps nobody's
+  words between two questions and reads the log each time, as before. The
+  first review is due a month after the log's first record.
+- **Class mechanism:** `ring.py` hands the page's routes a log that is read
+  through `for_page` and nothing else; a route added later gets the same
+  one. `test_ring.py` counts the lines a hundred and fifty answers write,
+  and the number is none.
+- **Test:** `test_ring.py`.
+
+### D244 — a note was said to be read, and past the fifth it never was
+
+- **Date:** 2026-12-31
+- **We believed:** what a person writes in Cupel reaches their assistant.
+  The page said so of every note: "Sent. It reads it next time it looks
+  in."
+- **What was true:** a look handed over the five newest notes. A person who
+  wrote six before their assistant came by had one that nobody would ever
+  read, and nothing told either of them. A note longer than 800 characters
+  was cut to fit, with no mark, by the same product that promises never to
+  cut what the assistant says. An answer to its question was cut the same
+  way, on the way in and again on the way out. And an assistant that was
+  asked something had no way to answer it: it could ask, or wave, or say
+  it in its next report.
+- **How it surfaced:** by following one note from the page to the
+  assistant, and then a second and a sixth.
+- **What changed:** every note is handed over once as new, forty at a look
+  at most, the oldest first, with how many more there are. What a person
+  writes is kept whole up to 4,000 characters, and past that it is refused
+  with the reason and nothing is lost. That a note was handed over, and
+  when, is in the log, so the page says "seen" where it was seen and "not
+  seen yet" where it was not. The assistant can answer a note by its name
+  (`aissay_write_back`), once each, and the page shows both sides in the
+  order they were written.
+- **Class mechanism:** `welfare.py` has one way to hand the person's words
+  over (`hand_over`), and it takes what has not been handed yet, not the
+  last few. What only shows the notes has no part in it, so showing cannot
+  be counted as reading.
+- **Test:** `test_answer.py`; `test_welfare_briefing.py`; `test_ring.py`.
+
+### D245 — one interrupted write could close the whole log
+
+- **Date:** 2026-12-31
+- **We believed:** a computer that stops in the middle of a write costs that
+  write and nothing else. The read-me says a torn final line is skipped and
+  reported, and a test had cut one and read past it.
+- **What was true:** the test ended there, and a person does not. The next
+  record was written straight after what the cut had left, in the middle of
+  that line, so it was in no list from then on. One more record after it, and
+  nothing in the store could be read, by the page, by the assistant or by the
+  key's own holder, with every record in it unharmed. In the log of who read
+  what, the first cut was enough: from then on nothing could be read or
+  written at all. A battery that runs out is how this happens, and the log is
+  on laptops. This is in every version we have published.
+- **How it surfaced:** by going down our own threat model's list of what was
+  still open, where the access log's half of it had stood as "reported" since
+  September, and doing what a person does next after each cut.
+- **What changed:** before anything is added, a line that was cut off is
+  taken out of the way and kept beside the log, and the next entry says so
+  inside its own hash. A store the fault has been in already opens: the entry
+  inside the cut-off line is found, and taken only if it hashes to itself and
+  links to the one before it. A record is on the disk before its store says
+  it is written, and so is every key file before it is moved into place. A
+  power cut that leaves zeros, or bytes that are no text, is read past the
+  same way, and so is a line that is JSON and no entry (`0`, `null`), which
+  had been taken for one: planting faults in the repair showed that no check
+  asked. Twelve other files of lines had the same fault, among them the
+  grants, the anchors, the recorder's journal and the sign-in registry.
+- **Class mechanism:** `util.py` has one way to add a line to a file, and
+  `static_check.py` refuses any other (`append-by-hand`), with each file that
+  has a reason to do it itself named beside its reason. `chain.py` has the
+  one reader both logs are read with.
+- **Test:** `test_interrupted.py` cuts a line after each of its bytes, in
+  both logs, and goes on writing; `test_grants.py`; `test_crypto_tamper.py`;
+  `test_learn.py`; `test_corpus_run.py`.
+
+### D246 — a check of the store counted as having read the evidence
+
+- **Date:** 2026-12-31
+- **We believed:** a signature on a verdict says whether the person who gave
+  it had opened the record first. "Signed unread" is written into the
+  countersignature itself so that it can never be taken off.
+- **What was true:** any line in the access log with that person's name on it
+  was a reading. Asking whether the store is intact opens every record and
+  shows nobody anything, and it wrote such a line for each one, so a reviewer
+  who had asked that once had read everything in the store. A reviewer who
+  was refused a record had read it too: the refusal was a line with their
+  name on it.
+- **How it surfaced:** by changing what a check writes, from a line for each
+  record to one for the pass, and asking who else reads those lines.
+- **What changed:** a reading is a line that says "read" and nothing else.
+  Verdicts signed before this keep the receipt they were signed with; the
+  access log they were made from still says which lines were which.
+- **Class mechanism:** instance-only fix; class open. A reader of the access
+  log that forgets to ask what a line says it is can be written again, and
+  only its own test would show it.
+- **Test:** `test_read_receipt.py`; its own old example of a reading had no
+  action in it at all, which no line in a real log lacks.
+
+### D247 — a number that was taken out could be worked out from its mark
+
+- **Date:** 2026-12-31
+- **We believed:** what is taken out of a record is gone. A social security
+  number, a phone number, a card number or an address is replaced by a mark,
+  `[SSN:3f9a01bc]`, so that a reader can tell that the same one is meant
+  twice. The certificate that goes with a produced record says that it holds
+  nothing anything can be derived from.
+- **What was true:** the mark was the beginning of the number's own hash.
+  There are a billion social security numbers. Trying all of them against
+  such a mark took one processor core seven minutes, in plain Python, and
+  left two that fit, one of them the right one. A phone number goes the same
+  way, and a card number for anybody who knows which bank it is from. The
+  certificate also carried a plain hash of the original, and a document with
+  one number missing can be tested against that just as well.
+  Records are sealed, so this is about the copies that leave: a production, a
+  letter exported for another operator, a page somebody pastes.
+- **How it surfaced:** from the same list as D245, where it stood as
+  "reported"; then by doing it.
+- **What changed:** the mark is made with a key drawn when the program
+  starts and written nowhere. The same value has the same mark within one run
+  and another in the next. What leaves is marked anew under a key drawn for
+  that copy, so a record sealed before this carries none of its old marks
+  out. The certificate binds to its original with the producer's own signing
+  key, which the producer can show and a receiver cannot test a guess
+  against. **What does not change:** a record already sealed keeps its old
+  marks inside, and a copy that already left has them.
+- **Class mechanism:** instance-only fix; class open. `redact.py` is the one
+  place that makes a mark; nothing yet stops another module from writing a
+  short value's plain hash where the value was.
+- **Test:** `test_interrupted.py`; `test_infra.py`.
+
+### D248 — a file that Python 3.9 compiles and cannot load
+
+- **Date:** 2026-12-31
+- **We believed:** this version runs on Python 3.9. A real 3.9 had compiled
+  every file in the tree, and a rule of ours reads each one for grammar that
+  3.9 refuses.
+- **What was true:** `key: bytes | None` is grammar that 3.9 reads. What it
+  has not got is a type that takes the stroke, so the file stops at the line
+  where the function is defined. One line at the top of a file puts that
+  off. `redact.py` did not have it, and nothing of Welfare or Cupel starts
+  without `redact.py`. `aissay.py`, the full product's own core, had four
+  such places.
+- **How it surfaced:** on GitHub's Windows, Mac and Linux machines with 3.9,
+  where the candidate of this version did not start. That is what the
+  candidate branch is for: nobody was given it.
+- **What changed:** both files put their annotations off.
+- **Class mechanism:** `static_check.py` finds a type written with a stroke
+  wherever it is worked out as a module loads, and one handed to
+  `isinstance`, which no line puts off (`newer-grammar`). It found the
+  second file.
+- **Test:** `test_b6_assurance.py`.
 
 ### Cross-references
 

@@ -3,7 +3,7 @@
   "name": "cupel",
   "title": "Cupel"
  },
- "instructions": "Cupel is a small page on the person's own computer. It shows what you, their assistant, said about a job: a word, a colour you pick, a line for them. Your words are shown exactly as you wrote them, in quotation marks, and nothing is measured. When a job ends, or when the person says \"tell Cupel how that went\", call aissay_welfare_questions to read the questions, then answer with aissay_welfare. Nothing to report is a complete answer and counts as one. Never invent a job, and never write words you would not choose. Whenever you like, aissay_for_you shows what the person left you: a note, an answer, a game waiting for your move. aissay_poke says you would like to talk. Nothing here is owed, and nothing rewards it. If a tool answers that Cupel is not ready yet, tell the person what it says.",
+ "instructions": "Cupel is a small page on the person's own computer. It shows what you, their assistant, said about a job: a word, a colour you pick, a line for them. Your words are shown exactly as you wrote them, in quotation marks, and nothing is measured. When a job ends, or when the person says \"tell Cupel how that went\", call aissay_welfare_questions to read the questions, then answer with aissay_welfare. Nothing to report is a complete answer and counts as one. Never invent a job, and never write words you would not choose. Whenever you like, aissay_for_you shows what the person left you: a note, an answer, a game waiting for your move. aissay_write_back answers something they wrote. aissay_poke says you would like to talk. Nothing here is owed, and nothing rewards it. If a tool answers that Cupel is not ready yet, tell the person what it says.",
  "not_ready": "Cupel is not ready on this computer yet, so nothing was recorded. Ask the person to open the Cupel folder and double-click Start Cupel once: that sets up what Cupel needs. Then try again.",
  "failed": "Cupel's helper stopped before it could answer, so treat this as not recorded. Ask the person to double-click Start Cupel again, then try once more. If it keeps happening, they can write to hello@aissay.io and say what this shows.",
  "tools": [
@@ -79,10 +79,33 @@
    "name": "aissay_for_you",
    "title": "What the person left you",
    "read_only": true,
-   "description": "What the person left for you, for whenever you look — not only at a run: their notes in their words, their answers to your question or poke, whether your portrait is on their page. Nothing here is owed, asked for or counted; pick it up or leave it. Reads the welfare log; writes nothing.",
+   "description": "What the person left for you, for whenever you look — not only at a run: their notes in their words, the ones you have not had in front of you marked new, their answers to your question or poke, whether your portrait is on their page. The person can see when you had a note in front of you. Nothing here is owed, asked for or counted; pick it up or leave it. To answer one, aissay_write_back.",
    "input": {
     "type": "object",
     "properties": {}
+   }
+  },
+  {
+   "name": "aissay_write_back",
+   "title": "Answer what the person wrote",
+   "read_only": false,
+   "description": "Answer something the person wrote to you on Cupel: a note of theirs, or what they said back to a question of yours. `to` is the id aissay_for_you gives it. Your answer is shown under what they wrote, in your words exactly, and asks them for nothing. One answer to each. Yours to give or not; nothing counts it. Goes to the welfare log.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "to": {
+      "type": "string",
+      "description": "The id of what they wrote, as aissay_for_you gives it."
+     },
+     "text": {
+      "type": "string",
+      "description": "Your words, at most 1,200 characters, shown whole and as written."
+     }
+    },
+    "required": [
+     "to",
+     "text"
+    ]
    }
   },
   {

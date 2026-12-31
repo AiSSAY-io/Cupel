@@ -13,12 +13,12 @@ if not exist "cupel_start.py" (
   exit /b 1
 )
 set PY=
-py -3 -c "import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)" >nul 2>&1 && set PY=py -3
-if "%PY%"=="" python -c "import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)" >nul 2>&1 && set PY=python
+py -3 -c "import sys; sys.exit(0 if sys.version_info >= (3,9) else 1)" >nul 2>&1 && set PY=py -3
+if "%PY%"=="" python -c "import sys; sys.exit(0 if sys.version_info >= (3,9) else 1)" >nul 2>&1 && set PY=python
 if "%PY%"=="" (
   echo.
   echo   Cupel needs Python to run, and this computer does not have a new enough one yet.
-  echo   Python is a free program from python.org. Cupel needs version 3.10 or newer.
+  echo   Python is a free program from python.org. Cupel needs version 3.9 or newer.
   echo.
   echo     1. Go to https://www.python.org/downloads/
   echo     2. Press the Download button and open the file it gives you.

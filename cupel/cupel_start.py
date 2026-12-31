@@ -183,14 +183,19 @@ def main(argv=None, python=None, home=None, run=None, start=None):
         return 1
     note_python(py, home)
     try:
+        import cupel_apps                                # where Cupel is now, for the programs it was added to (20.13.0)
+        cupel_apps.note_folder(home)
+    except Exception:                                    # noqa: BLE001 - the page does not need it, and is not stopped by it
+        pass
+    try:
         return int((start or _start)(command(py, argv)) or 0)
     except KeyboardInterrupt:
         return 0
 
 
 if __name__ == "__main__":
-    if sys.version_info < (3, 10):
-        print("\n  Cupel needs Python 3.10 or newer. Get it, free, from https://www.python.org/downloads/\n")
+    if sys.version_info < (3, 9):
+        print("\n  Cupel needs Python 3.9 or newer. Get it, free, from https://www.python.org/downloads/\n")
         sys.exit(3)
     code = main()
     if code and IS_WIN:

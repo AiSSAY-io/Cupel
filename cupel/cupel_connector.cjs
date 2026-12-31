@@ -73,6 +73,8 @@ function cupelPython() {
   return null;
 }
 
+let client = '';                                            // the program that started this, by the name it gives itself (20.13.0)
+
 // One tool call: one run of the helper. Resolves to { text, isError } whatever happens; it never throws.
 function runHelper(tool, args) {
   return new Promise((resolve) => {
@@ -119,7 +121,7 @@ function runHelper(tool, args) {
       }
     });
     child.stdin.on('error', () => { /* the helper ended before it read the call; `close` says the rest */ });
-    child.stdin.end(ascii(JSON.stringify({ tool: tool, arguments: args })));
+    child.stdin.end(ascii(JSON.stringify({ tool: tool, arguments: args, client: client })));
   });
 }
 
@@ -150,6 +152,7 @@ async function answer(msg) {
   switch (msg.method) {
     case 'initialize': {
       const asked = typeof params.protocolVersion === 'string' ? params.protocolVersion : '';
+      client = params.clientInfo && typeof params.clientInfo.name === 'string' ? params.clientInfo.name.slice(0, 80) : '';
       return result(id, {
         protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false } },

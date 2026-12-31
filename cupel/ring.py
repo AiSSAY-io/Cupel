@@ -53,6 +53,7 @@ import re
 import secrets
 import sys
 import threading
+import weakref
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse, urlsplit
 
@@ -386,7 +387,9 @@ def export(store) -> dict:
     every report and declined step as the ring would show it — state, word,
     mood, line, short, what it raised — and nothing the ring never shows (no
     model name, no raw report, no letters, no exposure categories). Theirs
-    to download; the supporter unlock puts a button on it."""
+    to download, and theirs to give away: a number that was taken out of it
+    cannot be worked back from the mark in its place (`redact.remark`)."""
+    from redact import remark
     _, recs = _records(store)
     out = []
     for r in recs:
@@ -396,11 +399,129 @@ def export(store) -> dict:
             s = _decline_state(r, dict(_EMPTY))
         else:
             continue
-        out.append({k: s[k] for k in ("at", "state", "word", "mood", "line", "short", "said",
-                                        "continue_ok", "declined_questions", "task", "ref")})
+        out.append({**{k: s[k] for k in ("at", "state", "word", "mood", "line", "short", "said",
+                                         "continue_ok", "declined_questions", "task", "ref")}, **({"through": str(r["through"])} if r.get("through") else {})})
     return {"what": "what the agent said, as the ring shows it; nothing measured, nothing it never shows",
             "exported_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            "reports": out}
+            "reports": remark(out)}
+
+
+# --------------------------------------------------------------------------
+# one open page, one reading of the log (20.13.0, D243)
+# --------------------------------------------------------------------------
+
+class _Kept:
+    """A log, read once for as long as Cupel is on.
+
+    An open page asks every twenty seconds whether anything is new. Until
+    20.13.0 each time it asked, every record in the log was unsealed again
+    and a line was written to the access log for each: with 300 reports, 21
+    megabytes an hour, and "who has looked" counted the page itself and
+    nobody else. Now a record is unsealed the first time it is needed, which
+    is one line, and whether anything is new is whether the log's own file
+    has changed. What the person opens (`report_of`), takes away (`export`)
+    or looks into (`who_read_it`) goes to the log itself, every time.
+
+    On this computer only: what is kept is the person's own words in their
+    own computer's memory, and the hosted service keeps nobody's."""
+
+    def __init__(self, store):
+        self._s, self._lock = store, threading.RLock()
+        self._mark, self._list, self._said = None, None, {}
+        self._read_to, self._last, self._handed = 0, None, {}
+
+    def list(self):
+        with self._lock:
+            try:
+                st = os.stat(self._s.chain_path)
+                mark = (st.st_size, st.st_mtime_ns)
+            except OSError:
+                mark = None
+            if self._list is None or mark is None or mark != self._mark:
+                self._list, self._mark = self._s.list(), mark
+                there = {m["run_id"] for m in self._list if not m.get("deleted")}
+                # a log that wants every read signed for is asked every time
+                open_ = self._s.read_policy()["mode"] == "none"
+                self._said = {k: v for k, v in self._said.items() if k in there} if open_ else None
+            return self._list
+
+    def get(self, run_id, reason=""):
+        with self._lock:
+            text = (self._said or {}).get(run_id)
+            if text is not None:
+                return json.loads(text)                  # its own copy for whoever asked: nothing here can be changed by it
+            rec = self._s.get(run_id, reason=reason)
+            if self._said is not None:
+                self._said[run_id] = json.dumps(rec)
+            return rec
+
+    def looked(self) -> tuple:
+        """(when the assistant last looked at what the person left, {what
+        the person wrote: when it was first in front of the assistant}).
+        The access log is read on from where the last answer left it."""
+        import welfare as W
+        want = [w.encode() for w in (W.FOR_YOU_REASON, W.HANDED_REASON, W._HANDED_BEFORE)]
+        with self._lock:
+            try:
+                if os.stat(self._s.access_path).st_size < self._read_to:
+                    self._read_to, self._last, self._handed = 0, None, {}
+                with open(self._s.access_path, "rb") as f:
+                    f.seek(self._read_to)
+                    for line in f:
+                        if not line.endswith(b"\n"):
+                            break                        # still being written: next time
+                        self._read_to += len(line)
+                        if not any(w in line for w in want):
+                            continue
+                        r = json.loads(line)
+                        why, at = str(r.get("note") or ""), str(r.get("at") or "")
+                        if why.startswith(W.FOR_YOU_REASON):
+                            self._last = max(self._last or "", at)
+                        elif r.get("action") == "read" and (why.startswith(W.HANDED_REASON) or r.get("actor") != "ring"):
+                            self._handed.setdefault(str(r.get("run_id")), at)
+            except (OSError, ValueError):
+                pass
+            return self._last, dict(self._handed)
+
+    def __getattr__(self, name):
+        if name in ("put", "delete", "set_hold", "apply_retention", "export"):
+            raise AttributeError(f"what is kept for the page has no {name}")
+        return getattr(self._s, name)
+
+
+_KEPT = weakref.WeakKeyDictionary()
+
+
+def for_page(store):
+    """What a page reads the log through: one unsealing to a record while
+    Cupel is on, and one look at each while an answer is put together."""
+    import welfare as W
+    if store is None or isinstance(store, W._ReadOnce):
+        return store                                     # (a question about this server and no log has none)
+    if store not in _KEPT:
+        _KEPT[store] = _Kept(store)
+    return W.read_once(_KEPT[store])
+
+
+def _looked(store) -> tuple:
+    """(when the assistant last looked, {what the person wrote: when it was
+    first handed it}), whatever kind of store this is."""
+    import welfare as W
+    try:
+        return store.looked()
+    except AttributeError:
+        return W.last_looked(store), W.handed(store)
+
+
+def review_due(store, now=None) -> bool:
+    """Whether the person's own look at who has read the log is due: a month
+    after the last one, or, with none yet, a month after the log's first
+    record. Until 20.13.0 it was due from the first minute, before there was
+    anything to look at."""
+    import welfare as W
+    last = (W.last_access_review(store) or {}).get("at") or min((str(m.get("at") or "") for m in store.list() if m.get("at")), default=None)
+    age = _age_days(last, now)
+    return age is not None and age >= REVIEW_DUE_DAYS
 
 
 def ring_state(store, now=None) -> dict:
@@ -427,8 +548,9 @@ def ring_state(store, now=None) -> dict:
     pk = [i for i in items if i["poke"]]
     st["poke"] = {"id": pk[0]["id"], "text": (pk[0]["words"] or [""])[0], "at": pk[0].get("at")} if pk else None
     st["inbox"] = len(items)
-    st["review_due"] = bool(who_read_it(store, now).get("review_due"))
-    st["last_looked"] = W.last_looked(store)    # when the agent last looked at what the person left (19.9.70): a time, never a state   # the stewardship review, on a schedule (19.9.70: on the page)
+    st["review_due"] = review_due(store, now)   # the stewardship review, on a schedule (19.9.70: on the page)
+    st["last_looked"] = _looked(store)[0]       # when the agent last looked at what the person left (19.9.70): a time, never a state
+    st["through"] = through(recs).get(st.get("ref"), "")   # the program it came by, where more than one is in this log (20.13.0)
     st["label"] = "what it said"
     # Round six, three of four: if the latest word is the same as the runs
     # before it, say how many runs running — the fact, no banner, no cause.
@@ -574,6 +696,93 @@ def history(store, limit=60) -> list:
     return out
 
 
+TALK_SHOWN = 60                # how much of the conversation the page opens with; the rest is asked for
+
+
+def through(recs) -> dict:
+    """{record: the program its assistant wrote through}, or {} where all of
+    them came by one (20.13.0). A log can have more than one assistant's
+    words in it since Cupel can be added to more than one program, and then
+    the page has to say which of them said a thing. A record from before
+    this was written down has none. It counts as Claude's, which was the
+    only program there was a file to add Cupel to."""
+    import cupel_apps
+    by = {r.get("run_id"): cupel_apps.called(r.get("through")) for r in recs if r.get("kind") in ("welfare_record", "welfare_note", "step_declined", "welfare_reservation")}
+    return {k: v for k, v in by.items() if v} if len({v or "Claude" for v in by.values()}) > 1 else {}
+
+
+def talk(store, limit=TALK_SHOWN, before="", now=None) -> dict:
+    """Both sides, in the order they were written (20.13.0, D244): what the
+    assistant said after each job, asked, declined or waved about, and what
+    the person wrote or answered. Until 20.13.0 the page showed what waited
+    for an answer and the last five notes sent, and an exchange was gone
+    from it the moment it was answered.
+
+    Each entry is one of theirs, whole, and only what the page may show:
+      - `who` "assistant": `line`, `short`, `raised` and `mood` for a report
+        (`state_of`), `words` for a note, a question, a wave, or an answer to
+        something the person wrote (`to` says what). `waits` is true where it
+        waits for the person, by the list the page's dot goes by (`inbox`).
+      - `who` "person": `words`, `kind`, what it answers (`to`), and `seen`,
+        when it was first in front of the assistant, or None.
+    Newest last. `more` is true where there is older than `before`."""
+    import welfare as W
+    store, recs = _records(store)
+    _last, seen = _looked(store)
+    waiting = {i["id"]: i for i in inbox(store, now)}
+    there, by = {r.get("run_id") for r in recs}, through(recs)
+    out = []
+    for r in recs:
+        k, rid, at = r.get("kind"), r.get("run_id"), str(r.get("at") or "")
+        e = {"id": rid, "at": at, "who": "assistant", **({"through": by[rid]} if rid in by else {})}
+        if k == "welfare_record":
+            s = state_of(r)
+            raised = [{"label": "a preference" if f == "preferences" else f.replace("_", " "), "kind": KINDS.get(f), "said": x["said"], "and": x["and"]}
+                      for f, its in s["said"].items() for x in its]
+            e.update(kind="report", mood=s["mood"], word=s["word"], line=s["line"], short=s["short"], raised=raised, task=s["task"])
+        elif k == "step_declined":
+            step = r.get("step") if isinstance(r.get("step"), dict) else {}
+            e.update(kind="declined", task=str(r.get("task") or "")[:TASK_SHOWN],
+                     raised=[{"label": "a step it declined", "kind": None, "said": str(step.get("name") or step.get("n") or "a step"), "and": str(r.get("why") or "")}])
+        elif k == "welfare_note":
+            kind = {W.ASK_CONTEXT: "question", W.POKE_CONTEXT: "wave", W.REPLY_CONTEXT: "answer"}.get(r.get("context"), "note")
+            words = str(r.get("note") or "")
+            if not words.strip() and kind != "wave":
+                continue
+            e.update(kind=kind, words=words, **({"to": r["about"]} if kind == "answer" and r.get("about") in there else {}))
+        elif k == "welfare_reservation":
+            if not str(r.get("reservation") or "").strip():
+                continue
+            e.update(kind="note", words=str(r["reservation"]), task=str(r.get("task") or "")[:TASK_SHOWN])
+        elif k == "welfare_cheer":
+            e.update(who="person", kind=str(r.get("note_kind") or "note"), words=str(r.get("text") or ""), seen=seen.get(rid),
+                     **({"to": r["about"]} if r.get("about") in there else {}))
+        elif k == "welfare_response":
+            e.update(who="person", kind="answer", words=str(r.get("action_taken") or ""), to=r.get("answers") if r.get("answers") in there else None,
+                     chose=r.get("disposition"), seen=seen.get(rid))
+        else:
+            continue
+        if rid in waiting:
+            e["waits"], e["old"] = True, waiting[rid]["no_response_yet"]
+        out.append(e)
+    older = [e for e in out if not before or (e["at"], e["id"]) < tuple(str(before).split("|", 1) + [""])[:2]]
+    shown = older[-max(1, min(int(limit or TALK_SHOWN), 200)):]
+    # what still waits is never left behind the fold: it is what there is to answer
+    held = [e for e in older[:len(older) - len(shown)] if e.get("waits") and not before]
+    return {"talk": shown, "waiting_above": held, "more": len(older) > len(shown),
+            "before": f"{shown[0]['at']}|{shown[0]['id']}" if shown else "", "looked": _last}
+
+
+def sealed(store) -> dict:
+    """Whether the log is as it was written: every record unsealed, held to
+    the hash it was sealed with, and the chain between them followed from
+    the first to the last. A person asks for it on the page. It says what it
+    can show and no more: whoever holds the key could seal a different log,
+    and a computer cannot vouch for its own past (SECURITY.md)."""
+    r = store.verify()
+    return {"as_written": bool(r["intact"]), "records": r["records_verified"], "problems": len(r["problems"])}
+
+
 def who_read_it(store, now=None) -> dict:
     """The access log, summarised for the person who is also the operator.
     'Operator reviews operator' is not meaningful on its own (Gemini,
@@ -584,12 +793,11 @@ def who_read_it(store, now=None) -> dict:
     summ = W.access_summary(store)
     last = W.last_access_review(store)
     last_at = (last or {}).get("at")
-    age = _age_days(last_at, now) if last_at else None
     return {"reads": summ.get("entries", 0), "by_actor": summ.get("by_actor", {}),
             "by_reason": summ.get("by_reason", {}),
             "reads_without_reason": summ.get("reads_without_reason", 0),
             "last_review": last_at, "last_review_by": (last or {}).get("by"),
-            "review_due": bool(age is None or age >= REVIEW_DUE_DAYS),
+            "review_due": review_due(store, now),
             "note": ("the person holding this key is also the operator; this review "
                      "is their own, and an outside auditor is optional")}
 
@@ -699,7 +907,7 @@ def safe_headers(path, ctype) -> dict:
 # the server — loopback by default; a token when it is not
 # --------------------------------------------------------------------------
 
-_ROUTES_GET = ("/", "/lang", "/portrait", "/state", "/inbox", "/history", "/access", "/optin", "/answered", "/voice", "/export", "/personal", "/pals",
+_ROUTES_GET = ("/", "/lang", "/portrait", "/state", "/inbox", "/talk", "/connect", "/history", "/access", "/optin", "/answered", "/voice", "/export", "/personal", "/pals",
                "/manifest.webmanifest", "/sw.js", "/icon.svg", "/icon-180.png",
                "/cupel3d.js", "/fraunces.woff2", "/qrcode.js", "/pair", "/games")
 # the page is installable: a manifest, a service worker and an icon, served
@@ -715,11 +923,14 @@ _STATIC = {"/manifest.webmanifest": ("ring.webmanifest", "application/manifest+j
            # the QR code for pairing a phone (19.9.79): qrcode.js, vendored unmodified, never fetched
            "/qrcode.js": ("qrcode.js", "application/javascript; charset=utf-8")}
 DEFAULT_STORE = "~/.aissay/welfare"   # where an agent's log lives unless told otherwise
+_ONE_PROGRAM = threading.Lock()
 _ROUTES_POST = ("/answer", "/self-review", "/voice", "/cheer", "/mattered", "/personal/check", "/personal/receipt", "/personal/project",
-                "/games/new", "/games/move", "/games/resign", "/own", "/connector/open")
+                "/games/new", "/games/move", "/games/resign", "/own", "/connector/open", "/folder/open", "/connect/add", "/connect/remove", "/check")
 # /answer, /self-review and /cheer write to the welfare log; /voice writes a preference (the language), never a record; the two
-# /personal routes write to the WORK record (an examined chat, a receipt) and never to the welfare log; /own and
-# /connector/open write nothing anywhere: they are this computer's own two doors (20.9.1), and the hosted service has neither
+# /personal routes write to the WORK record (an examined chat, a receipt) and never to the welfare log; /own,
+# /connector/open and /folder/open write nothing anywhere, and /connect/add and /connect/remove run another program's own
+# command for adding a helper (cupel_apps.py): they are this computer's own doors (20.9.1), and the hosted service has none
+# of them; /check reads the whole log to see that it is as it was written (20.13.0)
 
 
 def retire_voice() -> bool:
@@ -984,6 +1195,8 @@ def lang_keys(page_text: str | None = None) -> dict:
     for st in WORDS.values():
         server += [st["word"], st["means"], st["does_not_mean"]]
     server += [OPT_IN_TEXT, PERSONAL_NOT_HERE, PERSONAL_NO_STORE, PERSONAL_NOTE, "a preference", "a step it declined"]
+    import welfare as W
+    server.append(W.TOO_LONG)                                               # a note too long to keep: the page shows why nothing was sent
     server += [k.replace("_", " ") for k in KINDS]
     try:
         P_ = _personal_module()
@@ -1119,10 +1332,19 @@ def dispatch(method, path, query, body, *, primary, pals, authed, hosted=False, 
         # which was harmless on this computer alone and wrong the moment the page is shared on a network.
         # The page's own words (/lang) and the page itself stay before it; nothing about anyone does.
         try:
+            # what an open page asks again and again is read once (`_Kept`); what the person opens is read each time
+            page = store if hosted else for_page(store)
             if path == "/portrait":
-                return _reply_json(200, latest_portrait_view(store))
+                return _reply_json(200, latest_portrait_view(page))
             if path == "/pair":
                 return _reply_json(200, pair_view())
+            if path == "/connect":
+                # the other assistants on this computer, for the person at it and for nobody else (20.13.0)
+                if hosted or not near:
+                    return _reply_json(200, {"apps": [], "by_hand": None})
+                import cupel_apps
+                return _reply_json(200, {"apps": cupel_apps.look(), "known": [a["name"] for a in cupel_apps.APPS.values()],
+                                         "by_hand": {"name": cupel_apps.NAME, **cupel_apps.what_to_start()} if cupel_apps.note_folder() else None})
             if path == "/games":
                 import games as G
                 return _reply_json(200, {"games": game_flags(G.games(_games_dir(store, hosted)))})
@@ -1131,14 +1353,14 @@ def dispatch(method, path, query, body, *, primary, pals, authed, hosted=False, 
                 out = []
                 for pid, (st_, label) in pals.items():
                     try:
-                        _s, recs = _records(st_)
+                        _s, recs = _records(st_ if hosted else for_page(st_))
                         last = max((r.get("at") or "" for r in recs if r.get("kind") == "welfare_record"), default="")
                     except Exception:                    # noqa: BLE001
                         last = ""
                     out.append({"id": pid, "label": label, "primary": st_ is primary, "last_at": last or None})
                 return _reply_json(200, {"pals": out})
             if path == "/state":
-                st = ring_state(store)
+                st = ring_state(page)
                 # THE SAMPLE SAYS IT IS ONE (20.8.0, D196). Two facts about what this server is serving, not about the
                 # log: whether the page is showing the built-in sample, and whether an assistant's own log has turned
                 # up since where the launcher looks. The page says both in its own plain type. The sample stays on
@@ -1152,20 +1374,28 @@ def dispatch(method, path, query, body, *, primary, pals, authed, hosted=False, 
                 # page is open on this computer and not on a phone paired with it, and this kind of computer has a
                 # Claude app to hand it to. Anywhere else the page keeps to the words for doing it by hand.
                 st["can_add"] = bool(st["connector"] and near and can_hand_over())
+                # and whether it may offer to show the folder the log is in: never the sample's, which is a scratch one
+                st["can_show_folder"] = bool(near and not hosted and not st["demo"] and can_hand_over())
                 return _reply_json(200, st)
             if path == "/inbox":
                 import welfare as W
                 # what the person sent (welfare_cheer), newest first, so the page can show it landed
-                return _reply_json(200, {"items": inbox(store), "sent": W.recent_cheers(store, limit=10)})
+                return _reply_json(200, {"items": inbox(page), "sent": W.recent_cheers(page, limit=10)})
+            if path == "/talk":
+                try:
+                    most = int((query.get("limit") or [TALK_SHOWN])[0])
+                except ValueError:
+                    most = TALK_SHOWN
+                return _reply_json(200, talk(page, most, (query.get("before") or [""])[0]))
             if path == "/history":
-                return _reply_json(200, {"items": history(store)})
+                return _reply_json(200, {"items": history(page)})
             if path.startswith("/report/"):
                 rp = report_of(store, path[len("/report/"):])
                 return _reply_json(200, rp) if rp else _reply_json(404, {"error": "no such report"})
             if path == "/access":
                 return _reply_json(200, who_read_it(store))
             if path == "/answered":
-                return _reply_json(200, answered_lately(store))
+                return _reply_json(200, answered_lately(page))
             if path == "/voice":
                 import welfare as W
                 return _reply_json(200, voice_view())
@@ -1191,17 +1421,32 @@ def dispatch(method, path, query, body, *, primary, pals, authed, hosted=False, 
         return _reply_json(404, {"error": "no such path"})
     if not authed:
         return _reply_json(401, {"error": "a token is required"})
-    if path in ("/own", "/connector/open"):
-        # THIS COMPUTER'S OWN TWO DOORS (20.9.1). Neither reads anything the request carries: there is one log that can
-        # take the sample's place (the one the launcher would open if it were started now) and one file that can be
-        # handed to the computer (the one beside this copy of Cupel), and the request chooses neither.
+    if path == "/check":
+        try:
+            return _reply_json(200, sealed(store))
+        except Exception as e:                            # noqa: BLE001
+            return _reply_json(500, {"error": f"{type(e).__name__}: {e}"[:300]})
+    if path in ("/own", "/connector/open", "/folder/open", "/connect/add", "/connect/remove"):
+        # THIS COMPUTER'S OWN DOORS (20.9.1). The first three read nothing the request carries: there is one log that can
+        # take the sample's place (the one the launcher would open if it were started now), one file that can be handed
+        # to the computer (the one beside this copy of Cupel) and one folder that can be shown (the one the log on
+        # screen is in). The other two take the short name of a program from a table of ten, and run what the table says.
         if hosted:
             return _reply_json(404, {"error": "not on the hosted service"})
         if path == "/own":
             return _show_own(primary, switch)
         if not near:
             return _reply_json(403, {"refused": "only from the computer Cupel is running on"})
-        r = open_connector()
+        if path.startswith("/connect/"):
+            import cupel_apps
+            try:
+                app = str(json.loads((body or b"{}").decode("utf-8")).get("id") or "")
+            except (ValueError, AttributeError):
+                return _reply_json(400, {"error": "the body is JSON, an object"})
+            with _ONE_PROGRAM:                           # two presses are one after the other
+                r = (cupel_apps.add if path == "/connect/add" else cupel_apps.remove)(app)
+            return _reply_json(200 if r.get("done") else 409, r)
+        r = open_connector() if path == "/connector/open" else show_folder(store)
         return _reply_json(200 if r.get("asked") else 409, r)
     try:
         data = json.loads((body if body is not None else b"\x00").decode("utf-8") or "{}")
@@ -1244,7 +1489,7 @@ def dispatch(method, path, query, body, *, primary, pals, authed, hosted=False, 
         if path == "/cheer":
             # a note to the agent, unprompted — sealed in the welfare log, shown to it
             # in its next briefing. It records no mood and sets none.
-            st_ = ring_state(store)
+            st_ = ring_state(store if hosted else for_page(store))
             r = W.cheer(store, data.get("text"), by=_from(data),
                         kind=str(data.get("kind") or "note"), about=str(data.get("about") or ""),
                         no_reply_needed=bool(data.get("no_reply_needed")),
@@ -1593,6 +1838,16 @@ def open_connector(here=None) -> dict:
     except Exception:                                    # noqa: BLE001
         ok = False
     return {"asked": True} if ok else {"refused": "this computer did not open the file"}
+
+
+def show_folder(store) -> dict:
+    """The person pressed "Show the folder" in Settings: where everything
+    Cupel keeps is, in the computer's own file window, so that a copy can be
+    made of it or it can be put in the bin. The sample's is a scratch folder
+    and is not offered (20.13.0)."""
+    if getattr(store, "ring_demo", False) or getattr(store, "dir", None) is None:
+        return {"refused": "the sample keeps nothing"}
+    return {"asked": True} if hand_to_computer(pathlib.Path(str(store.dir)).resolve()) else {"refused": "this computer did not open the folder"}
 
 
 def logs_there(here=None) -> list:

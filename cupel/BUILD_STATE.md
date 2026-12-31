@@ -1,3 +1,82 @@
+# Build state — AiSSAY V20.13.0
+
+*V20.13.0, 31 December 2026.* Cupel is a conversation, and ten more
+assistants can reach it. A computer that stops in the middle of a write no
+longer takes the log with it. Built with AISSAY_SCALE_FACTOR=3. What the
+whole run and the build showed is in the release note, which is written
+after them.
+
+**What was asked for.** The founder, 31 December 2026: "Look through Cupel
+code, make it better than it is, be creative", and "Go through AiSSAY main
+code, look through it, make it better, safer, stronger, and add what you
+need to."
+
+**ONE INTERRUPTED WRITE COULD CLOSE THE WHOLE LOG (D245).** In every
+version published before this one. A line cut off by a crash was read past,
+and the next record went on in the middle of it: that record was lost, and
+after one more nothing in the store could be read. Now the cut-off line is
+set aside, the next entry says so inside its own hash, and a record is on
+the disk when the store says it is. A log the fault has been in already
+opens again, with the entry inside the cut-off line found.
+`test_interrupted.py` cuts a line after each of its bytes, in both logs,
+and goes on writing. One helper adds a line to a file in this tree, and
+`static_check.py` (19 rules) holds every other file to it.
+
+**The first candidate of this version did not start on Python 3.9 (D248),**
+and GitHub's machines said so before anybody was given it. The stand-in that
+the ten programs are tried with had only ever been started from our own tree
+and stopped at once in Cupel's repository; `test_ring_release.py` starts it
+from there now.
+
+**A number that was taken out could be worked back from its mark (D247),**
+in minutes. The mark is made with a key nobody keeps, and a copy that leaves
+is marked anew.
+
+**A check of the store counted as having read the evidence (D246),** and so
+did a read that was refused. A countersignature now asks for a read.
+
+**The threat model's list of what was still open had eleven entries and has
+three:** two that stay, with the reason, and one found on the way. Fixed
+besides the above: a grant is wrapped to its holder and its history is
+missed from the first entry on; a record's name, a holder's and the
+registry's are held to being names; key files and new stores are their
+owner's alone from the start; an anchor from outside is verified before it
+is believed; every address of the recording proxy, the connector and the
+sign-in pages has a largest size (`body_limit.py`).
+
+**Notes past the fifth were never read, and long ones were cut (D244).** The
+page said of every note that the assistant reads it next time it looks in.
+A look handed over the five newest, cut at 800 characters. Now all of them
+are handed over, whole, and when is in the log, so the page can say *seen*
+or *not seen yet* and be right. An assistant can answer one
+(`aissay_write_back`), and *Notes* shows both sides in order.
+
+**A page left open filled the access log (D243).** 300 lines every twenty
+seconds with 300 reports, about 21 MB an hour, and "who has looked" counted
+the page. Each record is now read once while Cupel is on.
+
+**Ten other assistants, one button each** (`cupel_apps.py`). The button runs
+the program's own command, and Cupel opens no other program's settings.
+`cupel_connect.py --mcp` speaks the protocol without Node, and a suite holds
+it to the same answers as the half Claude's app starts, letter for letter.
+Each record says which program it came through. All ten are run for real on
+Linux, Windows and a Mac before a version goes out, in a home folder whose
+name has a space, an accent, an apostrophe and brackets in it. Two of the ten
+said "added" on Windows and could start nothing. Droid takes the words it is
+given apart again as a terminal would, so every stroke of a Windows path was
+gone; it is given them as somebody would type them. Cline starts a helper
+there as one line with no quotes in it, so a home folder called Sam Lee was
+two words; where a name needs quotes they are part of what it is given.
+Neither was ever in a published version.
+
+**The person's own copy of the log is free,** and Settings can check that
+nothing in it was changed. **Cupel runs on Python 3.9,** which is what
+Apple's developer tools bring; the whole tree is read by a real 3.9, and
+`static_check.py` was held to one over 60,000 generated modules.
+
+**The sheets are dialogs a keyboard can use,** and an unsent draft is no
+longer cut at 4,000 characters in the browser.
+
 # Build state — AiSSAY V20.12.0
 
 *V20.12.0, 31 December 2026.* Tally and Trial Plate work in the other big

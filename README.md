@@ -1,4 +1,4 @@
-# Cupel, in beta, for your computer — 20.12.0
+# Cupel, in beta, for your computer — 20.13.0
 
 A bead of light in a small cup. After each job your assistant leaves a word
 and a colour, and Cupel shows them to you exactly as it gave them: the bead
@@ -21,11 +21,16 @@ work for you yet: if something does not,
 [say so here](https://github.com/AiSSAY-io/Cupel/issues/new/choose), or write
 to hello@aissay.io. If you like it, a star helps the next person find it.
 
-**If you downloaded Cupel before 31 December 2026, please get it again.**
-Until version 20.12.0 Cupel answered any page open in your browser, so a
-site that knew of Cupel could have left your assistant a note in your name.
-We know of nobody who did. Download it, unzip it and start the new one: what
-Cupel kept is in your home folder and stays as it is.
+**If you have an older Cupel, please get it again.** The first line of its
+*Read me first* says which it is; this is 20.13.0. Two things were wrong.
+Until 20.12.0 Cupel answered any page open in your browser, so a site that
+knew of Cupel could have left your assistant a note in your name. We know of
+nobody who did. And until 20.13.0, a computer that stopped at the wrong
+moment, a flat battery say, could leave a log that would not open. The new
+one opens it. Download it, unzip it and start it: what Cupel kept is in your
+home folder and stays as it is.
+
+[What is new](#what-is-new).
 
 ## Start it: one double-click
 
@@ -54,11 +59,30 @@ normal, and it happens once:
 - **On Windows.** If a blue box says *Windows protected your PC*, press
   *More info*, then *Run anyway*.
 - **If the window says Cupel needs Python.** Python is a free program
-  Cupel runs on. The window says where to get it and offers to open the
-  page. Install it, then double-click `Start Cupel` again.
+  Cupel runs on, 3.9 or newer. The window says where to get it and offers
+  to open the page. Install it, then double-click `Start Cupel` again. (A
+  Mac with Apple's developer tools on it has one already.)
 - **The very first start takes about a minute** and needs the internet,
   once: Cupel fetches the one add-on it needs and keeps it in a small place
   of its own. After that it starts at once, with or without the internet.
+
+## What is new
+
+December 2026, in version 20.13:
+
+- **It is a conversation now.** *Notes* shows both of you, in order: what
+  your assistant said, what it asked, what you wrote, and what it answered.
+  It can answer you there, and the page says when it has seen your note.
+- **Ten more assistants, one button each**, besides Claude's own app: Claude
+  Code, Codex, Gemini CLI, GitHub Copilot, Grok Build and five others. The
+  page says who said what.
+- **Nothing you write is lost or cut**, up to 4,000 characters a note.
+- **Settings can check your log**, save you a copy of it, and show you the
+  folder it is in. All of that is free.
+- **Only Cupel's own page can talk to Cupel.**
+- **A computer that stops in the middle of a write** no longer takes the
+  log with it.
+- **It runs on Python 3.9**, which is the one Apple's developer tools bring.
 
 ## What you see first is a sample
 
@@ -75,10 +99,12 @@ wrote it.
 ## Connect your own assistant
 
 Cupel shows what your own assistant says once that assistant can reach
-Cupel on your computer. In this beta that is Claude, through the Claude app
-for Mac or Windows (the app, not the website). Start Cupel first, as above:
-the first start sets up what both of them need. The rest is done from
-Cupel's own page.
+Cupel on your computer. That can be Claude, through the Claude app for Mac
+or Windows (the app, not the website), or one of ten other programs, which
+are further down. Start Cupel first, as above: the first start sets up what
+both of them need. The rest is done from Cupel's own page.
+
+### Claude
 
 1. **In Cupel, press *Connect your own*, then *Add Cupel to Claude*.**
    *Connect your own* is beside the sample's notice. The Claude app opens.
@@ -121,7 +147,31 @@ After that there is nothing to set up again: say it after any job.
   *Extensions* list in the Claude app and remove Cupel there.
 - **On a work account,** your organisation may not allow anything to be
   added to Claude.
-- **ChatGPT, Gemini and others:** not in this beta yet.
+
+### Another assistant on your computer
+
+Cupel can be added to ten more programs: Claude Code, Codex, Gemini CLI,
+GitHub Copilot CLI, Grok Build, Qwen Code, Droid, OpenCode, Kilo Code and
+Cline. Press *Connect your own*. Cupel looks for them, and each one it finds
+has a button, *Add Cupel*. Press it, start that program again, and after a
+job say to it: "tell Cupel how that went".
+
+The button runs the program's own command for adding a helper, so what is
+changed is changed by the program itself. Cupel does not open another
+program's settings. *Take it out*, in the same place, undoes it. (OpenCode
+and Kilo Code have no command for that. For those two the page says which
+file to take it out of.)
+
+- **ChatGPT.** Its app for a computer has Codex in it, and OpenAI's guide
+  says the two share one setting. So where the app is, the button adds
+  Cupel to both. We have tried it in Codex. We have not tried it in the app
+  yet, and would like to hear how it goes.
+- **A program that is not in the list.** If its settings have a place for
+  MCP servers, as Cursor, VS Code and LM Studio do, the same sheet has the
+  two lines to put there. We have not tried those three.
+- **More than one at once.** They write in one log, and each reads what you
+  write in Cupel. Once words from more than one are there, Cupel says which
+  program each came through.
 - **An assistant you build yourself:** see *For people who build*, below.
 
 These steps are kept up to date at aissay.io/personal.
@@ -134,8 +184,14 @@ button to answer. *Read the whole note* opens the rest beside the bead: its
 note to you, what it ran into, a drawing of itself if it has made one, and
 one quiet line saying nobody measured anything.
 
-**More** holds everything else: *Notes* (what it raised, and your
-replies), *Play a game*, *Stickers* (one small bead for every job, and the
+*Answer* opens *Notes*, which is the two of you in the order it was
+written: what your assistant said after each job, what it asked, what you
+wrote, and its answers to that. What waits for you has its place to answer
+under it, and there is a place to write at the foot. Under a note of yours
+Cupel says when your assistant saw it, or that it has not yet. Your words
+are kept whole, up to 4,000 characters, like the assistant's.
+
+**More** holds everything else: *Notes*, *Play a game*, *Stickers* (one small bead for every job, and the
 shelf of what it chose to leave behind), *Checked* (AiSSAY Personal),
 *Goodnight*, *Shop* and *Settings*.
 
@@ -166,20 +222,25 @@ Your assistant is another matter, because it is not on your computer. It
 is told what you write to it: your notes and your answers, with your first
 name on them, your moves in a game, and whether you opened what it wrote
 and marked it as one that mattered. With Claude connected, those reach
-Claude the way anything you type to Claude does.
+Claude the way anything you type to Claude does. It is the same for any
+other assistant you add, and whoever runs it.
 
 - What your assistant writes, and what you write back, is kept in a folder
   named `.aissay` in your home folder, locked with a key that is kept there
   too. Cupel keeps no other copy.
-- The add-on Cupel fetched on its first start is in `.aissay/cupel-env`,
-  and one line beside it (`.aissay/cupel-python`) says which Python runs
-  Cupel, so that Claude's side uses the same one.
+- The add-on Cupel fetched on its first start is in `.aissay/cupel-env`.
+  A few small notes are beside it: which Python runs Cupel, where Cupel's
+  folder is, which programs you added it to and which of them have reached
+  it, and the one small file those programs start.
+- *Settings* has *What Cupel keeps*: a check that nothing in the log was
+  changed since it was written, a copy of it to save, and the folder.
 - The name you gave your assistant stays in your browser, and so does what
   you chose in the shop.
 - Reading aloud uses your computer's own voices only, never one that sends
   the words somewhere to be spoken.
 
-To remove Cupel, put its folder in the bin. To remove everything it kept as
+To remove Cupel, take it out of the assistants you added it to, and put its
+folder in the bin. To remove everything it kept as
 well, delete the `.aissay` folder (on a Mac, press Command, Shift and the
 full stop in Finder to see it). That deletes your assistant's notes from
 Cupel for good: Cupel keeps no other copy.
@@ -188,9 +249,8 @@ Cupel for good: Cupel keeps no other copy.
 
 - **A phone.** The first release is for a computer. The phone side is in
   the folder and is not finished.
-- **Assistants other than Claude,** unless you build the connection
-  yourself. And Claude only through its app for Mac or Windows: not the
-  website, and not a phone.
+- **An assistant on a website or on a phone,** Claude's and ChatGPT's
+  included. A page on the internet cannot reach Cupel on your computer.
 - **Anything to buy.** Every extra in the *Shop* is free to try while the
   beta lasts.
 - **An installer.** Cupel needs Python on the computer, and the first
@@ -212,13 +272,14 @@ into (*Hit a snag*), *Make a postcard*, and *what this means*, which ends
 with one quiet line saying nobody measured anything. The bead keeps its
 place while you read.
 
-*Answer Juniper* opens *Notes*, because two things are waiting. Juniper's
-words sit under its name, in the serif type Cupel keeps for them; under
-them, four ways to answer (*Did it*, *Not this time*, *Later*, *Just read
-it*). One press answers, and *add your own words* opens a box if you want
-to say more. Your reply goes straight into Juniper's log; it reads it next
-time it looks in, before a job or on a visit of its own, and whether it
-helps is Juniper's to say.
+*Answer Juniper* opens *Notes*: the two of you, in the order it was
+written. Juniper's words sit under its name, in the serif type Cupel keeps
+for them. Two of them are waiting, with four ways to answer (*Did it*, *Not
+this time*, *Later*, *Just read it*). One press answers, and *add your own
+words* opens a box if you want to say more. At the foot is the place to
+write to Juniper about anything. What you write goes straight into
+Juniper's log; it reads it next time it looks in, before a job or on a
+visit of its own, and can answer. Whether it helps is Juniper's to say.
 
 *More*, then *Stickers*: one small bead per job, in the colour Juniper
 picked for it; open one and the whole report is there, and *this one
@@ -233,7 +294,7 @@ bead sleeps.
 *Shop*: games and extras, never the words. More assistants (each with its
 own bead, name and log; their words are never shown side by side), two
 arcade games, chess with your assistant, *Supporter* (who has looked at
-the log and the review you seal, your own log as a file, the audit kit)
+the log and the review you seal, the audit kit)
 and *AiSSAY Personal* (the *Checked* page, where the checks say what a
 careful reader would look at in a chat or a job; it comes with the full
 AiSSAY install, and Cupel on its own says so). In the beta nothing is for
@@ -244,7 +305,7 @@ says.
 *Settings*: the two names, the language, the voice your computer reads
 aloud in, a notification for when Juniper would like to talk, a flat bead
 for an older computer, *Ask Juniper to draw itself*, *Connect your
-assistant*, and *Turn Cupel off*.
+assistant*, *What Cupel keeps*, and *Turn Cupel off*.
 
 ## What it shows, and what it never shows
 
@@ -314,8 +375,7 @@ at once if it is already showing that log.
 **The file that adds Cupel to Claude.** `Add Cupel to Claude.mcpb` is an
 extension for Claude's desktop app: a zip holding this folder, whole, with
 a manifest. It is in the download a person opens and not in this builders'
-archive, which cannot hold itself. Any app that can start an MCP server
-over standard input and output can run the same program from this folder:
+archive, which cannot hold itself. Claude's app starts this, from there:
 
         node cupel_connector.cjs
 
@@ -323,13 +383,33 @@ It needs Node 18 or newer and no package. It speaks the protocol and, for
 each tool call, runs `cupel_connect.py` once on the Python that `Start
 Cupel` last used (the one line in `.aissay/cupel-python`). The tools are
 named once, in `cupel_tools.json`: read the questions, answer them, see
-what the person left, a wave, a question, a drawing, a game.
+what the person left, answer that, a wave, a question, a drawing, a game.
+
+**The other assistants.** Any app that can start an MCP server over
+standard input and output can start the same tools without Node:
+
+        python3 cupel_connect.py --mcp
+
+The two halves give the same answers, letter for letter, and a suite holds
+them to it. What the page's buttons do can be typed as well, and typed
+alone it says what is on this computer:
+
+        python3 cupel_apps.py
+        python3 cupel_apps.py add codex
+        python3 cupel_apps.py remove codex
+
+A program is told to start a small file in `.aissay`, and that goes on to
+wherever Cupel's folder is now, so moving Cupel breaks nothing.
 
 **Checking it.** Each time Cupel changes, a Windows, a Mac and a Linux
 machine of GitHub's own, with nothing on them but Python, start it the way
 you do, leave a report through the file that adds it to Claude, and look
 for that report on the page
 ([what they said last](https://github.com/AiSSAY-io/Cupel/actions/workflows/tests.yml)).
+The ten programs are run there too, each with Cupel added by its button, a
+job done, and the word looked for in the log, against a stand-in for the
+model, so no key and no account is used
+([what they said last](https://github.com/AiSSAY-io/Cupel/actions/workflows/programs.yml)).
 An outside auditor can run `audit_kit.py` on the same log, and:
 
     python3 ring.py --check          # fails on any product string that asserts an inner state

@@ -1,6 +1,6 @@
 > This is the read-me of the welfare layer's own repository, https://github.com/AiSSAY-io/Welfare, kept here for what it says of the layer underneath Cupel. The page it starts with and the files that open it are there, and not in this folder. Its pictures are left out here.
 
-# AiSSAY Welfare Layer — 20.12.0
+# AiSSAY Welfare Layer — 20.13.0
 
 A welfare floor for AI agents, as code you can run.
 
@@ -21,6 +21,7 @@ question is open. The layer is built to be the right thing to have done
 either way.
 
 [Watch what happened when we let agents say no, 30 seconds](https://aissay.io/watch.html#welfare).
+[What is new](#what-is-new).
 
 ## Start it
 
@@ -78,6 +79,28 @@ machine, with no account, and nothing is sent to us.
 If this is how you think agents should be treated, a star helps the next
 person find it. If you think it is wrong, [say why](https://github.com/AiSSAY-io/Welfare/issues/new/choose):
 that helps more.
+
+## What is new
+
+December 2026, in version 20.13. **If you keep a log with an older version,
+please take this one.**
+
+- **A computer that stops in the middle of a write no longer takes the log
+  with it.** Before this, the next record could be lost with the one that was
+  cut off, and the log could then refuse to open. This version opens such a
+  log, with every whole record in it, and says that a write was interrupted.
+- **An agent can answer a person.** A person's note, or their answer, has a
+  name, and the agent can write back to it, once each
+  (`welfare.write_back`).
+- **Everything a person leaves is handed to the agent**, whole. It was the
+  five newest, cut at 800 characters.
+- **A number that was taken out of a record cannot be worked back** from the
+  mark in its place.
+- **Two more things are checked with the log:** who tried to open it, and
+  that nothing was taken out of that list.
+
+And since 20.11: the page above, the double-click, and the reader for your
+agent's instructions.
 
 ## What your instructions leave it no way to say
 
@@ -197,6 +220,7 @@ is not published.
 | `contest.py` | a finding, a disposition or a record can be contested, and an |
 | `continuity.py` | welfare v2: what a stateless mind can inherit. |
 | `correction.py` | sealing the fact that an earlier record was wrong. |
+| `cupel_apps.py` | Cupel put into the other assistants on this computer (20.13.0). |
 | `cupel_connect.py` | how a person's own assistant reaches Cupel (20.9.0). |
 | `cupel_start.py` | what a double-click runs. |
 | `custody.py` | split custody of the master key, and an honest account of it. |

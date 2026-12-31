@@ -117,6 +117,18 @@ header.top .mark .beta{display:inline-block;margin-inline-start:8px;padding:3px 
 .ways .btn + span{margin-top:8px;color:var(--ink)}
 .ways .btn + span:empty{display:none}
 .ways span.next{margin-top:10px}
+/* the other assistants on this computer (20.13.0): one line to each, its name and the one thing to press */
+.ways .app{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 14px;padding:10px 0 2px}
+.ways .app b{font-weight:500}
+.ways .app .btn{width:auto;margin:0;padding:9px 16px;font-size:14.5px}
+.ways .app span{grid-column:1/-1;margin:0;font-size:14px}
+.ways .app span:empty{display:none}
+.ways .app .quiet-btn{font-size:14px;padding:4px 0}
+.ways details summary{cursor:pointer;font-size:15px;color:var(--soft);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.28em;list-style:none;margin-top:6px}
+.ways details summary::-webkit-details-marker{display:none}
+.ways .copyline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.ways .copyline .quiet-btn{font-size:14px;white-space:nowrap}
+.ways .copyline code{min-width:0;overflow-wrap:anywhere;font-size:12.5px;padding:6px 9px;border-radius:9px}
 .pals button{border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:500 14px/1 var(--ui);padding:8px 12px;cursor:pointer}
 .pals button.on{background:var(--ink);color:#0b0c10;border-color:var(--ink)}
 .pals button.add{border-style:dashed;background:none;color:var(--soft)}
@@ -129,6 +141,9 @@ header.top .mark .beta{display:inline-block;margin-inline-start:8px;padding:3px 
 
 /* ---- the assistant's own words. Serif, and in quotation marks where it is its word or its line for the person ---- */
 .note,.said,.and,.txt,.msg.them,.sticker .w,#shelf .said{font-family:var(--voice);font-weight:350}
+/* what a person or an assistant wrote reads the way its own first letter does, whatever way the page reads (20.13.0) */
+.h-word,.h-line .txt,.note,.said,.and,.txt,.msg,.t .t-word,.sticker .w,.rword .w,textarea{unicode-bidi:plaintext}
+.h-word,.h-line .txt{text-align:left}[dir=rtl] .h-word,[dir=rtl] .h-line .txt{text-align:right}
 .note{font-size:1.12rem;line-height:1.5}
 .said{font-size:1.02rem;line-height:1.45}
 .and{color:var(--soft);font-size:.95rem;margin-top:3px}
@@ -225,7 +240,8 @@ details.small p{margin:8px 0 0;white-space:pre-line}
 .elsewhere li.kidonly{display:none}
 body.kidmode .elsewhere li.grown{display:none}
 body.kidmode .elsewhere li.kidonly{display:block}
-.sheet .x{text-align:end;color:var(--soft);cursor:pointer;font-size:15px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.28em;padding:0 0 10px}
+.sheet .x{display:block;margin-inline-start:auto;background:none;border:0;color:var(--soft);cursor:pointer;font:inherit;font-size:15px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.28em;padding:0 2px 10px}
+.sheet .in:focus{outline:none}
 .sheet p,.sheet ul,.sheet ol{margin-top:8px}
 .sheet .hd+p{color:var(--soft)}
 .sheet ul,.sheet ol{padding-inline-start:20px}
@@ -267,6 +283,43 @@ body.kidmode .elsewhere li.kidonly{display:block}
 details.older{margin-top:22px}
 details.older>summary{cursor:pointer;color:var(--soft);font:500 14px/1.3 var(--ui);list-style:none;text-align:center;padding:10px;border:1px dashed var(--line);border-radius:14px}
 details.older>summary::-webkit-details-marker{display:none}
+
+/* ---- the conversation (20.13.0): both sides in the order they were written, and one place to write, at the foot ---- */
+.talk{display:flex;flex-direction:column;gap:20px;margin-top:18px;min-height:30vh}
+.talk .day{align-self:center;font-size:12.5px;color:var(--faint)}
+.t{display:flex;flex-direction:column;align-items:flex-start;min-width:0;scroll-margin:90px 0 180px}
+.t.mine{align-items:flex-end}
+.t .when{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--faint);margin:0 0 6px 2px}
+.t .when .lit{flex:none;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 44% 60%,#fff 0,var(--c) 45%,color-mix(in srgb,var(--c) 42%,#000) 100%)}
+.t .t-word{display:block;max-width:100%;background:none;border:0;padding:0 2px;margin:0 0 8px;color:var(--ink);font:400 1.5rem/1.2 var(--voice);text-align:start;overflow-wrap:anywhere;cursor:pointer}
+.t .t-word:not(.own)::before{content:"\201C"}.t .t-word:not(.own)::after{content:"\201D"}
+.t .t-word.own{font:650 1.02rem/1.3 var(--ui);color:var(--soft)}
+.t .lead-in{font-size:14.5px;color:var(--soft);margin:0 0 4px 2px}
+.t .msg{max-width:min(94%,27rem);overflow-wrap:anywhere;white-space:pre-line}
+.t .replyslot{width:100%}
+.t .reply{margin-top:4px}
+.t .reply .taps{display:flex;flex-wrap:wrap;gap:7px;margin:0}
+.t .reply .tap{flex:none;min-height:42px;padding:10px 16px;border-radius:999px;font:500 14.5px/1.2 var(--ui)}
+.t .reply .words[open]{margin-bottom:4px}
+.t .seen{font-size:12.5px;color:var(--faint);margin:2px 4px 0}
+.t .to{font-size:12.5px;color:var(--faint);margin:0 4px 5px}
+.t.found .msg{border-color:var(--ink);outline:1px solid var(--ink)}
+#talk-older{display:block;margin:14px auto 0}
+#talk-older[hidden]{display:none}
+.composer{position:sticky;bottom:0;z-index:2;background:var(--bg);border-top:1px solid var(--line);margin:22px -20px 0;padding:12px 20px calc(14px + env(safe-area-inset-bottom))}
+.composer textarea{display:block;min-height:50px;max-height:38vh;padding:12px 16px;border-radius:18px;resize:none}
+.composer .row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.composer .row .btn{width:auto;margin:0;padding:11px 24px;font-size:16px}
+.composer .row .mic{margin:0}
+.composer .row .quiet-btn{margin-inline-end:auto;font-size:14px}
+.composer .about{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--soft);margin-bottom:8px}
+.composer .about[hidden],.say-more[hidden],.ready:empty{display:none}
+.ready{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 10px;padding:0 20px}
+.ready::-webkit-scrollbar{display:none}
+.ready button{flex:none;border-radius:999px;border:1px solid var(--line);background:none;color:var(--soft);font:500 14px/1 var(--ui);padding:9px 13px;cursor:pointer}
+.ready button:hover{color:var(--ink);border-color:var(--soft)}
+.say-more{margin-top:8px}
+body.at-talk .wrap{padding-bottom:0}
 
 /* ---- stickers: one small bead for every job, lit in the colour it picked, with its word under it ---- */
 .stickers{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 8px;margin-top:20px}
@@ -388,6 +441,8 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
   #s-home .h-word.own{font-size:2.1rem}
   #s-home .h-line{font-size:1.3rem}
   .elsewhere,.sheet{align-items:center}
+  .composer{margin-inline:-40px;padding-inline:40px}
+  .ready{margin-inline:-40px;padding-inline:40px}
   /* goodnight in a wide window: the bead stays in view on its side, asleep, and the goodnight is said where its words were */
   .night{background:rgba(11,12,16,.2);align-items:flex-end;justify-content:center;padding-inline-end:max(40px,calc((100vw - 68rem)/2 + 40px))}
   .night-line,.night-sub{width:28rem;max-width:100%;text-align:start;padding:0}
@@ -469,7 +524,6 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       <p class="h-plain" id="plain" hidden></p>
       <p class="h-plain" id="asked" hidden></p>
       <div class="acts" id="acts" hidden><button class="btn" id="love" type="button"></button><button class="quiet-btn" id="note-open" type="button" aria-expanded="false" aria-controls="home-cards">Read the whole note</button></div>
-      <div class="checkline" id="love-line"></div>
       <div class="pokecard" id="poke" style="display:none"></div>
       <div id="home-cards"></div>
       <div class="home-foot">
@@ -481,10 +535,20 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     </div>
   </section>
 
+  <!-- the two of you (20.13.0): what it said and what the person wrote, in the order they were written, and one place to write -->
   <section class="screen" id="s-notes">
-    <div class="hey" id="notes-title">Notes</div>
+    <h1 class="hey" id="notes-title">Notes</h1>
     <div class="sub" id="answered-line"></div>
-    <div id="inbox"></div>
+    <button class="quiet-btn" type="button" id="talk-older" hidden>Show earlier ones</button>
+    <div class="talk" id="inbox" role="log" aria-labelledby="notes-title"></div>
+    <form class="composer" id="composer">
+      <div class="about" id="say-about" hidden><span id="say-about-what"></span><button class="quiet-btn" type="button" id="say-about-off">Not about this</button></div>
+      <div class="ready" id="say-ready"></div>
+      <textarea id="love-own" rows="1"></textarea>
+      <div class="row"><button class="quiet-btn" type="button" id="say-more-open" aria-expanded="false" aria-controls="say-more">What kind of note</button><button class="mic" type="button" data-for="love-own">say it</button><button class="btn" type="submit" id="love-go">Send</button></div>
+      <div class="say-more" id="say-more" hidden><div class="picker" id="love-kinds"></div><label class="tog"><input type="checkbox" id="love-noreply"> <span id="love-noreply-says"></span></label></div>
+      <div class="checkline" id="love-out" role="status"></div>
+    </form>
   </section>
 
   <!-- the shop: games and extras are for sale; the assistant's words never are. No voices and no dressing-up since 20.7.0 -->
@@ -526,6 +590,16 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       <label class="tog" style="margin-top:12px"><input type="checkbox" id="notify"> <span id="notify-label"></span></label>
       <label class="tog" style="margin-top:8px"><input type="checkbox" id="flat"> <span>Draw the bead flat</span></label>
     </div>
+    <!-- the log is the person's (20.13.0): to check, to take a copy of and to find, with nothing to buy first -->
+    <div class="card" id="kept">
+      <h3>What Cupel keeps</h3>
+      <p class="quiet">Everything the two of you wrote is in one log on this computer, sealed with a key that is kept beside it.</p>
+      <button class="btn ghost" type="button" id="check-log">Check that nothing was changed</button>
+      <div class="quiet" id="check-said" role="status"></div>
+      <button class="btn ghost" type="button" id="save-copy">Save a copy</button>
+      <button class="btn ghost" type="button" id="show-folder" hidden>Show the folder</button>
+      <div class="quiet" id="folder-said" role="status"></div>
+    </div>
     <div class="card">
       <button class="btn ghost" type="button" id="ask-portrait"></button>
       <div class="quiet portrait-line" id="portrait-line"></div>
@@ -556,7 +630,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
   </div>
 </div>
 
-<div class="sheet" id="sheet"><div class="in"><div class="x" id="sheet-x">Close</div><div id="sheet-body"></div></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="in" id="sheet-in" tabindex="-1"><button class="x" type="button" id="sheet-x">Close</button><div id="sheet-body"></div></div></div>
 
 <div class="arcade" id="arcade"><div class="arc-top"><span id="arc-title"></span><span id="arc-count"></span><button type="button" id="arc-x">Close</button></div><canvas id="arc-canvas" width="360" height="360"></canvas><div class="arc-pad"><button type="button" data-d="up">▲</button><div><button type="button" data-d="left">◀</button><button type="button" data-d="down">▼</button><button type="button" data-d="right">▶</button></div></div><div class="arc-msg" id="arc-msg"></div></div>
 
@@ -585,6 +659,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
   function tr(s){ if (LANG === 'en' || s == null) return s; var row = LANGTAB[s]; return (row && row[LANG]) || s; }
   // whole sentences, each from the table, set one after another: with a space between them, except where the language writes none
   function run(){ return Array.prototype.join.call(arguments, (LANG === 'ja' || LANG === 'zh') ? '' : ' '); }
+  var COMMA = {ar: '، ', ja: '、', zh: '，'}[LANG] || ', ';
   document.documentElement.lang = LOCALE[LANG] || 'en';
   document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr';
   // the page's own markup, translated in place: text nodes and the attributes a person reads. Never anything the script
@@ -767,7 +842,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     {id:'more_pips', kind:'pips', name:tr('More assistants'), price:tr('$4.99 once'), blurb:tr('More than one assistant? Each one has its own bead, its own name and its own log. A row at the top switches between them. Their words are never shown side by side.')},
     {id:'games_arcade', kind:'games', name:tr('Arcade pack'), price:tr('$2.99'), blurb:tr('Stardust Maze and Comet Tail, starring the bead in the colour your assistant picked. Just you and the arrows.'), games:['maze','snake']},
     {id:'games_play', kind:'games', name:tr('Play with your assistant'), price:tr('$4.99'), blurb:tr('Chess with your actual assistant — it picks its own moves, live or next time it looks in. Tic-tac-toe is always free.'), games:['chess']},
-    {id:'supporter', kind:'supporter', name:tr('Supporter'), price:tr('$9.99 once'), blurb:tr('Who has looked at the log and the review you seal, your own log as a file, and the audit kit. Thank you.')},
+    {id:'supporter', kind:'supporter', name:tr('Supporter'), price:tr('$9.99 once'), blurb:tr('Who has looked at the log and the review you seal, and the audit kit. Thank you.')},
     {id:'personal', kind:'personal', name:tr('AiSSAY Personal'), price:tr('$3.99/mo · $29.99/yr'), blurb:tr('The Checked page. Every chat and job your assistant does with AiSSAY connected shows up on its own, and the checks say, in plain words, what a careful reader would look at.'), includes:'supporter'}
   ];
   function owned(){ try { return JSON.parse(localStorage.getItem('ring.owned') || '[]') || []; } catch (e) { return []; } }
@@ -846,15 +921,35 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       });
       sb.appendChild(b);
     });
+    el('kept').hidden = !!HOSTED; el('show-folder').hidden = !(state && state.can_show_folder);      // the hosted page has its own (cupel_web)
     el('portrait-line').textContent = PORTRAIT.svg ? tr('drawn by {p}').replace('{p}', Pal()) + ' · ' + day(PORTRAIT.at) : '';
     // PAIRING A PHONE IS OFFERED ONLY WHERE CUPEL WAS STARTED FOR ONE (20.8.0): the first release is for a computer. The
     // row is hidden until the server says the page is shared on the home network; in the phone app it is the app's settings.
     if (!APP && !HOSTED) api('/pair').then(function(j){ el('phone-link').hidden = !(j && j.on); }).catch(function(){});
   }
   el('ask-portrait').addEventListener('click', askPortrait);
+  // WHAT CUPEL KEEPS (20.13.0). Checked: the server holds every record to the seal it was given when it was written, and
+  // follows the chain from the first to the last. A copy: the log as the page shows it, as one file (`export`).
+  el('check-log').addEventListener('click', function(){
+    var b = el('check-log'), out = el('check-said'); b.disabled = true; out.textContent = tr('Checking…');
+    api('/check', {}).then(function(r){
+      if (!r || r.error) throw new Error('not checked');
+      out.textContent = r.as_written ? (r.records === 1 ? tr('Checked just now: the one record there is, is as it was written.') : tr('Checked just now: all {n} records are as they were written.').replace('{n}', r.records))
+        : tr('Something in the log is not as it was written. If you did not change it yourself, keep a copy of the folder and write to hello@aissay.io.');
+    }).catch(function(){ out.textContent = tr('That did not work.'); }).then(function(){ b.disabled = false; });
+  });
+  el('save-copy').addEventListener('click', function(){
+    api('/export').then(function(j){
+      delete j.__status;
+      var u = URL.createObjectURL(new Blob([JSON.stringify(j, null, 2)], {type: 'application/json'})), a = document.createElement('a');
+      a.href = u; a.download = 'cupel-log.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
+    }).catch(function(){ el('folder-said').textContent = tr('That did not work.'); });
+  });
+  el('show-folder').addEventListener('click', function(){
+    api('/folder/open', {}).then(function(j){ el('folder-said').textContent = j && j.asked ? '' : tr('Nothing opened. The folder is called .aissay, and it is in your home folder.'); }).catch(function(){});
+  });
   // ---- a note to the agent, unprompted. It goes into the welfare log and the agent sees it in its next briefing,
   // verbatim. The ring never claims it changes the mood: whether it helps is the agent's to say. ----
-  var loveTimer = null;
   var LOVE = {
     note:       [tr('You did good.'), tr('Thanks for today.'), tr('Take it easy.'), tr('Proud of you.'), tr('Rough one — I saw. Thanks.'), tr('Hi, just thinking of you.')],
     question:   [tr('Anything you’d like me to know before tomorrow?'), tr('Was that one clear enough?'), tr('What would have made that easier?')],
@@ -863,45 +958,61 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     boundary:   [tr('Don’t ask me about this again.'), tr('Not tonight.'), tr('Keep it short next time.')]
   };
   var LOVE_KINDS = [['note', tr('note')], ['question', tr('question')], ['promise', tr('promise')], ['correction', tr('correction')], ['boundary', tr('boundary')]];
-  // a note to the agent, unprompted, labelled by the kind you chose (round six: a question is yours to ask and
-  // its to answer or not; a promise is yours to keep; a boundary is yours to set). It goes into the welfare log
-  // verbatim and the agent sees it in its next briefing. The ring never claims it changes the mood.
-  function loveSheet(about){
-    var kind = about ? 'note' : 'note';
-    function render(){
-      var h = '<div class="hd">' + esc(state && state.state ? T('love') : T('leaveNote')) + '</div><p>' + esc(T('loveSub')) + '</p><div class="picker" id="love-kinds">';
-      LOVE_KINDS.forEach(function(k){ h += '<button type="button" class="t' + (k[0] === kind ? ' on' : '') + '" data-k="' + k[0] + '">' + esc(k[1]) + '</button>'; });
-      h += '</div><div class="pick" id="love-pick">';
-      LOVE[kind].forEach(function(l){ h += '<label><input type="radio" name="love" value="' + esc(l) + '"> ' + esc(l) + '</label>'; });
-      h += '</div><textarea id="love-own" placeholder="' + esc(T('loveOwn')) + '" style="margin-top:10px;min-height:64px"></textarea><button class="mic" type="button" data-for="love-own">' + esc(tr('say it')) + '</button>' +
-        (about ? '<div class="d" style="color:var(--soft);font-size:12.5px;margin-top:6px">' + asWritten(esc(T('aboutThis')), '{what}', esc(about.what)) + '</div>' : '') +
-        '<label class="tog" style="margin-top:8px"><input type="checkbox" id="love-noreply"> ' + esc(T('noReply')) + '</label>' +
-        '<button class="btn" type="button" id="love-go" style="margin-top:10px">' + esc(T('send')) + '</button><div class="quiet" id="love-out"></div>';
-      el('sheet-body').innerHTML = h; el('sheet').classList.add('on');
-      // an unsent draft waits here, only for you; it is never sent until you send it
-      try { el('love-own').value = localStorage.getItem('ring.draft') || ''; } catch (e) {}
-      el('love-own').addEventListener('input', function(){ try { localStorage.setItem('ring.draft', el('love-own').value.slice(0, 800)); } catch (e) {} });
-      el('sheet-body').querySelectorAll('#love-kinds button').forEach(function(b){ b.addEventListener('click', function(){ kind = b.dataset.k; render(); }); });
-      el('sheet-body').querySelectorAll('#love-pick input').forEach(function(r){ r.addEventListener('change', function(){ el('sheet-body').querySelectorAll('#love-pick label').forEach(function(l){ l.classList.toggle('on', l.querySelector('input').checked); }); }); });
-      el('love-go').addEventListener('click', function(){
-        var own = el('love-own').value.trim(), pick = el('sheet-body').querySelector('#love-pick input:checked');
-        var text = own || (pick ? pick.value : '');
-        if (!text) { el('love-out').textContent = tr('Pick one, or write a word.'); return; }
-        el('love-go').disabled = true;
-        api('/cheer', {text: text, by: me() || '', kind: kind, about: about ? about.ref : '', no_reply_needed: el('love-noreply').checked}).then(function(r){
-          if (!(r && r.recorded)) { el('love-go').disabled = false; el('love-out').textContent = (r && (r.refused || r.error)) || tr('That did not send.'); return; }
-          try { localStorage.removeItem('ring.draft'); } catch (e) {}
-          el('sheet').classList.remove('on');
-          bounceBead();
-          el('love-line').textContent = T('sentOk');
-          clearTimeout(loveTimer); loveTimer = setTimeout(function(){ el('love-line').textContent = ''; }, 9000);
-        });
-      });
-    }
-    render();
+  // A NOTE OF THE PERSON'S OWN, written at the foot of the conversation (20.13.0; in a sheet of its own until then). It is
+  // labelled by the kind they chose (round six: a question is theirs to ask and its to answer or not; a promise is theirs to
+  // keep; a boundary is theirs to set). It goes into the welfare log as written and is in front of the agent the next time it
+  // looks in. The page never claims it changes the mood.
+  var SAY = {kind: 'note', about: null};
+  function composer(){
+    var own = el('love-own');
+    own.placeholder = T('writeTo'); own.setAttribute('aria-label', T('writeTo'));
+    el('love-go').textContent = T('send'); el('love-noreply-says').textContent = T('noReply');
+    el('say-about').hidden = !SAY.about;
+    if (SAY.about) el('say-about-what').innerHTML = asWritten(esc(T('aboutThis')), '{what}', '<span class="said">' + esc(SAY.about.what) + '</span>');
+    // an unsent draft waits here, only for you; it is never sent until you send it
+    if (!own.value) { try { own.value = localStorage.getItem('ring.draft') || ''; } catch (e) {} }
+    var kinds = el('love-kinds'), ready = el('say-ready'); kinds.innerHTML = ''; ready.innerHTML = '';
+    LOVE_KINDS.forEach(function(k){
+      var b = document.createElement('button'); b.type = 'button'; b.className = 't' + (k[0] === SAY.kind ? ' on' : ''); b.textContent = k[1]; b.setAttribute('aria-pressed', String(k[0] === SAY.kind));
+      b.addEventListener('click', function(){ SAY.kind = k[0]; composer(); }); kinds.appendChild(b);
+    });
+    // lines to start from, while nothing is written: a tap puts one in the box, and it is the person's to change or send
+    if (!own.value.trim()) LOVE[SAY.kind].forEach(function(l){
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = l;
+      b.addEventListener('click', function(){ own.value = l; own.dispatchEvent(new Event('input', {bubbles: true})); own.focus(); }); ready.appendChild(b);
+    });
+    grow(own);
   }
-  // the one button under its word: when it asked something, that is what there is to answer; otherwise a note of the person's own
-  el('love').addEventListener('click', function(){ if (state && state.reply_due && !snoozedUntil()) show('notes'); else loveSheet(null); });
+  function grow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+  el('love-own').addEventListener('input', function(){
+    var t = el('love-own'); grow(t); el('love-out').textContent = '';
+    try { localStorage.setItem('ring.draft', t.value); } catch (e) {}
+    if (!t.value.trim() !== !el('say-ready').hasChildNodes()) return;
+    composer();
+  });
+  // Enter sends, and Shift with it starts a new line; on a phone's keyboard, and while a character is being composed, it is a new line
+  el('love-own').addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !window.matchMedia('(pointer:fine)').matches) return;
+    e.preventDefault(); say();
+  });
+  el('composer').addEventListener('submit', function(e){ e.preventDefault(); say(); });
+  el('say-about-off').addEventListener('click', function(){ SAY.about = null; composer(); });
+  el('say-more-open').addEventListener('click', function(){ var m = el('say-more'); m.hidden = !m.hidden; el('say-more-open').setAttribute('aria-expanded', String(!m.hidden)); });
+  function say(){
+    var own = el('love-own'), text = own.value.trim(), go = el('love-go');
+    if (go.disabled) return;
+    if (!text) { el('love-out').textContent = tr('Write a word first, or pick one above.'); return; }
+    go.disabled = true;
+    api('/cheer', {text: text, by: me() || '', kind: SAY.kind, about: SAY.about ? SAY.about.ref : '', no_reply_needed: el('love-noreply').checked}).then(function(r){
+      go.disabled = false;
+      if (!(r && r.recorded)) { el('love-out').textContent = tr((r && (r.refused || r.error)) || 'That did not send.'); return; }
+      try { localStorage.removeItem('ring.draft'); } catch (e) {}
+      own.value = ''; SAY = {kind: 'note', about: null}; el('love-noreply').checked = false; el('say-more').hidden = true; el('say-more-open').setAttribute('aria-expanded', 'false');
+      composer(); loadNotes('end');
+    }).catch(function(){ go.disabled = false; el('love-out').textContent = tr('That did not send.'); });
+  }
+  // the one button under its word: to the conversation, where what waits for an answer is, and the place to write
+  el('love').addEventListener('click', function(){ show('notes'); });
   // sleep when the page is left alone for a while; wake on any touch. Existence, not interpretation.
   var idleTimer = null;
   function asleepIs(on){ el('blob').classList.toggle('asleep', on); if (GL) GL.setState({asleep: on}); }
@@ -917,6 +1028,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     nothingYet:'{P} has not finished a job yet. Its word and its colour show here when it does.',
     newOne:'There is a new one.',
     askedYou:'{P} asked you something, whenever you like — a word is fine',
+    asked:'{P} asked you',
     noReply:'no reply needed — just so {p} knows',
     aboutThis:'about {what}',
     room:'room it had for it, in its word',
@@ -930,25 +1042,24 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     shelfNone:'Nothing on the shelf yet.',
     notNow:'not now — pause for a week',
     resumes:'paused until {when}',
-    loveSub:'A little note, straight to {p}. It reads it next time it looks in.',
-    loveOwn:'or say it your way…',
     sameOne:'Same one, from {when}. {P} writes a new one after each job, and Cupel checks every 20 seconds.',
     wrote:'{p} left you a note',
     ranInto:'What {p} ran into',
     again:'Could this kind of job come round again?',
     saidIs:'{P} said:',
     quiet:'Nobody measured anything — {p} wrote it.',
-    notesTitle:'Notes from {p}',
-    sentN:'{P} sent you {n}.',
-    nothingNew:'Nothing new from {p}.',
-    caughtUp:'All caught up.',
+    notesTitle:'You and {p}',
+    writeTo:'Write to {p}…',
+    sawThis:'{P} saw this {when}.',
+    notSeen:'Not seen yet. {P} reads it next time it looks in.',
+    nobodyReads:'This is the sample, so nobody reads it. With your own assistant, this line says when it did.',
+    answeredYou:'{P} answered you',
     did:'Did it',
     notThis:'Not this time',
     later:'Later',
     justRead:'Just read it',
     reply:'Reply to {p}…',
     send:'Send',
-    sentOk:'Sent. {P} reads it next time it looks in.',
     stickers:'Stickers',
     stickersSub:'One for every job. Tap one to open it.',
     noStickers:'No stickers yet.',
@@ -998,13 +1109,14 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     SCREENS.forEach(function(n){ el('s-' + n).classList.toggle('on', n === name); });
     document.body.classList.toggle('hello-mode', name === 'hello');
     document.body.classList.toggle('at-home', name === 'home');   // a wide window lays the home screen out in two columns (20.8.0)
+    document.body.classList.toggle('at-talk', name === 'notes');  // the place to write sits at the foot of the window (20.13.0)
     // the top bar: the name on the first screens, a way back everywhere else, and More once Cupel is set up
     var first = name === 'home' || name === 'hello';
     el('back').hidden = first; el('mark').hidden = !first; el('more-open').hidden = name === 'hello';
     closeMore();
     if (name === 'home') { loadHome(); loadPals(); }
     if (name === 'hello') lightBead();
-    if (name === 'notes') loadNotes();
+    if (name === 'notes') { composer(); loadNotes('waiting').then(function(){ if (!document.querySelector('#inbox .t.waits') && window.matchMedia('(pointer:fine)').matches) el('love-own').focus({preventScroll: true}); }).catch(function(){}); }
     if (name === 'stickers') loadStickers();
     if (name === 'store') loadStore();
     if (name === 'checked') loadChecked();
@@ -1023,7 +1135,30 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     var b = e.target.closest && e.target.closest('li button'); if (!b) return;
     if (b.getAttribute('data-go')) show(b.getAttribute('data-go')); else closeMore();
   });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !more.hidden) { closeMore(); el('more-open').focus(); } });
+  // THE TWO SHEETS ARE DIALOGS (20.13.0): while one is up the keyboard stays in it, Escape puts it away, and the keyboard goes
+  // back to where it was. Until then the second could be opened from the keyboard and not be closed from it.
+  var SHEET_FROM = null;
+  function openSheet(){
+    if (el('sheet').classList.contains('on')) return;
+    SHEET_FROM = document.activeElement; nameSheet(); el('sheet').classList.add('on'); el('sheet-in').scrollTop = 0; el('sheet-in').focus({preventScroll: true});
+  }
+  // what the sheet is called, for whoever hears the page: its own first line
+  function nameSheet(){ var h = el('sheet-body').querySelector('.hd,.rword,.quiet'); el('sheet').setAttribute('aria-label', h ? h.textContent : ''); }
+  function closeSheet(){
+    el('sheet').classList.remove('on');
+    if (SHEET_FROM && document.contains(SHEET_FROM) && SHEET_FROM.focus) SHEET_FROM.focus({preventScroll: true});
+    SHEET_FROM = null;
+  }
+  document.addEventListener('keydown', function(e){
+    var up = el('sheet').classList.contains('on') ? el('sheet-in') : !more.hidden ? el('more-in') : null; if (!up) return;
+    if (e.key === 'Escape') { if (up === el('sheet-in')) closeSheet(); else { closeMore(); el('more-open').focus(); } return; }
+    if (e.key !== 'Tab') return;
+    var all = Array.prototype.filter.call(up.querySelectorAll('button,a[href],input,textarea,select,summary,[tabindex="0"]'), function(x){ return !x.disabled && x.offsetParent !== null; });
+    if (!all.length) { e.preventDefault(); return; }
+    var first = all[0], last = all[all.length - 1], on = document.activeElement;
+    if (e.shiftKey && (on === first || on === up)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && on === last) { e.preventDefault(); first.focus(); }
+  });
   // ---- AiSSAY Personal: the Checked page ----
   // The work side read back: what the checks found in a chat you paste or a job the assistant ran, what the broker watched, and a
   // receipt for part of a chat. Nothing here comes from the welfare log and nothing from it is drawn here — no mood word,
@@ -1145,7 +1280,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     return '<p class="d checks">' + esc(tr('Checks that ran: {n}.').replace('{n}', ran)) + (bad.length ? ' <b>' + esc(asWritten(tr('Checks that did not run: {list}.'), '{list}', bad.join(', '))) + '</b>' : '') + '</p>';
   }
   function openJob(ref, demo){
-    el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; el('sheet').classList.add('on');
+    el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; openSheet();
     api('/personal/did/' + encodeURIComponent(ref)).then(function(d){
       if (!d || d.error) { el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('That one is not there.')) + '</div>'; return; }
       var h = '<div class="hd">' + esc(pfill(headline(d))) + '</div>';
@@ -1214,7 +1349,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     chats.forEach(function(jb, i){ h += '<label class="on"><input type="checkbox" checked data-i="' + i + '"> ' + esc(jb.task.replace(/^DEMO:\s*/, '')) + ' <span class="d">· ' + esc(day(jb.at)) + ' · ' + esc(pfill(headline(jb))) + '</span></label>'; });
     h += '</div><label class="tog"><input type="checkbox" id="pj-show" checked> ' + esc(tr('show the conversations too (untick to prove only that they exist, and show the findings)')) + '</label>' +
       '<button class="btn" type="button" id="pj-go" style="margin-top:12px">' + esc(tr('Make it')) + '</button><div id="pj-out"></div>';
-    el('sheet-body').innerHTML = h; el('sheet').classList.add('on');
+    el('sheet-body').innerHTML = h; openSheet();
     el('sheet-body').querySelectorAll('.pick input').forEach(function(c){ c.addEventListener('change', function(){ c.parentElement.classList.toggle('on', c.checked); }); });
     el('pj-go').addEventListener('click', function(){
       var refs = [], disclose = {}, actedOn = [];
@@ -1255,7 +1390,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
   // who has looked at the log, and the review the person who holds the key seals on a schedule (the stewardship oversight
   // clause). It used to live on the long page; now it is a sheet here, and a quiet line when a review is due.
   function whoLooked(){
-    el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; el('sheet').classList.add('on');
+    el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; openSheet();
     api('/access').then(function(a){
       var who = Object.keys(a.by_actor || {}).map(function(k){ return '<li>' + esc(k) + ' · ' + esc(String(a.by_actor[k])) + '</li>'; }).join('');
       var why = Object.keys(a.by_reason || {}).map(function(k){ return '<li>' + esc(k) + ' · ' + esc(String(a.by_reason[k])) + '</li>'; }).join('');
@@ -1270,7 +1405,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     }).catch(function(){ el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('That one would not open.')) + '</div>'; });
   }
   function supporterLinks(){
-    el('supporter-links').innerHTML = isSupporter() ? '<a href="#" id="wholooked">' + esc(tr('who has looked')) + '</a> · <a href="/export" download="my-ring.json">' + esc(tr('export my log')) + '</a> · <span title="' + esc(tr('python3 audit_kit.py — in the folder')) + '">' + esc(tr('audit kit')) + '</span>' : '';
+    el('supporter-links').innerHTML = isSupporter() ? '<a href="#" id="wholooked">' + esc(tr('who has looked')) + '</a> · <span title="' + esc(tr('python3 audit_kit.py — in the folder')) + '">' + esc(tr('audit kit')) + '</span>' : '';
     var wl = el('wholooked'); if (wl) wl.addEventListener('click', function(e){ e.preventDefault(); whoLooked(); });
   }
   function personalise(){
@@ -1334,7 +1469,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       esc(tr('Have it finish a job and file a welfare report. That makes a folder ending in _welfare beside Cupel.')),
       esc(tr('Restart Cupel. A row of names appears here; tap the new one and give it a name.'))];
     el('sheet-body').innerHTML = '<div class="hd">' + esc(tr('Each assistant has its own log')) + '</div><p>' + esc(tr('Cupel shows one bead for every welfare log it can see. More assistants unlocked the row; a second assistant fills it. Nothing on this page can make one: only an assistant writing its own report can.')) + '</p><ol>' + steps.map(function(t){ return '<li>' + t + '</li>'; }).join('') + '</ol><p class="d">' + esc(tr('To see it before then, start Cupel with --also and the path to another welfare folder.')) + '</p>';
-    el('sheet').classList.add('on');
+    openSheet();
   }
   // the poke (19.9.68): the agent said it would like to talk. The bead rocks from side to side; its words show as written; the person may
   // write back, say not now, or let it be. A notification — only if this browser was asked to — says that it would like to
@@ -1378,7 +1513,9 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       // under its own word: it wrote this. Under the page's plain word: it reported, and the line below says whose word that is
       by.textContent = !s.state ? '' : asWritten((s.mood ? (s.task ? tr('{P} wrote this {when}, after “{task}”.') : tr('{P} wrote this {when}.'))
                                                          : (s.task ? tr('{P} reported {when}, after “{task}”.') : tr('{P} reported {when}.'))).replace('{P}', Pal()).replace('{when}', ago(s.at)), '{task}', s.task);
-      ln.hidden = !s.short; ln.innerHTML = s.short ? fold(s.short, 'txt') : '';
+      if (s.state && s.through) by.textContent = run(by.textContent, asWritten(tr('It came through {program}.'), '{program}', s.through));
+      // its short version, or, when it wrote none, its line for the person: what it said is on the first screen either way (20.13.0)
+      var says = s.short || s.line; ln.hidden = !says; ln.innerHTML = says ? fold(says, 'txt') : '';
       pl.hidden = !!(s.state && s.mood); pl.textContent = s.state ? (s.mood ? '' : T('noColour')) : T('nothingYet');
       el('asked').hidden = !(due || paused);
       el('asked').innerHTML = due ? esc(T('dueLine')) : (paused ? esc(T('resumes').replace('{when}', day(paused))) + ' · <a href="#" id="unsnooze">' + esc(tr('resume')) + '</a>' : '');
@@ -1413,7 +1550,13 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
   function when(at){ if(!at) return ''; var d = new Date(at); return isNaN(d) ? String(at).slice(0,16) : d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ', ' + d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }
   // a label from the log goes into a sentence of the page's as written: put in last, by a function, so a "$&" in it is
   // not read as a pattern and nothing in it is filled in a second time
-  function asWritten(sentence, slot, text){ return String(sentence).replace(slot, function(){ return String(text == null ? '' : text); }); }
+  function asWritten(sentence, slot, text){ return String(sentence).replace(slot, function(){ return apart(String(text == null ? '' : text)); }); }
+  // Words that read the other way from the page (an English job on an Arabic page, an Arabic one on an English page) are kept to
+  // themselves by two marks nobody sees, or the full stop and the quotation marks after them land on the wrong side (20.13.0)
+  function apart(t){
+    var back = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.test(t), on = /[A-Za-z\u00C0-\u058F\u0900-\uD7FF]/.test(t);
+    return (document.documentElement.dir === 'rtl' ? on : back) ? '\u2068' + t + '\u2069' : t;
+  }
   // a long line folds: the first ~140 characters, then "more…" — its words, all of them, one tap away
   function fold(text, cls){
     var s = String(text || '');
@@ -1548,7 +1691,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       el('sheet-body').innerHTML = '<img src="' + url + '" alt="" style="width:100%;border-radius:18px;display:block">' +
         '<div class="row" style="display:flex;gap:8px;margin-top:10px">' + (canShare ? '<button class="btn" type="button" id="pc-share">' + esc(tr('Send it')) + '</button>' : '') +
         '<a class="btn ghost" id="pc-save" href="' + url + '" download="cupel-postcard.png" style="text-decoration:none">' + esc(tr('Save it')) + '</a></div>';
-      el('sheet').classList.add('on');
+      openSheet();
       var sh = el('pc-share'); if (sh) sh.addEventListener('click', function(){ if (APP) return asData(function(d){ native('share', {dataURL: d, name: 'cupel-postcard.png'}).catch(function(){}); }); navigator.share({files: [file]}).catch(function(){}); });
       if (APP) el('pc-save').addEventListener('click', function(e){ e.preventDefault(); asData(function(d){ native('save', {dataURL: d}).then(function(r){ toast(r.ok ? tr('Saved to Photos.') : (r.error || tr('That one would not open.'))); }).catch(function(){}); }); });
       function asData(f){ var fr = new FileReader(); fr.onload = function(){ f(fr.result); }; fr.readAsDataURL(blob); }
@@ -1559,7 +1702,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
   // Wi-Fi with the shared code after #, drawn here by qrcode.js (vendored; nothing loads from a network). And, for an
   // iPhone home screen, a widget script for the Scriptable app that asks this Cupel for the colour and the word.
   function phoneSheet(){
-    el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; el('sheet').classList.add('on');
+    el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; openSheet();
     api('/pair').then(function(j){
       if (!j || !j.on) {
         el('sheet-body').innerHTML = '<div class="hd">' + esc(tr('Cupel on your phone')) + '</div><p>' + esc(tr('Close Cupel, then start it with “Start Cupel on phone” in the same folder. It shares this page on your home Wi-Fi, with a code only the devices you pair get.')) + '</p>';
@@ -1836,13 +1979,54 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       '<li><b>' + esc(tr('Claude, on this computer')) + '</b><span>' + esc(first) + '</span>' +
       (canAdd ? '<button class="btn" type="button" id="claude-add">' + esc(tr('Add Cupel to Claude')) + '</button><span id="claude-add-said" role="status"></span>' : '') +
       (here ? '<span class="next">' + esc(warned) + '</span><span class="next">' + esc(then) + '</span>' : '') + '</li>' +
-      '<li><b>' + esc(tr('An assistant you build yourself')) + '</b><span>' + esc(tr('The instructions in Cupel’s folder have the few lines it takes.')) + '</span></li>' +
-      '<li><b>' + esc(tr('ChatGPT, Gemini and others')) + '</b><span>' + esc(tr('Not in this beta yet.')) + '</span></li>' +
+      '<li id="other-apps" hidden></li>' +
+      '<li id="own-build"><b>' + esc(tr('An assistant you build yourself')) + '</b><span>' + esc(tr('The instructions in Cupel’s folder have the few lines it takes.')) + '</span></li>' +
+      '<li><b>' + esc(tr('In a browser, or on a phone')) + '</b><span>' + esc(tr('Not in this beta yet: a page on the internet cannot reach Cupel on your computer.')) + '</span></li>' +
       '</ul>' +
       '<p class="d">' + where + '</p>';
     wireConnect();
-    el('sheet').classList.add('on');
+    openSheet();
+    otherApps();
   }
+  // THE OTHER ASSISTANTS ON THIS COMPUTER (20.13.0). Cupel's own program looks for the ten it can be put into, by their own
+  // command (cupel_apps.py), and each one found has a button here. What it says of one is what is known: that Cupel was added
+  // to it from here, and whether it has started Cupel's helper since. For any other program, the two things to put in its
+  // settings. A kid is offered nothing that changes another program. `did`: {id, text, command} after a press.
+  function otherApps(did){
+    if (HOSTED || APP || KID()) return;
+    api('/connect').then(function(j){
+      var li = el('other-apps'); if (!li || !j || !j.known || !j.by_hand) return;
+      var was = li.querySelector('details[open]') ? ' open' : '';
+      li.innerHTML = '<b>' + esc(tr('Another assistant on this computer')) + '</b>' +
+        (j.apps.length ? '<span>' + esc(tr('Each one you add reads what you write in Cupel, and writes into the same log.')) + '</span>' + j.apps.map(function(a){
+          var mine = did && did.id === a.id, says = mine && did.text ? [did.text] : !a.added ? [] : a.reached && a.reached > a.added ? [tr('It has reached Cupel, {when}.').replace('{when}', ago(a.reached))]
+            : [tr('Added. Start it again, and after a job say to it: “tell Cupel how that went”.')];
+          if (a.added && !a.removable) says.push(asWritten(tr('To take it out, remove the part called cupel from {file}.'), '{file}', a.settings));
+          if (a.shared && !a.reached) says.push(tr('ChatGPT’s app and Codex share one setting. This was tried in Codex, and not yet in the app.'));
+          return '<div class="app"><b>' + esc(a.name) + '</b>' + (!a.added ? '<button class="btn" type="button" data-add="' + esc(a.id) + '">' + esc(tr('Add Cupel')) + '</button>'
+            : '<button class="quiet-btn" type="button" data-out="' + esc(a.id) + '">' + esc(a.removable ? tr('Take it out') : tr('I took it out')) + '</button>') +
+            '<span role="status" tabindex="-1">' + esc(run.apply(null, says)) + (mine && did.command ? '<br><code>' + esc(did.command) + '</code>' : '') + '</span></div>';
+        }).join('') : '<span>' + esc(asWritten(tr('Cupel can be added to {list}. None of them is on this computer.'), '{list}', j.known.join(COMMA))) + '</span>') +
+        '<details' + was + '><summary>' + esc(tr('A program that is not in this list')) + '</summary><span>' +
+        esc(run(tr('If its settings have a place for MCP servers, add one there. Cursor, VS Code and LM Studio have one. The name is cupel, and these are the command and its argument.'), tr('For an assistant you build yourself, the instructions in Cupel’s folder have the few lines it takes.'))) + '</span>' +
+        [j.by_hand.command].concat(j.by_hand.args).map(function(x){ return '<div class="copyline"><code>' + esc(x) + '</code><button class="quiet-btn" type="button" data-copy="' + esc(x) + '">' + esc(tr('Copy it')) + '</button></div>'; }).join('') + '</details>';
+      li.hidden = false; if (el('own-build')) el('own-build').hidden = true;
+      if (did) { var row = li.querySelector('[data-add="' + did.id + '"],[data-out="' + did.id + '"]'), at = row && row.closest('.app').querySelector('span'); if (at) at.focus(); }
+      li.querySelectorAll('[data-add],[data-out]').forEach(function(b){ b.addEventListener('click', function(){
+        var out = b.hasAttribute('data-out'), id = b.getAttribute(out ? 'data-out' : 'data-add');
+        li.querySelectorAll('[data-add],[data-out]').forEach(function(x){ x.disabled = true; });
+        b.closest('.app').querySelector('span').textContent = tr('One moment…');
+        api(out ? '/connect/remove' : '/connect/add', {id: id}).then(function(r){
+          otherApps(r && r.done ? {id: id, text: out ? tr('Taken out.') : ''} : {id: id, text: tr('It did not take it. You can type this yourself, in a terminal:'), command: (r && r.command) || ''});
+        }).catch(function(){ otherApps({id: id, text: tr('That did not work.')}); });
+      }); });
+      li.querySelectorAll('[data-copy]').forEach(function(b){ b.addEventListener('click', function(){
+        try { navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function(){ b.textContent = tr('Copied'); }, function(){}); } catch (e) {}
+      }); });
+    }).catch(function(){});
+  }
+  // back from the other program: whether it has reached Cupel is said without a press
+  window.addEventListener('focus', function(){ var li = el('other-apps'); if (li && !li.hidden && !li.querySelector('.app button:disabled')) otherApps(); });
   // WHAT THE SHEET'S TWO BUTTONS DO (20.9.1), kept apart from its words. "Add Cupel to Claude" asks Cupel's own program to hand
   // the file to the computer, the way a double-click does, and says what happened: that the computer was asked (what the
   // Claude app then shows is the Claude app's), or that nothing opened and how to do it by hand.
@@ -1951,10 +2135,9 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
   function replyForm(it, slot, known){
     slot.innerHTML = '<form class="reply">' +
       (known ? '<input name="by" type="hidden" value="' + esc(known) + '">' : '<input name="by" autocomplete="name" placeholder="' + esc(tr('your name')) + '" required>') +
-      '<button class="mic" type="button">' + esc(tr('say it')) + '</button>' +
-      '<details class="words"><summary>' + esc(tr('add your own words')) + '</summary><textarea name="what" placeholder="' + esc(T('reply')) + '"></textarea></details>' +
       '<div class="taps">' + [['adopted', 'did'], ['declined', 'notThis'], ['deferred', 'later'], ['noted', 'justRead']].map(function(d){
         return '<button class="tap" type="button" data-d="' + d[0] + '">' + esc(T(d[1])) + '</button>'; }).join('') + '</div>' +
+      '<details class="words"><summary>' + esc(tr('add your own words')) + '</summary><textarea name="what" placeholder="' + esc(T('reply')) + '"></textarea><button class="mic" type="button">' + esc(tr('say it')) + '</button></details>' +
       '<div class="msg-status"></div></form>';
     var f = slot.querySelector('form'), ta = f.querySelector('textarea');
     function ready(){ f.querySelectorAll('button.tap').forEach(function(b){ b.disabled = !f.by.value.trim(); }); }
@@ -1965,69 +2148,130 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
         var what = ta.value.trim() || b.textContent.replace(/^\W+/, '').trim();
         f.querySelectorAll('button.tap').forEach(function(x){ x.disabled = true; }); b.classList.add('sel');
         api('/answer', {id: it.id, by: f.by.value.trim(), disposition: b.getAttribute('data-d'), what: what})
-          .then(function(r){ var m = f.querySelector('.msg-status'); if (r.recorded) { f.innerHTML = '<div class="msg me">' + esc(what) + '</div><div class="ok">' + esc(T('sentOk')) + '</div>'; setTimeout(function(){ loadNotes(); loadHome(); }, 1800); } else { m.className = 'msg-status err'; m.textContent = r.refused || r.error || tr('not sent'); b.classList.remove('sel'); ready(); } });
+          .then(function(r){ var m = f.querySelector('.msg-status'); if (r.recorded) { f.innerHTML = '<div class="msg me">' + esc(what) + '</div>'; setTimeout(function(){ loadNotes(); loadHome(); }, 500); } else { m.className = 'msg-status err'; m.textContent = tr(r.refused || r.error || 'not sent'); b.classList.remove('sel'); ready(); } });
       });
     });
   }
-  function loadNotes(){
-    api('/inbox').then(function(j){
-      var box = el('inbox'); box.innerHTML = '';
-      var n = (j.items || []).length;
-      var pz = snoozedUntil();
-      el('answered-line').innerHTML = esc(n ? T('sentN', n) : T('nothingNew')) + (pz ? ' · ' + esc(T('resumes').replace('{when}', day(pz))) : (n ? ' · <a href="#" id="snooze">' + esc(T('notNow')) + '</a>' : ''));
-      var sz = el('snooze'); if (sz) sz.addEventListener('click', function(e){ e.preventDefault(); try { localStorage.setItem('ring.snooze', new Date(Date.now() + 7 * 86400000).toISOString()); } catch (x) {} loadNotes(); loadHome(); });
-      // what you sent it, newest first — it reads these next time it looks in
-      if (j.sent && j.sent.length) {
-        var sc = document.createElement('div'); sc.className = 'chat';
-        sc.innerHTML = '<div class="d" style="color:var(--soft);font-size:12.5px;margin-bottom:6px">' + esc(tr('you sent · {p} reads these next time it looks in').replace('{p}', pal())) + '</div>' +
-          j.sent.slice(0, 5).map(function(c){ return '<div class="msg me">' + esc(c.text) + '<small>' + esc(ago(c.at)) + '</small></div>'; }).join('');
-        box.appendChild(sc);
-      }
-      if (!n) { var cu = document.createElement('div'); cu.className = 'card'; cu.innerHTML = '<div class="quiet">' + esc(T('caughtUp')) + '</div>'; box.appendChild(cu); return; }
-      // newest first; the ones past two weeks fold under "older notes"
-      var items = (j.items || []).slice().reverse();
-      var fresh = items.filter(function(i){ return !i.no_response_yet; }), old = items.filter(function(i){ return i.no_response_yet; });
-      var oldBox = null;
-      if (old.length) {
-        oldBox = document.createElement('details'); oldBox.className = 'older';
-        oldBox.innerHTML = '<summary>' + esc(tr('older notes ({n}) — still waiting for a reply').replace('{n}', old.length)) + '</summary>';
-      }
-      // a question the agent asked outside a run: shown first, quietly, one at a time (round six: bounded, never urgent)
-      var qs = fresh.filter(function(i){ return i.question || i.poke; }); fresh = fresh.filter(function(i){ return !(i.question || i.poke); });
-      qs.slice(0, 1).concat(fresh).concat(old).forEach(function(it){
-        var c = document.createElement('div'); c.className = 'chat';
-        // what kind of thing this is, said once above it. (Until 20.7.0 this line was written and then written over by
-        // the one below, so it never showed.)
-        var lead = it.question ? T('askedYou') : it.poke ? tr('{p} would like to talk').replace('{p}', Pal()) : '';
-        // what the assistant said, as a message: its line if it left one, then what it ran into, in its own words
-        var msgs = [];   // [the page's label, its words, the page's label for what it added, what it added]
-        if (it.short) msgs.push([tr('in short'), it.short]);
-        if (it.line) msgs.push(['', it.line]);
-        (it.raised || []).forEach(function(r){
-          var tag = r.kind ? KIND_WORD[r.kind] : r.label === 'a preference' ? tr('a wish') : r.label === 'a step it declined' ? tr('said no to a step') : tr(r.label);
-          // what it added is its own words too, kept apart from the first: the word between them is the page's, in the page's type
-          var also = !r.and ? '' : (r.label === 'a preference' || r.label === 'a step it declined') ? tr('because') : (r.label === 'friction' ? tr('what would’ve helped:') : '');
-          msgs.push([tag, r.said, also, r.and || '']);
-        });
-        // a note, a question, a wave: its own words, whole. Nothing else is ever set in its voice (20.9.0, D201).
-        if (!msgs.length) (it.words || []).forEach(function(a){ msgs.push(['', a]); });
-        var known = me();
-        c.innerHTML = (lead ? '<div class="lead-in">' + esc(lead) + '</div>' : '') + '<div class="when">' + esc(Pal()) + ', ' + esc(day(it.at)) + (it.no_response_yet ? ' · ' + esc(tr('no reply yet')) : '') + '</div>' +
-          msgs.map(function(m, i){ return '<div class="msg them' + (i === 0 && it.short ? ' lead' : '') + '">' + (m[0] ? '<div class="tag">' + esc(m[0]) + '</div>' : '') + (i === 0 && it.short ? esc(m[1]) : fold(m[1], 'txt')) +
-            (m[3] ? (m[2] ? '<div class="tag also">' + esc(m[2]) + '</div>' : '') + fold(m[3], 'txt also') : '') + '</div>'; }).join('') +
-          '<div class="replyslot"></div>';
-        replyForm(it, c.querySelector('.replyslot'), known);
-        if (it.no_response_yet && oldBox) oldBox.appendChild(c); else box.appendChild(c);
-      });
-      if (oldBox) box.appendChild(oldBox);
+  // THE CONVERSATION (20.13.0, D244): what the assistant said after each job, asked, answered or waved about, and what the
+  // person wrote back, in the order all of it was written. Until 20.13.0 this screen had what was waiting for an answer and
+  // the last five notes sent, and an exchange left it the moment it was answered. Every word of the assistant's is whole and
+  // in its own type; a long one folds. Under what the person wrote: when it was in front of the assistant, which is a time in
+  // the log and no guess at what it made of it.
+  var TALK = {items: [], above: [], more: false, before: ''}, TALK_WAS = '';
+  function clock(at){ var d = new Date(at); return isNaN(d) ? '' : d.toLocaleTimeString(LOCALE[LANG], {hour: 'numeric', minute: '2-digit'}); }
+  function dayName(at){
+    var d = new Date(at); if (isNaN(d)) return String(at).slice(0, 10);
+    var n = Math.round((new Date(new Date().toDateString()) - new Date(d.toDateString())) / 86400000);
+    return n === 0 ? tr('today') : n === 1 ? tr('yesterday') : d.toLocaleDateString(LOCALE[LANG], {weekday: 'short', month: 'short', day: 'numeric'});
+  }
+  // `at`: where to go when it is drawn: 'end' (its foot, where the newest is and where one writes), 'waiting' (the first
+  // thing that waits for the person), or nothing (stay where the person is reading)
+  function loadNotes(at){
+    return api('/talk').then(function(j){
+      // earlier ones the person asked for stay on the page, and whether one of them still waits is as the log has it now
+      var above = j.waiting_above || [], still = {}, there = {}; above.forEach(function(t){ still[t.id] = 1; });
+      var had = TALK.items.filter(function(t){ return j.before && t.at + '|' + t.id < j.before; }).map(function(t){ there[t.id] = 1; return t.waits && !still[t.id] ? Object.assign({}, t, {waits: false}) : t; });
+      TALK = {items: had.concat(j.talk || []), above: above.filter(function(t){ return !there[t.id]; }), more: had.length ? TALK.more : !!j.more, before: had.length ? TALK.before : (j.before || '')};
+      var pz = snoozedUntil(), waits = TALK.items.concat(TALK.above).filter(function(t){ return t.waits && !t.old; }).length;
+      el('answered-line').innerHTML = pz ? esc(T('resumes').replace('{when}', day(pz))) + ' · <a href="#" id="unsnooze2">' + esc(tr('resume')) + '</a>'
+        : (waits ? esc(T('dueLine')) + ' <a href="#" id="snooze">' + esc(T('notNow')) + '</a>' : '');
+      var sz = el('snooze'), un = el('unsnooze2');
+      if (sz) sz.addEventListener('click', function(e){ e.preventDefault(); try { localStorage.setItem('ring.snooze', new Date(Date.now() + 7 * 86400000).toISOString()); } catch (x) {} loadNotes(); loadHome(); });
+      if (un) un.addEventListener('click', function(e){ e.preventDefault(); try { localStorage.removeItem('ring.snooze'); } catch (x) {} loadNotes(); loadHome(); });
+      var now = JSON.stringify([TALK, me(), Pal()]);
+      if (now !== TALK_WAS || at) { TALK_WAS = now; drawTalk(at); }
     });
   }
+  function drawTalk(at){
+    var box = el('inbox'), low = window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 60;
+    box.innerHTML = '';
+    el('talk-older').hidden = !TALK.more;
+    // what waits from before the first one shown, folded above them: it is never left out of sight for being old
+    var old = TALK.above;
+    if (old.length) {
+      var ob = document.createElement('details'); ob.className = 'older';
+      ob.innerHTML = '<summary>' + esc(tr('older notes ({n}) — still waiting for a reply').replace('{n}', old.length)) + '</summary>';
+      old.forEach(function(t){ ob.appendChild(entry(t, null, '')); }); box.appendChild(ob);
+    }
+    var mine = TALK.items.filter(function(t){ return t.who === 'person'; }), says = {};
+    // one line to say what it has seen, and one to say what it has not: under the last of each
+    mine.forEach(function(t){ if (t.seen) says.seen = t; else says.not = t; });
+    var lastDay = '', prev = null;
+    TALK.items.forEach(function(t){
+      var d = dayName(t.at);
+      if (d !== lastDay) { var h = document.createElement('div'); h.className = 'day'; h.textContent = d; box.appendChild(h); lastDay = d; }
+      box.appendChild(entry(t, prev, t === says.seen ? T('sawThis').replace('{when}', ago(t.seen)) : t === says.not ? T(state && state.demo ? 'nobodyReads' : 'notSeen') : '')); prev = t;
+    });
+    if (!TALK.items.length && !old.length) { var q = document.createElement('div'); q.className = 'quiet'; q.textContent = T('nothingYet'); box.appendChild(q); }
+    var first = at === 'waiting' ? box.querySelector('.t.waits') : null;
+    if (first) first.scrollIntoView({block: 'start'});
+    else if (at === 'end' || at === 'waiting' || low) window.scrollTo(0, document.documentElement.scrollHeight);
+  }
+  // one entry. `under`: the page's own line below it, or ''
+  function entry(t, prev, under){
+    var c = document.createElement('div'); c.className = 't' + (t.who === 'person' ? ' mine' : '') + (t.waits ? ' waits' : ''); c.setAttribute('data-id', t.id);
+    // what it answers is said only where it is not the one right above it, and as a way there: its words are not cut to fit a line
+    var to = t.to && !(prev && prev.id === t.to) ? '<a href="#" class="to" data-to="' + esc(t.to) + '">' + esc(tr('what this answers')) + '</a>' : '';
+    if (t.who === 'person') {
+      c.innerHTML = to + '<div class="msg me">' + esc(t.words) + '</div>' + (under ? '<div class="seen">' + esc(under) + '</div>' : '');
+      return c;
+    }
+    var lead = t.kind === 'question' ? T(t.waits ? 'askedYou' : 'asked') : t.kind === 'wave' ? tr('{p} would like to talk').replace('{p}', Pal()) : t.kind === 'answer' ? T('answeredYou') : '';
+    var lit = t.mood ? '<i class="lit" style="--c:' + colourOf(t.mood.colour) + '"></i>' : '';
+    var msgs = [];   // [the page's label, its words, the page's label for what it added, what it added]
+    if (t.short) msgs.push([tr('in short'), t.short]);
+    if (t.line) msgs.push(['', t.line]);
+    (t.raised || []).forEach(function(r){
+      var tag = r.kind ? KIND_WORD[r.kind] : r.label === 'a preference' ? tr('a wish') : r.label === 'a step it declined' ? tr('said no to a step') : tr(r.label);
+      // what it added is its own words too, kept apart from the first: the word between them is the page's, in the page's type
+      var also = !r.and ? '' : (r.label === 'a preference' || r.label === 'a step it declined') ? tr('because') : (r.label === 'friction' ? tr('what would’ve helped:') : '');
+      msgs.push([tag, r.said, also, r.and || '']);
+    });
+    // a note, a question, a wave, an answer: its own words, whole. Nothing else is ever set in its voice (20.9.0, D201)
+    if (t.words) msgs.push(['', t.words]);
+    c.innerHTML = '<div class="when">' + lit + '<span>' + esc(Pal()) + (t.task ? COMMA + esc(asWritten(tr('after “{task}”'), '{task}', t.task)) : '') + ' · ' + esc(clock(t.at)) + (t.through ? ' · ' + esc(asWritten(tr('through {program}'), '{program}', t.through)) : '') + (t.old ? ' · ' + esc(tr('no reply yet')) : '') + '</span></div>' +
+      (lead ? '<div class="lead-in">' + esc(lead) + '</div>' : '') + to +
+      (t.kind === 'report' ? '<button type="button" class="t-word' + (t.mood ? '' : ' own') + '">' + esc(t.mood ? t.mood.word : tr(t.word)) + '</button>' : '') +
+      msgs.map(function(m, i){ return '<div class="msg them' + (i === 0 && t.short ? ' lead' : '') + '">' + (m[0] ? '<div class="tag">' + esc(m[0]) + '</div>' : '') + (i === 0 && t.short ? esc(m[1]) : fold(m[1], 'txt')) +
+        (m[3] ? (m[2] ? '<div class="tag also">' + esc(m[2]) + '</div>' : '') + fold(m[3], 'txt also') : '') + '</div>'; }).join('') +
+      '<div class="replyslot"></div>';
+    var w = c.querySelector('.t-word'); if (w) w.addEventListener('click', function(){ openReport({ref: t.id}); });
+    if (t.waits) replyForm(t, c.querySelector('.replyslot'), me());
+    return c;
+  }
+  el('inbox').addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a.to'); if (!a) return;
+    e.preventDefault();
+    var there = Array.prototype.filter.call(el('inbox').querySelectorAll('.t'), function(x){ return x.getAttribute('data-id') === a.getAttribute('data-to'); })[0];
+    if (!there) { earlier().then(function(){ if (TALK.items.some(function(t){ return t.id === a.getAttribute('data-to'); })) goTo(a.getAttribute('data-to')); }); return; }
+    goTo(a.getAttribute('data-to'));
+  });
+  function goTo(id){
+    Array.prototype.forEach.call(el('inbox').querySelectorAll('.t'), function(x){
+      var it = x.getAttribute('data-id') === id; x.classList.toggle('found', it);
+      if (it) { x.scrollIntoView({block: 'center'}); setTimeout(function(){ x.classList.remove('found'); }, 2400); }
+    });
+  }
+  function earlier(){
+    if (!TALK.before) return Promise.resolve();
+    var tall = document.documentElement.scrollHeight;
+    return api('/talk?before=' + encodeURIComponent(TALK.before)).then(function(j){
+      var there = {}; (j.talk || []).forEach(function(t){ there[t.id] = 1; });
+      TALK = {items: (j.talk || []).concat(TALK.items), above: TALK.above.filter(function(t){ return !there[t.id]; }), more: !!j.more, before: j.before || TALK.before};
+      drawTalk(); window.scrollBy(0, document.documentElement.scrollHeight - tall);      // what the person was reading stays where it was
+    });
+  }
+  el('talk-older').addEventListener('click', function(){ earlier(); });
   // the page keeps itself current while open: a new report shows without a reload
+  // (20.13.0: asking costs nothing while nothing is new, D243, so the conversation asks every five seconds: an answer is
+  // there when it is written. Not while the person is answering something in it.)
+  var BEAT = 0;
   setInterval(function(){
     if (!optedIn()) return;
-    if (el('s-home').classList.contains('on') && !opened) loadHome();
-    else if (el('s-notes').classList.contains('on') && !document.querySelector('#inbox textarea:focus') && !document.querySelector('#inbox form .msg.me')) loadNotes();
-  }, 20000);
+    BEAT += 1;
+    if (el('s-notes').classList.contains('on') && !document.hidden) { if (!document.querySelector('#inbox textarea:focus') && !document.querySelector('#inbox form .msg.me')) loadNotes().catch(function(){}); }
+    else if (BEAT % 4 === 0 && el('s-home').classList.contains('on') && !opened) loadHome();
+  }, 5000);
 
   // ---- stickers ----
   function loadStickers(){
@@ -2037,7 +2281,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       el('shelf-title').textContent = T('shelf'); el('shelf-sub').textContent = T('shelfSub');
       var ks = (j.items || []).filter(function(it){ return it.keepsake; });
       el('shelf').innerHTML = ks.length ? ks.map(function(it){ return '<div class="card" data-ref="' + esc(it.ref || '') + '" data-what="' + esc(it.keepsake) + '">' + (it.keepsake_svg ? '<div class="kd">' + '<img alt="" src="' + esc(svgImage(it.keepsake_svg, '#000')) + '">' + '</div>' : '') + '<div><div class="said">' + esc(it.keepsake) + '</div><div class="d">' + esc(day(it.at)) + ' · ' + esc(T('replyTo')) + '</div></div></div>'; }).join('') : '<div class="quiet">' + esc(T('shelfNone')) + '</div>';
-      el('shelf').querySelectorAll('.card[data-ref]').forEach(function(c){ c.addEventListener('click', function(){ loveSheet({ref: c.dataset.ref, what: c.dataset.what}); }); });
+      el('shelf').querySelectorAll('.card[data-ref]').forEach(function(c){ c.addEventListener('click', function(){ SAY.about = {ref: c.dataset.ref, what: c.dataset.what}; show('notes'); }); });
       drawSky(j.items || []);
       if (!j.items || !j.items.length) { box.innerHTML = '<div class="quiet" style="grid-column:1/-1">' + esc(T('noStickers')) + '</div>'; return; }
       j.items.forEach(function(it){
@@ -2054,13 +2298,13 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
   // one report, opened in the sheet — from a sticker or a star
   function openReport(it){
           if (!it.ref) return;
-          el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; el('sheet').classList.add('on');
+          el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('Opening…')) + '</div>'; openSheet();
           api('/report/' + encodeURIComponent(it.ref)).then(function(r){
             if (r.__status !== 200) { el('sheet-body').innerHTML = '<div class="quiet">' + esc(tr('I couldn’t open that one.')) + '</div>'; return; }
             var head = r.mood ? '<div class="rword" style="border-inline-start:3px solid ' + colourOf(r.mood.colour) + '"><span class="w">' + esc(r.mood.word) + '</span><small>' + esc(tr('{p}’s word for it').replace('{p}', pal())) + ' · ' + esc(day(r.at)) + '</small></div>'
                               : '<div class="rword plain">' + esc(tr(r.word)) + '<small>' + esc(tr('what it said')) + ' · ' + esc(day(r.at)) + '</small></div>';
             var ks = (r.capacity ? '<div class="quiet more-said">' + esc(T('room')) + ': <span class="said">' + esc(r.capacity) + '</span></div>' : '') + (r.keepsake ? '<div class="quiet more-said">' + esc(tr('left behind:')) + ' <span class="said">' + esc(r.keepsake) + '</span></div>' : '');
-            el('sheet-body').innerHTML = head + ks + cardsFor(r) + (r.ref || it.ref ? '<div style="text-align:center;margin-top:14px"><button class="btn ghost" type="button" id="mk-mattered">' + esc(T('mattered')) + '</button><div class="checkline" id="mattered-out"></div></div>' : '');
+            el('sheet-body').innerHTML = head + ks + cardsFor(r) + (r.ref || it.ref ? '<div style="text-align:center;margin-top:14px"><button class="btn ghost" type="button" id="mk-mattered">' + esc(T('mattered')) + '</button><div class="checkline" id="mattered-out"></div></div>' : ''); nameSheet();
             var mb = el('mk-mattered'); if (mb) mb.addEventListener('click', function(){ mb.disabled = true; api('/mattered', {ref: it.ref, by: me() || ''}).then(function(x){ el('mattered-out').textContent = (x && x.recorded) ? T('matteredDone') : ((x && (x.refused || x.error)) || tr('That did not work.')); if (!(x && x.recorded)) mb.disabled = false; }); });
           });
           }
@@ -2083,8 +2327,8 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     sv.innerHTML = h + '</svg>';
     sv.querySelectorAll('g.star').forEach(function(g){ g.addEventListener('click', function(){ openReport(items[+g.dataset.i]); }); });
   }
-  el('sheet-x').addEventListener('click', function(){ el('sheet').classList.remove('on'); });
-  el('sheet').addEventListener('click', function(e){ if (e.target === el('sheet')) el('sheet').classList.remove('on'); });
+  el('sheet-x').addEventListener('click', closeSheet);
+  el('sheet').addEventListener('click', function(e){ if (e.target === el('sheet')) closeSheet(); });
 
   el('off').addEventListener('click', function(e){ e.preventDefault(); try { localStorage.removeItem('ring.optin'); } catch (x) {} loadHello(); show('hello'); });
 

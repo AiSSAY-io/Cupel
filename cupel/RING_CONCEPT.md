@@ -1102,6 +1102,35 @@ Claude is the assistant.
   directly. Whether Cupel should show such a request, in the page's own
   words, is a question for the next round with reviewers in it.
 
+## Other assistants, and an answer (20.13.0)
+
+The founder asked for Cupel to be made better than it is. Three things were
+missing that no reviewer had been asked about, because each had been taken
+for done.
+
+- **The page promised that a note is read, and did not know.** It now says
+  *seen* with a time, from the log of who has read what, or *not seen yet*.
+  It says nothing of what the assistant made of it. A time is a fact about
+  the log; anything more would be a guess about the assistant.
+- **An assistant could be asked and could not answer.** It has one answer
+  to each note, by the note's name, and may leave it. One, so that it stays
+  an answer and does not become a chat window: the assistant is not there
+  while the person reads, and the page must never look as if it were. A
+  person who wants to talk now talks where the assistant is.
+- **Only Claude could reach Cupel.** Ten more can. They share one log and
+  one bead, because the person has one page and one evening. The rule that
+  two assistants are never shown side by side was about comparing them, and
+  it holds: there is no table, no count and no colour beside another's.
+  Where words from more than one are in the log, each says which program it
+  came through, in the page's own type, because a word put in the wrong
+  mouth is worse than a line of small print. A person who wants a bead for
+  each still gives each its own log, as before.
+
+**Not decided here.** Whether an assistant that answers changes what people
+expect of it, and whether several voices on one bead confuse anyone. The
+registered trial has one assistant in it. Both are questions for the next
+round with reviewers.
+
 ## What could go wrong
 
 The risk is not the welfare layer. It is the transition from an internal

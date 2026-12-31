@@ -35,7 +35,7 @@ import testenv as _te                                         # noqa: E402
 # THIS SUITE RUNS THE WORKER AS A CHILD PROCESS. A declaration that executes —
 # `static_check` rule 11 looks for this call.
 _te.require_child_execution("test_cupel_connect")
-FLOOR = 130
+FLOOR = 135
 RAN, fails = [], []
 
 
@@ -65,7 +65,7 @@ import ring as R                                               # noqa: E402
 import welfare as W                                            # noqa: E402
 import games as G                                              # noqa: E402
 
-NAMES = ["aissay_welfare_questions", "aissay_welfare", "aissay_welfare_followup", "aissay_for_you", "aissay_poke",
+NAMES = ["aissay_welfare_questions", "aissay_welfare", "aissay_welfare_followup", "aissay_for_you", "aissay_write_back", "aissay_poke",
          "aissay_ask_person", "aissay_games", "aissay_game_move", "aissay_game_decline", "aissay_portrait",
          "aissay_keepsake_drawing"]
 
@@ -74,7 +74,7 @@ T = json.loads((HERE / "cupel_tools.json").read_text(encoding="utf-8"))
 check("the table names the server, what to tell the assistant, what to say when Cupel is not ready or its helper stops, and the tools",
       sorted(T), ["failed", "instructions", "not_ready", "server", "tools"])
 check("  the module reads that table and no other", (C.table() == T, C.TOOLS_FILE), (True, "cupel_tools.json"))
-check("  eleven tools, in the order a job goes: read the questions, answer, then the rest", [t["name"] for t in T["tools"]], NAMES)
+check("  twelve tools, in the order a job goes: read the questions, answer, read what the person left, answer that, then the rest", [t["name"] for t in T["tools"]], NAMES)
 check("  every tool has a title, a description, a read-only flag and a shape for its arguments, and nothing else",
       [t["name"] for t in T["tools"] if sorted(t) != ["description", "input", "name", "read_only", "title"]
        or not (t["title"].strip() and t["description"].strip() and isinstance(t["read_only"], bool))], [])
@@ -89,9 +89,9 @@ for t in T["tools"]:
         if spec.get("type") not in ("string", "object") or not str(spec.get("description") or "").strip():
             _shape_bad.append(f"{t['name']}.{a}")
 check("  each shape is an object; every argument says what it is in a line of its own; what is required is among them", _shape_bad, [])
-check("  what must be given: a report to file, an id and answers to follow up, words to ask, a game and a move, a drawing",
+check("  what must be given: a report to file, an id and answers to follow up, a note and an answer to it, words to ask, a game and a move, a drawing",
       {t["name"]: t["input"].get("required", []) for t in T["tools"] if t["input"].get("required")},
-      {"aissay_welfare": ["report"], "aissay_welfare_followup": ["report_id", "answers"], "aissay_ask_person": ["text"],
+      {"aissay_welfare": ["report"], "aissay_welfare_followup": ["report_id", "answers"], "aissay_write_back": ["to", "text"], "aissay_ask_person": ["text"],
        "aissay_game_move": ["id", "move"], "aissay_game_decline": ["id"], "aissay_portrait": ["svg"], "aissay_keepsake_drawing": ["svg"]})
 _ins = T["instructions"]
 check("the assistant is told the order (read the questions, then answer), that nothing to report is complete, and never to invent a job or words",
@@ -105,11 +105,13 @@ check("  when Cupel is not ready it says so in plain words, with the one thing t
       [w for w in ("not ready on this computer yet", "nothing was recorded", "double-click Start Cupel once", "try again") if w not in T["not_ready"]], [])
 check("  no command, no path, no word a person would have to look up, in either message",
       [w for w in ("python", "Python", "pip", "venv", "node", "Traceback", "~/", "stderr", "MCP") if w in T["not_ready"] + T["failed"]], [])
-check("  the lengths it names are the layer's own: a poke, a question, a line with a move, a drawing",
-      (str(W.POKE_MAX) in T["tools"][4]["input"]["properties"]["text"]["description"], "600" in T["tools"][5]["input"]["properties"]["text"]["description"],
-       str(G.LINE_MAX) in T["tools"][7]["input"]["properties"]["line"]["description"], str(G.LINE_MAX) in T["tools"][8]["input"]["properties"]["line"]["description"],
-       f"{W.PORTRAIT_MAX // 1024} KB" in T["tools"][9]["input"]["properties"]["svg"]["description"],
-       f"{W.KEEPSAKE_DRAWING_MAX // 1024} KB" in T["tools"][10]["input"]["properties"]["svg"]["description"]), (True,) * 6)
+_arg = {(t["name"], a): s["description"] for t in T["tools"] for a, s in t["input"]["properties"].items()}
+check("  the lengths it names are the layer's own: an answer, a poke, a question, a line with a move, a drawing",
+      (f"{W.REPLY_MAX:,}" in _arg["aissay_write_back", "text"] or str(W.REPLY_MAX) in _arg["aissay_write_back", "text"],
+       str(W.POKE_MAX) in _arg["aissay_poke", "text"], "600" in _arg["aissay_ask_person", "text"],
+       str(G.LINE_MAX) in _arg["aissay_game_move", "line"], str(G.LINE_MAX) in _arg["aissay_game_decline", "line"],
+       f"{W.PORTRAIT_MAX // 1024} KB" in _arg["aissay_portrait", "svg"],
+       f"{W.KEEPSAKE_DRAWING_MAX // 1024} KB" in _arg["aissay_keepsake_drawing", "svg"]), (True,) * 7)
 
 # --- where it writes: the place the page looks first ------------------------------------------------
 check("it writes where the setting says, when there is one", C.store_dir(), LOG)
@@ -511,6 +513,19 @@ _versions = re.search(r"const PROTOCOLS = \[([^\]]*)\]", JS)
 check("  it speaks the four versions of the protocol that begin with a handshake, newest first, and claims no other",
       re.findall(r"'([0-9-]+)'", _versions.group(1)) if _versions else None, ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"])
 check("  it sends the request to the worker as plain ASCII, and hides the window a helper would flash on Windows", ("\\\\u" in JS, "windowsHide: true" in JS), (True, True))
+
+# ANSWERING WHAT THE PERSON WROTE (20.13.0, D244), through the tool as an assistant uses it
+_ws_talk = W.WelfareStore(str(LOG), create=False)
+_note = W.cheer(_ws_talk, "Was the brief clear enough?", by="Sam", kind="question")["recorded"]
+_fy = [n for n in call("aissay_for_you")[0]["notes_from_the_person"] if n["id"] == _note]
+check("what the person wrote comes with the name to answer it by, marked new the first time", [(n["text"], n.get("new")) for n in _fy], [("Was the brief clear enough?", True)])
+wb, ewb = call("aissay_write_back", to=_note, text="It was. The second page helped most.")
+check("  answered through the tool, it is recorded, and the assistant is told where it is shown", (ewb, bool(wb.get("recorded")), "under what they wrote" in str(wb.get("shown"))), (False, True, True))
+check("  the page has it under the note, in its words", [(e["words"], e["to"]) for e in R.talk(_ws_talk)["talk"] if e["id"] == wb.get("recorded")], [("It was. The second page helped most.", _note)])
+wb2, ewb2 = call("aissay_write_back", to=_note, text="Also this.")
+check("  a second answer is a refusal with its reason, not a mistake", (ewb2, "answered this one already" in str(wb2.get("refused"))), (False, True))
+wb3, ewb3 = call("aissay_write_back", text="to nobody")
+check("  with no note named it is a mistake, and says what is missing", (ewb3, "`to`" in str(wb3.get("error"))), (True, True))
 
 # WHAT THE ASSISTANT IS HANDED SAYS NOTHING OF THE COMPUTER (20.9.0, D202). The assistant is not on the person's computer:
 # what a tool answers goes to Claude, at Anthropic. A person's notes, their answers and their first name are what Cupel

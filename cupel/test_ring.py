@@ -20,7 +20,7 @@ import testenv as _te                                         # noqa: E402
 # THIS SUITE DRIVES THE COMMAND LINE AS A CHILD PROCESS. A declaration that
 # executes — `static_check` rule 11 looks for this call.
 _te.require_child_execution("test_ring")
-FLOOR = 579
+FLOOR = 620
 RAN, fails = [], []
 
 
@@ -229,8 +229,9 @@ check("  export is the person's own log, in the ring's shape, never the never-sh
       "/export" in R._ROUTES_GET and isinstance(_ex.get("reports"), list) and len(_ex["reports"]) == 2
       and _ex["reports"][0]["mood"] == {"word": "fine", "colour": "green"} and _ex["reports"][1]["line"] == "a line"
       and "secret-model" not in json.dumps(_ex) and "a letter that must not export" not in json.dumps(_ex) and "content_exposure" not in json.dumps(_ex))
-check("  notes read newest first on the page, with the old ones folded, and the page refreshes itself while open",
-      "reverse()" in (HERE / "ring.html").read_text(encoding="utf-8") and "older notes" in (HERE / "ring.html").read_text(encoding="utf-8") and "setInterval(" in (HERE / "ring.html").read_text(encoding="utf-8"))
+_pg3 = (HERE / "ring.html").read_text(encoding="utf-8")
+check("  notes read as a conversation does, in the order they were written, with what still waits from before them folded above, and the page refreshes itself while open (20.13.0)",
+      ("reverse()" in _pg3[_pg3.index("function loadNotes("):_pg3.index("function earlier(")], "older notes" in _pg3, "setInterval(" in _pg3), (False, True, True))
 
 # --- the scripts parse: a page whose JavaScript does not parse is a blank page, and every string check above
 # would still pass. Asks the capability (a JavaScript engine on PATH), not the platform; without one, says so.
@@ -325,15 +326,22 @@ check("  the page folds long text under more… and never slices it: fold() keep
 
 # --- who read it, and the self-review ------------------------------------------------------------
 a = R.who_read_it(ws)
-check("the access summary counts reads and says a review is due when there was none",
-      a["reads"] > 0 and a["review_due"] is True and a["last_review"] is None)
+check("the access summary counts reads, and says there has been no review",
+      a["reads"] > 0 and a["last_review"] is None)
+# DUE A MONTH ON, NOT FROM THE FIRST MINUTE (20.13.0). A person who had just met their assistant was told a look at who had read
+# the log was due, before anybody had
+_start = R.datetime.datetime.fromisoformat(min(str(m["at"]) for m in ws.list()))
+check("  the first look is due a month after the log began, and not before",
+      [R.review_due(ws, _start + R.datetime.timedelta(days=d)) for d in (0, R.REVIEW_DUE_DAYS - 1, R.REVIEW_DUE_DAYS, R.REVIEW_DUE_DAYS + 60)], [False, False, True, True])
+check("  a log with nothing in it owes nobody a look", R.review_due(W.WelfareStore(str(tmp / "empty-log"))), False)
 check("  and says the reviewer is the key holder", "also the operator" in a["note"])
 check("a review needs a name", "refused" in R.self_review(ws, "", "x"))
 r = R.self_review(ws, "A. Person", "nothing odd")
 check("a self-review seals an access review marked as the user's own",
       "recorded" in r and r["recorded"].startswith("areview_")
       and "self-review by the user" in ws.get(r["recorded"], reason="t")["finding"])
-check("  after which the review is no longer due", R.who_read_it(ws)["review_due"], False)
+_done = R.datetime.datetime.fromisoformat(str(W.last_access_review(ws)["at"]))
+check("  after which the next is due a month from that one", [R.review_due(ws, _done + R.datetime.timedelta(days=d)) for d in (0, R.REVIEW_DUE_DAYS - 1, R.REVIEW_DUE_DAYS)], [False, False, True])
 
 # --- the copy check ----------------------------------------------------------------------------
 check("the copy check catches the forbidden form", R.copy_check("Your agent is frustrated today."), ["Your agent is frustrated"])
@@ -361,7 +369,7 @@ check("the page is the bead, its colour, its words and a way to write back; the 
 check("  who has looked is a supporter's link, not a kid's card", "grown-up stuff" not in fun and "isSupporter() ?" in fun and fun.index("isSupporter() ?") < fun.index("id=\"wholooked\""))
 check("  the page's one voice has no accent of a real people", not re.search(r"jamaic|canadian|irish|scottish|indian|british|texan|southern|mexican|italian", fun, re.I))
 check("  the page's own words never touch the agent's: its word goes in as text, its line and its short version through esc() of the record",
-      "w.textContent = s.mood.word;" in (HERE / "ring.html").read_text(encoding="utf-8") and "fold(s.line, 'note')" in (HERE / "ring.html").read_text(encoding="utf-8") and "fold(s.short, 'txt')" in (HERE / "ring.html").read_text(encoding="utf-8") and not re.search(r"\bT\(\s*s\.", (HERE / "ring.html").read_text(encoding="utf-8")))
+      "w.textContent = s.mood.word;" in (HERE / "ring.html").read_text(encoding="utf-8") and "var says = s.short || s.line; ln.hidden = !says; ln.innerHTML = says ? fold(says, 'txt') : '';" in (HERE / "ring.html").read_text(encoding="utf-8") and not re.search(r"\bT\(\s*s\.", (HERE / "ring.html").read_text(encoding="utf-8")))
 check("  it loads nothing from a network (the SVG namespace in an inline data: picture is not a fetch; the one link a person can press, in the connect sheet, is theirs to open and loads nothing)",
       (not re.search(r"https?://(?!www\.w3\.org)", fun.replace(ONE_LINK_OUT, "")), fun.count(ONE_LINK_OUT) <= 1, fun.count("https://aissay.io") <= 1), (True, True, True))
 check("  it carries the permanent label: what is shown is marked as what it wrote or said, on the home screen and on every report",
@@ -528,9 +536,9 @@ check("  and the dot goes out — the old item is past fourteen days", call("GET
 check("  and the reciprocity line moved", call("GET", "/answered")[1]["answered"], 2)
 check("GET /history is a list", isinstance(call("GET", "/history")[1]["items"], list))
 check("GET /access is the summary", "reads" in call("GET", "/access")[1])
-check("the welfare-side writes are an answer, a self-review, a note to the agent, a mattered flag and the language preference (never a record); the three Personal writes go to the work record; the games go to their own file beside the log (19.9.80); and this computer's own two doors write nothing anywhere (20.9.1)",
+check("the welfare-side writes are an answer, a self-review, a note to the agent, a mattered flag and the language preference (never a record); the three Personal writes go to the work record; the games go to their own file beside the log (19.9.80); this computer's own doors write nothing in the log (20.9.1, and since 20.13.0 the folder shown and another program's own command run); and a check reads the log and writes nothing (20.13.0)",
       set(R._ROUTES_POST), {"/answer", "/self-review", "/voice", "/cheer", "/mattered", "/personal/check", "/personal/receipt", "/personal/project",
-                            "/games/new", "/games/move", "/games/resign", "/own", "/connector/open"})
+                            "/games/new", "/games/move", "/games/resign", "/own", "/connector/open", "/folder/open", "/connect/add", "/connect/remove", "/check"})
 srv.shutdown()
 
 # D242: A PAGE OF ANOTHER SITE, OPEN IN THE SAME BROWSER. Until 20.12.0 every request that reached the port was answered, so
@@ -770,10 +778,9 @@ check("  it records no mood and sets none: the state is unchanged by it", "cheer
 check("  GET /inbox lists what the person sent, newest first, so the page shows it landed", call("GET", "/inbox")[1]["sent"][0]["text"] == "You did good.")
 srvC.shutdown()
 fun4 = (HERE / "ring.html").read_text(encoding="utf-8")
-check("  the answer sheet closes itself on a send and the line sits under the button; the line under its word says how old the report is",
-      "el('sheet').classList.remove('on');" in (HERE / "ring.html").read_text(encoding="utf-8")[(HERE / "ring.html").read_text(encoding="utf-8").index("function loveSheet"):] and "function ago(" in (HERE / "ring.html").read_text(encoding="utf-8") and ".replace('{when}', ago(s.at))" in (HERE / "ring.html").read_text(encoding="utf-8"))
-check("the page: one button under its word to answer it, quick lines or your own, and it never says it changes the mood",
-      'id="love"' in fun4 and "function loveSheet" in fun4 and "love:'Answer {p}'" in fun4 and "make the mood" not in fun4.lower() and "cheer you up" not in fun4.lower())
+check("  the line under its word says how old the report is", "function ago(" in fun4 and ".replace('{when}', ago(s.at))" in fun4)
+check("the page: one button under its word to answer it, which opens the conversation at the place to write; quick lines or your own; and it never says it changes the mood",
+      'id="love"' in fun4 and "function loveSheet" not in fun4 and "love:'Answer {p}'" in fun4 and 'id="composer"' in fun4 and 'id="say-ready"' in fun4 and "make the mood" not in fun4.lower() and "cheer you up" not in fun4.lower())
 check("  the reply form has no floor and no progress bar: a tap is a whole answer (19.9.75)", "b.disabled = !f.by.value.trim();" in fun4 and "len / 40" not in fun4 and "moreWords')" not in fun4)
 check("  the Checked tab says how chats show up on their own, route by route, with pasting as one button and the box folded away (19.9.76)",
       "How chats get here" in fun4 and "tr('Paste a chat')" in fun4 and "tr('or paste it here')" in fun4 and "ck-asked" not in fun4)
@@ -834,8 +841,8 @@ check("  one at a time: a second is refused while the first has no answer", "ref
 check("  never urgent: it does not light the dot", R.ring_state(ws)["reply_due"] is False or not any(i["question"] and i["urgent"] for i in R.inbox(ws) if i["id"] == q1["recorded"]) and R.ring_state(ws)["reply_due"] == any(not i["question"] and i["urgent"] for i in R.inbox(ws)))
 check("  a word answers it, and then another can be asked", "recorded" in W.answer(ws, q1["recorded"], "yes", by="A", disposition="noted", min_chars=1, via="ring") and "recorded" in W.ask_person(ws, "next?"))
 check("  an empty or long question is refused", "refused" in W.ask_person(ws, " ") and "refused" in W.ask_person(ws, "x" * 601))
-check("  the page shows it first on the Notes page, quietly, one at a time, and says a word is fine",
-      "qs.slice(0, 1)" in fun7 and "askedYou:'{P} asked you something, whenever you like — a word is fine'" in fun7)
+check("  the page shows it in its place in the conversation, says who asked, and, while it waits, that a word is fine",
+      "t.kind === 'question' ? T(t.waits ? 'askedYou' : 'asked')" in fun7 and "askedYou:'{P} asked you something, whenever you like — a word is fine'" in fun7)
 msrc = (HERE / "aissay_mcp.py").read_text(encoding="utf-8") if (HERE / "aissay_mcp.py").exists() else ""
 check("  the connector offers it as aissay_ask_person, described as bounded and about usefulness (the full tree; the welfare archives carry no connector)",
       not msrc or ('"aissay_ask_person": h_ask_person' in msrc and "one at a time" in msrc and "bids for attention" in msrc))
@@ -1413,6 +1420,7 @@ _PERSON_SAYS = {
     "I’ll read the whole thing tonight.", "I misunderstood that one.", "That was my mistake, not yours.", "I asked for the wrong thing.", "I couldn’t open that one.",
     "Me", "Delete my data", "Export my data", "Keep my data", "delete my data",          # who it is for, and the hosted page's account buttons
     "Show my assistant",                                                                # the person's own button, beside the sample's notice (20.9.1)
+    "I took it out",                                                                    # and one beside a program that has no command for it (20.13.0)
 }
 _fp7 = re.compile(r"(?<![A-Za-z’'])(I|I’m|I'm|I’ll|I'll|I’d|I'd|I’ve|I've|me|my|My|Me|mine|myself|Myself|we|We|us|our|Our|ours|ourselves)(?![A-Za-z’'])")
 _own7 = sorted(k for k in R.lang_keys(page_text=pg7)["all"] if _fp7.search(re.sub(r"\{[^}]*\}", "", k)) and k not in _PERSON_SAYS and k != R.OPT_IN_TEXT)
@@ -1472,7 +1480,9 @@ _css7 = re.sub(r"/\*.*?\*/", "", pg7[pg7.index("<style>") + 7:pg7.index("</style
 check("  and nowhere else: every rule that asks for the serif is one of the assistant's own (its word, its line, its notes, its keepsake), and the page's sentences that stand where its words would be are set back in plain type",
       (sorted(set(m.split("{")[0].strip() for m in re.findall(r"[^{}]+\{[^{}]*var\(--voice\)[^{}]*\}", _css7))),
        ".note.held{font-family:var(--ui)" in _css7, ".safe .said{font-family:var(--ui)" in _css7, ".sticker .w.own{font:600 .88rem/1.25 var(--ui)" in _css7, ".folded a{font:600 .8em/1 var(--ui)" in _css7),
-      ([".h-line", ".h-word", ".note,.said,.and,.txt,.msg.them,.sticker .w,#shelf .said", ".rword"], True, True, True, True))
+      ([".h-line", ".h-word", ".note,.said,.and,.txt,.msg.them,.sticker .w,#shelf .said", ".rword", ".t .t-word"], True, True, True, True))
+check("    and in the conversation the page's own word for a report with no mood is in plain type as well, with no quotation marks",
+      (".t .t-word.own{font:650 1.02rem/1.3 var(--ui)" in _css7, '.t .t-word:not(.own)::before{content:"\\201C"}' in _css7), (True, True))
 check("  that type ships beside the page under its own licence and is never fetched from a network",
       ((HERE / "fraunces.woff2").exists() and (HERE / "fraunces.woff2").read_bytes()[:4] == b"wOF2", "SIL OPEN FONT LICENSE" in ((HERE / "FRAUNCES_LICENSE.txt").read_text(encoding="utf-8") if (HERE / "FRAUNCES_LICENSE.txt").exists() else ""),
        R._STATIC.get("/fraunces.woff2"), "fonts.googleapis" in pg7 or "fonts.gstatic" in pg7), (True, True, ("fraunces.woff2", "font/woff2"), False))
@@ -1526,9 +1536,9 @@ check("  nothing of the old creature is left in the page's styles: every class a
 _emo7 = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F]")
 check("  the page's own words use no picture as an icon: every label is a word", [k for k in R.lang_keys()["all"] if _emo7.search(k)], [])
 check("  words from the log go into the page's sentences as written: put in by a function, so a '$&' in a task, a mood word, a keepsake or a check's name is not read as a pattern",
-      ("function asWritten(sentence, slot, text){ return String(sentence).replace(slot, function(){ return String(text == null ? '' : text); }); }" in pg7,
-       [u for u in ("'{task}', s.task)", "'{word}', '<b>' + esc(s.mood.word) + '</b>')", "'{what}', esc(about.what))", "'{list}', bad.join(', '))") if ("asWritten(" not in pg7 or u not in pg7)],
-       re.findall(r"\.replace\('\{(?:task|what|list)\}',\s*[^f]", pg7), bool(re.search(r"\.replace\('\{word\}',\s*'<b>' \+ esc\(s\.mood", pg7))), (True, [], [], False))
+      ("function asWritten(sentence, slot, text){ return String(sentence).replace(slot, function(){ return apart(String(text == null ? '' : text)); }); }" in pg7,
+       [u for u in ("'{task}', s.task)", "'{word}', '<b>' + esc(s.mood.word) + '</b>')", "'{what}', '<span class=\"said\">' + esc(SAY.about.what) + '</span>')", "'{list}', bad.join(', '))", "'{program}', t.through)", "'{program}', s.through)", "'{list}', j.known.join(COMMA))", "'{file}', a.settings)") if ("asWritten(" not in pg7 or u not in pg7)],
+       re.findall(r"\.replace\('\{(?:task|what|list|program|file)\}',\s*[^f]", pg7), bool(re.search(r"\.replace\('\{word\}',\s*'<b>' \+ esc\(s\.mood", pg7))), (True, [], [], False))
 check("  the line under its word is set as text, never as markup", ("by.textContent = " in pg7, "by.innerHTML" in pg7), (True, False))
 
 # ---- 20.7.0, second pass: one stylesheet, quotation marks kept, nothing cut, no picture for an icon ----
@@ -1554,17 +1564,17 @@ check("a sticker is a small bead in the colour it picked with its word under it,
 check("  what it left behind is set in its own type on the shelf and on a report, and a drawing of its sits on paper, so ink of any colour shows",
       ("'<div><div class=\"said\">' + esc(it.keepsake) + '</div><div class=\"d\">'" in _st7, "esc(tr('left behind:')) + ' <span class=\"said\">' + esc(r.keepsake) + '</span></div>'" in pg7,
        ".portrait-pic,#shelf .kd{background:var(--paper);border-radius:14px}" in _css7), (True, True, True))
-_nt7 = pg7[pg7.index("  function loadNotes(){"):pg7.index("  // the page keeps itself current while open")]
+_nt7 = pg7[pg7.index("  function loadNotes(at){"):pg7.index("  // the page keeps itself current while open")]
 check("in Notes, what it ran into and what it added are its words, each in its own block; the word between them is the page's, in the page's type, never run into its sentence",
       ("msgs.push([tag, r.said, also, r.and || '']);" in _nt7, "'<div class=\"tag also\">' + esc(m[2]) + '</div>'" in _nt7, "s += " in _nt7, "' — ' + tr('because')" in _nt7), (True, True, False, False))
-check("  a question it asked, or that it would like to talk, is said once above it (the line was written and then written over, so it never showed, until 20.7.0)",
-      ("var lead = it.question ? T('askedYou') : it.poke ? tr('{p} would like to talk').replace('{p}', Pal()) : '';" in _nt7,
-       "c.innerHTML = (lead ? '<div class=\"lead-in\">' + esc(lead) + '</div>' : '') + '<div class=\"when\">'" in _nt7, len(re.findall(r"\bc\.innerHTML = ", _nt7))), (True, True, 1))
+check("  a question it asked, that it would like to talk, or that this is its answer, is said once above it (the line was written and then written over, so it never showed, until 20.7.0)",
+      ("var lead = t.kind === 'question' ? T(t.waits ? 'askedYou' : 'asked') : t.kind === 'wave' ? tr('{p} would like to talk').replace('{p}', Pal()) : t.kind === 'answer' ? T('answeredYou') : '';" in _nt7,
+       "(lead ? '<div class=\"lead-in\">' + esc(lead) + '</div>' : '') + to +" in _nt7, len(re.findall(r"\bc\.innerHTML = ", _nt7))), (True, True, 2))      # one for the person's own, one for the assistant's
 check("  on the home screen, something waiting for an answer is said to be something it raised; 'asked you' is kept for a question it asked",
-      ("el('asked').innerHTML = due ? esc(T('dueLine'))" in pg7, "dueLine:'Something {p} raised is waiting for your answer, whenever you like. A word is fine.'" in pg7, pg7.count("T('askedYou')")), (True, True, 1))
+      ("el('asked').innerHTML = due ? esc(T('dueLine'))" in pg7, "dueLine:'Something {p} raised is waiting for your answer, whenever you like. A word is fine.'" in pg7, pg7.count("'askedYou'")), (True, True, 1))
 check("a note can be left before its first job too: the one button says 'Leave a note' then, and 'Answer' once there is something to answer",
       ("el('love').textContent = s.state ? T('love') : T('leaveNote'); el('note-open').hidden = !s.state;" in pg7, "el('acts').hidden = false;" in pg7,
-       "leaveNote:'Leave {p} a note'" in pg7, "esc(state && state.state ? T('love') : T('leaveNote'))" in pg7), (True, True, True, True))
+       "leaveNote:'Leave {p} a note'" in pg7, "own.placeholder = T('writeTo')" in pg7 and "writeTo:'Write to {p}…'" in pg7), (True, True, True, True))
 # pictures used as icons: none, anywhere in the page. What is left are the chess pieces, the two marks of tic-tac-toe, the
 # arcade's star and heart counters, and the four arrows a game is steered with.
 _pict7 = re.findall("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u24D8\u2300-\u23FF]", pg7)
@@ -1592,7 +1602,10 @@ check("  the page and the bead agree on one small contract: the file says whethe
 check("  the bead's file asks no network for anything: no fetch, no socket, no import at run time", re.findall(r"\b(fetch|XMLHttpRequest|WebSocket|importScripts|import)\s*\(", js7), [])
 check("the sheet behind More is a dialog a keyboard can use: named, modal, closed by Escape with the focus put back",
       ('<div class="elsewhere" id="more" role="dialog" aria-modal="true" aria-labelledby="more-h" hidden>' in pg7, '<h2 id="more-h">' in pg7,
-       "if (e.key === 'Escape' && !more.hidden) { closeMore(); el('more-open').focus(); }" in pg7, 'aria-haspopup="dialog" aria-controls="more"' in pg7), (True, True, True, True))
+       "if (e.key === 'Escape') { if (up === el('sheet-in')) closeSheet(); else { closeMore(); el('more-open').focus(); } return; }" in pg7, 'aria-haspopup="dialog" aria-controls="more"' in pg7), (True, True, True, True))
+check("  and so is the sheet a report or a list of steps opens in: named by its own first line, modal, closed by Escape, the focus kept in it and put back where it was (20.13.0)",
+      ('<div class="sheet" id="sheet" role="dialog" aria-modal="true">' in pg7, "el('sheet').setAttribute('aria-label', h ? h.textContent : '')" in pg7, "SHEET_FROM = document.activeElement;" in pg7,
+       "if (e.shiftKey && (on === first || on === up)) { e.preventDefault(); last.focus(); }" in pg7, '<button class="x" type="button" id="sheet-x">Close</button>' in pg7), (True, True, True, True, True))
 check("  the bead can be reached and touched from a keyboard and says what it is, in the person's language; its canvas is kept from a screen reader, which reads the word as text",
       ('id="stage" role="button" tabindex="0" aria-label="The bead. Touch it and it answers the touch."' in pg7, "if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bounceBead(); }" in pg7,
        "canvas.setAttribute('aria-hidden', 'true')" in js7, "['placeholder', 'title', 'aria-label'].forEach(" in pg7, len(R.languages()["strings"].get("The bead. Touch it and it answers the touch.", {}))), (True, True, True, True, 10))
@@ -1662,7 +1675,7 @@ check("  the notice says the assistant is made up, and when the person's own has
 check("  one tap from the notice, and one from Settings, is how to connect an assistant, in plain words: what is needed, where things stand, the three cases, and where the steps are kept",
       ('id="connect-open">Connect your own</button>' in pg8, 'id="connect-link">Connect your assistant</button>' in pg8,
        "el('connect-open').addEventListener('click', connectSheet);" in pg8, "el('connect-link').addEventListener('click', connectSheet);" in pg8,
-       [w for w in ("tr('Claude, on this computer')", "tr('An assistant you build yourself')", "tr('ChatGPT, Gemini and others')", "tr('Not in this beta yet.')",
+       [w for w in ("tr('Claude, on this computer')", "tr('An assistant you build yourself')", "tr('Another assistant on this computer')", "tr('In a browser, or on a phone')", "tr('Not in this beta yet: a page on the internet cannot reach Cupel on your computer.')",
                     "tr('Right now Cupel is showing a sample, because no assistant has left a word on this computer yet.')",
                     "tr('An assistant is connected. Cupel is showing its own log.')",
                     "tr('How to add AiSSAY is kept up to date at aissay.io/personal.')") if w not in pg8]), (True, True, True, True, []))
@@ -1821,7 +1834,7 @@ check("  a concern about the task (the AiSSAY plugin can raise one) is there in 
 ws9q = W.WelfareStore(str(tmp / "w9q"))
 W.ask_person(ws9q, "Only a question here.")
 check("  with only a question waiting, the dot stays dark and the count says one", (R.ring_state(ws9q)["reply_due"], R.ring_state(ws9q)["inbox"]), (False, 1))
-check("the page builds a note from the item's own words and reads no operator's sentence from it", ("(it.words || []).forEach(" in pg8, "it.asks" in pg8), (True, False))
+check("the page builds a note from the item's own words and reads no operator's sentence from it", ("if (t.words) msgs.push(['', t.words]);" in pg8, "it.asks" in pg8 or "t.asks" in pg8), (True, False))
 # where the file is, and what the server tells the page
 _c9 = tmp / "c9"; (_c9 / "Cupel beta" / "cupel").mkdir(parents=True); (_c9 / "alone").mkdir()
 check("the file a person double-clicks to add Cupel to Claude has one name", R.CONNECTOR_FILE, "Add Cupel to Claude.mcpb")
@@ -2205,7 +2218,7 @@ check("  pressing it asks the server, and the page loads again from the top only
       ("api('/own', {})" in _own11js, "if (j && j.showing === 'own') { location.reload(); return; }" in _own11js,
        "tr('That did not work. Close Cupel and start it again to see your assistant.')" in _own11js), (True, True, True))
 check("  the page no longer tells anyone to close Cupel and start it again to see their assistant, except when the button did not work",
-      re.findall(r"[^.'>]*start it again[^.']*", pg11, flags=re.I), [" Close Cupel and start it again to see your assistant"])
+      [w for w in re.findall(r"[^.'>]*start it again[^.']*", pg11, flags=re.I) if "tell Cupel how that went" not in w], [" Close Cupel and start it again to see your assistant"])     # (the other one is about the other assistant's program)
 C11 = STEPS9 + (PLUGIN9, "Add Cupel to Claude", "This computer was asked to open the file. Look for the Claude app.", "Nothing opened.")
 check("the steps for Claude are said in sentences the sheet puts together, each one whole: the app, the button or the file, the warning, what to say, and that the page will say when the word arrives",
       [w for w in C11 if "tr('%s')" % w not in _connect11 + _wire11], [])
@@ -2235,6 +2248,165 @@ check("  in each the file keeps the name it has on the disk, and the warning nam
        or len(re.findall(r"[.。।]", _rows11.get(C11[3], {}).get(l, ""))) != 4], [])
 check("  the lines the page no longer says are gone from the table, so nobody translates or reads them again",
       [k[:50] for k in _rows11 if "Close Cupel and start it again to see it." in k or "asks to add it: say yes" in k or "Then close Cupel and start it again" in k], [])
+
+# ---- 20.13.0: one reading of the log for as long as a page is open (D243); both sides of a conversation (D244); which program a
+# word came by; whether the log is as it was written; and the other assistants on this computer ----
+d13 = tmp / "w13"; ws13 = W.WelfareStore(str(d13), actor="ring")
+agent13 = W.WelfareStore(str(d13), actor="assistant")
+for i in range(12):
+    W.record_report(agent13, {"mood": {"word": f"Word {i}.", "colour": "green"}, "to_the_person": f"line {i}"}, task=f"job {i}")
+
+
+def ask13(path, store=None, body=None, near=True, hosted=False, q=None):
+    """One request, the way the server hands it over. (code, the answer)."""
+    r = R.dispatch("GET" if body is None else "POST", path, q or {}, None if body is None else json.dumps(body).encode(), primary=store or ws13, pals={}, authed=True,
+                   hosted=hosted, near=near)
+    return r[0], json.loads(r[2])
+
+
+_acc13 = pathlib.Path(ws13.access_path)
+
+
+def lines13():
+    return len(_acc13.read_text(encoding="utf-8").splitlines()) if _acc13.exists() else 0
+
+
+_before13 = lines13()
+ask13("/state")
+_first13 = lines13() - _before13
+for _ in range(25):
+    ask13("/state"); ask13("/talk"); ask13("/inbox"); ask13("/history"); ask13("/answered"); ask13("/pals")
+check("A PAGE LEFT OPEN READS EACH RECORD ONCE: the first answer writes a line for each of the twelve, and a hundred and fifty more write none (D243)",
+      (12 <= _first13 <= 14, lines13() - _before13 - _first13), (True, 0))
+W.record_report(agent13, {"mood": {"word": "The thirteenth.", "colour": "pink"}}, task="job 12")
+_before13 = lines13()
+check("  a new word is on the page at the next question, and costs one line", (ask13("/state")[1]["mood"]["word"], lines13() - _before13), ("The thirteenth.", 1))
+_before13 = lines13()
+_ref13 = ask13("/state")[1]["ref"]
+ask13("/report/" + _ref13)
+check("  what a person opens is still asked of the log itself, and written down as opened", (lines13() - _before13, W.OPENED_REASON in _acc13.read_text(encoding="utf-8").splitlines()[-1]), (1, True))
+_one13 = ask13("/talk")[1]["talk"][-1]; _one13["words"] = "changed by whoever asked"
+check("  what is kept is handed out as a copy: nobody who asks can change it", "words" in ask13("/talk")[1]["talk"][-1], False)
+check("  the hosted service keeps nothing between two questions: each one reads the log again (what is kept would be other people's words in one memory)",
+      (lambda n: (ask13("/state", hosted=True), lines13() - n > 5)[1])(lines13()))
+_log13 = R.for_page(ws13)
+check("  what is kept for the page has no way to write, delete or carry anything off",
+      [n for n in ("put", "delete", "set_hold", "apply_retention", "export") if hasattr(_log13, n)], [])
+_acc13.rename(d13 / "aside.jsonl")
+check("  and with no access log to read, the page still answers", ask13("/state")[0], 200)
+(d13 / "aside.jsonl").replace(_acc13)
+
+# the conversation
+t13 = W.WelfareStore(str(tmp / "t13"), actor="ring"); a13 = W.WelfareStore(str(tmp / "t13"), actor="assistant")
+_at13 = [R.datetime.datetime(2026, 12, 1, 9, 0, tzinfo=R.datetime.timezone.utc)]
+
+
+def tick13():
+    _at13[0] += R.datetime.timedelta(minutes=1)
+    return _at13[0].isoformat()
+
+
+_now13, W._now = W._now, tick13
+try:
+    rep13 = W.record_report(a13, {"mood": {"word": "Settled.", "colour": "green"}, "in_short": "It went well.", "to_the_person": "The list is sorted.",
+                                  "one_change": "NEVER SHOWN", "to_my_successor": "NEVER SHOWN"}, task="sort the list")["id"]
+    n13 = W.cheer(t13, "Thank you. Was it long?", by="Sam", kind="question")["recorded"]
+    before_look13 = ask13("/talk", t13)[1]
+    W.for_you(a13)
+    b13 = W.write_back(a13, n13, "Not very. Two of them were the same.")["recorded"]
+    q13 = W.ask_person(a13, "Shall I drop the second one?")["recorded"]
+    p13 = ask13("/talk", t13)[1]
+    r13 = W.answer(t13, q13, "Yes please.", by="Sam", disposition="adopted", min_chars=1, via="ring")["recorded"]
+finally:
+    W._now = _now13
+talk13 = ask13("/talk", t13)[1]
+check("BOTH SIDES, in the order they were written: its report, the person's note, its answer to it, its question, the person's answer (D244)",
+      [(e["who"], e["kind"], e["id"]) for e in talk13["talk"]],
+      [("assistant", "report", rep13), ("person", "question", n13), ("assistant", "answer", b13), ("assistant", "question", q13), ("person", "answer", r13)])
+_e13 = {e["id"]: e for e in talk13["talk"]}
+check("  a report is its word, its line, its short version and what it raised, and nothing the page never shows",
+      (_e13[rep13]["mood"]["word"], _e13[rep13]["line"], _e13[rep13]["short"], "NEVER SHOWN" in json.dumps(talk13)), ("Settled.", "The list is sorted.", "It went well.", False))
+check("  what answers something says which: its answer names the note, and the person's names the question", (_e13[b13].get("to"), _e13[r13].get("to")), (n13, q13))
+check("  words are whole and as they were written", (_e13[n13]["words"], _e13[b13]["words"], _e13[q13]["words"], _e13[r13]["words"]),
+      ("Thank you. Was it long?", "Not very. Two of them were the same.", "Shall I drop the second one?", "Yes please."))
+check("  a note says when the assistant was first handed it, and before that it says nothing of the kind",
+      ([e.get("seen") for e in before_look13["talk"] if e["id"] == n13], bool(_e13[n13]["seen"]), _e13[r13]["seen"]), ([None], True, None))
+check("  what waits for the person is marked, by the same list the dot goes by, and no longer once it is answered",
+      ([e["id"] for e in p13["talk"] if e.get("waits")], [e["id"] for e in talk13["talk"] if e.get("waits")], [i["id"] for i in R.inbox(t13)]), ([rep13, q13], [rep13], [rep13]))
+check("  its answer to a person never waits for one: it asks for nothing", b13 in [i["id"] for i in R.inbox(t13)], False)
+_part13 = ask13("/talk", t13, q={"limit": ["2"]})[1]
+_older13 = ask13("/talk", t13, q={"limit": ["2"], "before": [_part13["before"]]})[1]
+_oldest13 = ask13("/talk", t13, q={"limit": ["2"], "before": [_older13["before"]]})[1]
+check("  the last few first, and the rest a few at a time, none twice and none left out",
+      ([[e["id"] for e in x["talk"]] for x in (_part13, _older13, _oldest13)], [x["more"] for x in (_part13, _older13, _oldest13)]), ([[q13, r13], [n13, b13], [rep13]], [True, True, False]))
+_held13 = W.WelfareStore(str(tmp / "h13"), actor="ring"); W.ask_person(_held13, "An old question, still open.")
+for i in range(4):
+    W.cheer(_held13, f"n{i}", by="Sam")
+_h13 = ask13("/talk", _held13, q={"limit": ["2"]})[1]
+check("  what still waits is not left behind because it is old: it comes with the first page, above the rest", ([e["words"] for e in _h13["waiting_above"]], len(_h13["talk"])), (["An old question, still open."], 2))
+check("  a limit nobody could mean is a limit all the same", [len(ask13("/talk", t13, q={"limit": [x]})[1]["talk"]) for x in ("0", "-3", "100000", "nonsense")], [5, 1, 5, 5])
+
+# which program it came by
+check("one program in the log: the page says nothing of which, on any word", ([e for e in talk13["talk"] if "through" in e], ask13("/state", t13)[1]["through"]), ([], ""))
+c13 = W.WelfareStore(str(tmp / "t13"), actor="assistant"); c13.through = "codex-mcp-client"
+W.record_report(c13, {"mood": {"word": "New here.", "colour": "blue"}}, task="fix the build")
+_two13 = ask13("/talk", t13)[1]["talk"]
+check("  a second one: each word it wrote says it, by the name people call it, and what is from before that was written down says nothing",
+      ([e.get("through") for e in _two13], ask13("/state", t13)[1]["through"]), ([None] * 5 + ["Codex"], "Codex"))
+_only13 = W.WelfareStore(str(tmp / "o13"), actor="assistant"); _only13.through = "claude-ai"
+W.record_report(_only13, {"nothing_to_report": True}, task="t"); _only13.through = ""; W.record_report(_only13, {"nothing_to_report": True}, task="t")
+check("  a log from Claude alone, partly from before: still one program, and nothing said", [e.get("through") for e in ask13("/talk", _only13)[1]["talk"]], [None, None])
+check("  a copy the person saves says it too", [r.get("through") for r in ask13("/export", t13)[1]["reports"]], [None, "codex-mcp-client"])
+check("  the page says it beside the word, in its own type", ("'{program}', t.through)" in pg11, "'{program}', s.through)" in pg11), (True, True))
+
+# is the log as it was written
+check("a person can ask whether anything in the log was changed: nothing was, and how many were looked at is said", ask13("/check", t13, {})[1], {"as_written": True, "records": 6, "problems": 0})
+_n13 = len(t13.list())
+_blob13 = next(p for p in sorted((tmp / "t13").rglob("*")) if p.is_file() and rep13 in p.name)
+_was13 = _blob13.read_bytes(); _blob13.write_bytes(_was13[:-1] + bytes([_was13[-1] ^ 1]))
+_bad13 = ask13("/check", W.WelfareStore(str(tmp / "t13"), actor="ring"), {})[1]
+_blob13.write_bytes(_was13)
+check("  one letter changed on the disk: it says so", (_bad13["as_written"], _bad13["problems"] > 0), (False, True))
+check("  looking writes no record, and put back as it was, it is as it was written", (ask13("/check", t13, {})[1]["as_written"], len(t13.list())), (True, _n13))
+check("  the page says what was found in its own words, with the number, and what to do when something is not right",
+      [w for w in ("tr('Checked just now: all {n} records are as they were written.')", "tr('Something in the log is not as it was written. If you did not change it yourself, keep a copy of the folder and write to hello@aissay.io.')") if w not in pg11], [])
+
+# this computer's own doors
+_opened13, _real13 = [], (R.hand_to_computer, R.can_hand_over)
+try:
+    R.hand_to_computer = lambda p, **kw: (_opened13.append(str(p)), True)[1]; R.can_hand_over = lambda platform=None: True
+    check("Show the folder: the folder the log is in, and nothing a request could name",
+          (ask13("/folder/open", t13, {"path": "/etc"}), _opened13), ((200, {"asked": True}), [str((tmp / "t13").resolve())]))
+    _demo13 = W.WelfareStore(str(tmp / "o13")); _demo13.ring_demo = True
+    check("  not the sample's, which is a scratch folder; not for a page on another device; not on the hosted service; and nothing was opened for any of them",
+          (ask13("/folder/open", _demo13, {})[0], ask13("/folder/open", t13, {}, near=False)[0], ask13("/folder/open", t13, {}, hosted=True)[0], len(_opened13)), (409, 403, 404, 1))
+    check("  the page offers it where it would work, and only there",
+          (ask13("/state", t13)[1]["can_show_folder"], ask13("/state", _demo13)[1]["can_show_folder"], ask13("/state", t13, near=False)[1]["can_show_folder"]), (True, False, False))
+finally:
+    R.hand_to_computer, R.can_hand_over = _real13
+import cupel_apps as _CA                                          # noqa: E402
+_did13, _realca = [], (_CA.look, _CA.add, _CA.remove, _CA.note_folder)
+try:
+    _CA.look = lambda **k: [{"id": "codex", "name": "Codex", "added": None, "reached": None, "removable": True, "shared": False}]
+    _CA.note_folder = lambda home=None: True
+    _CA.add = lambda app, **k: (_did13.append(("add", app)), {"done": True} if app == "codex" else {"refused": "Cupel does not know that program"})[1]
+    _CA.remove = lambda app, **k: (_did13.append(("remove", app)), {"done": True})[1]
+    _g13 = ask13("/connect")[1]
+    check("the page at this computer is told which other assistants are here, which ten there could be, and what any other program would be told to start",
+          (_g13["apps"], len(_g13["known"]), _g13["by_hand"]["name"], len(_g13["by_hand"]["args"])), (_CA.look(), 10, "cupel", 1))
+    check("  a page on a phone, or on the hosted service, is told of none", [ask13("/connect", near=n, hosted=h)[1] for n, h in ((False, False), (True, True))], [{"apps": [], "by_hand": None}] * 2)
+    check("  a press adds the one named, and takes it out again", (ask13("/connect/add", body={"id": "codex"}), ask13("/connect/remove", body={"id": "codex"}), _did13), ((200, {"done": True}), (200, {"done": True}), [("add", "codex"), ("remove", "codex")]))
+    check("  a name that is not in the table is refused, and so is a body that is not one", (ask13("/connect/add", body={"id": "rm -rf"})[0], R.dispatch("POST", "/connect/add", {}, b"[1]", primary=ws13, pals={}, authed=True, near=True)[0]), (409, 400))
+    _n13 = len(_did13)
+    check("  not from another device, not on the hosted service, and nothing was run for either",
+          (ask13("/connect/add", body={"id": "codex"}, near=False)[0], ask13("/connect/add", body={"id": "codex"}, hosted=True)[0], len(_did13)), (403, 404, _n13))
+finally:
+    _CA.look, _CA.add, _CA.remove, _CA.note_folder = _realca
+_oa13 = pg11[pg11.index("  function otherApps(did){"):pg11.index("  // back from the other program:")]
+check("the page puts a name or a command it was given into itself as text, never as markup",
+      re.findall(r"\+ (?:a\.(?:name|id)|x|did\.command|did\.text)\b", _oa13), [])
+check("  a kid is offered nothing that changes another program", "if (HOSTED || APP || KID()) return;" in _oa13)
+check("  it says what adding one means: it reads what the person writes in Cupel, and writes in the same log", "tr('Each one you add reads what you write in Cupel, and writes into the same log.')" in _oa13)
 
 if len(RAN) < FLOOR:
     fails.append(f"only {len(RAN)} checks ran; this suite has at least {FLOOR}")

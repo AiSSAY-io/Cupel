@@ -13,7 +13,7 @@ log beside the code it runs from, and a suite opens the logs it made and no
 others (D195). The launch itself is run from inside a built archive, by
 test_ring_release.py.
 """
-import io, os, pathlib, shutil, subprocess, sys, tempfile, contextlib
+import io, os, pathlib, re, shutil, subprocess, sys, tempfile, contextlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -25,7 +25,7 @@ _te.require_child_execution("test_cupel_start")
 # computer: a `.command` by bash, a `.bat` by Windows' own cmd. Each computer has one of the two, and runs its own.
 BASH = next((b for b in ("/bin/bash", "/usr/bin/bash") if os.path.exists(b)), None)
 CMD = shutil.which("cmd.exe")
-FLOOR = 36 if BASH else 31
+FLOOR = 39 if BASH else 33
 RAN, fails = [], []
 
 
@@ -141,10 +141,13 @@ check("a Python that already has what Cupel needs is used as it is: no place of 
 # WHICH PYTHON RUNS CUPEL, WRITTEN DOWN (20.9.0). The file that adds Cupel to Claude runs a small helper on the same Python.
 # Claude's app has no way to know which Python that is, and finding one is the launchers' work, done in three languages
 # already. So the starter writes down the one it settled on, each time it starts, and the helper is run on that.
-check("  the one thing it leaves is a note of which Python runs Cupel, under the person's own AiSSAY folder, for the file that adds Cupel to Claude",
+# AND WHERE CUPEL IS (20.13.0). The other assistants on this computer are told to start one small file in the same folder, and it goes
+# on to wherever Cupel's own folder is now. So each start writes that down too.
+check("  what it leaves is under the person's own AiSSAY folder: which Python runs Cupel, for the file that adds Cupel to Claude, and where Cupel is, for the other assistants it was added to",
       (S.PYTHON_NOTE, sorted(f.name for f in (tmp / "home7").iterdir()) if (tmp / "home7").exists() else None,
        (tmp / "home7" / S.PYTHON_NOTE).read_text(encoding="utf-8") if (tmp / "home7" / S.PYTHON_NOTE).exists() else None),
-      ("cupel-python", ["cupel-python"], os.path.abspath(sys.executable)))
+      ("cupel-python", ["cupel-folder", "cupel-mcp.py", "cupel-python"], os.path.abspath(sys.executable)))
+check("    where Cupel is, is one line: this folder", (tmp / "home7" / "cupel-folder").read_text(encoding="utf-8"), str(HERE) + "\n")
 started8 = []
 with contextlib.redirect_stdout(io.StringIO()) as _o8:
     rc8 = S.main([], python=fake_python("py-plain", 1), home=tmp / "home8", run=Runner(fail=("venv", "pip"), makes_python=False),
@@ -183,7 +186,14 @@ check("the two launchers run the starter and nothing else of Cupel's", ('cupel_s
 check("  the two phone launchers run it with the one word that shares the page", ('cupel_start.py --phone "$@"' in macp, "cupel_start.py --phone %*" in winp, "ring.py" in macp + winp), (True, True, False))
 check("  with no Python on the computer, each says what Python is, where to get it and what to do after, and offers to open the page",
       [n for n, t in (("mac", mac), ("win", win), ("mac phone", macp), ("win phone", winp))
-       if not all(w in t for w in ("python.org/downloads", "free", "double-click", "3.10"))], [])
+       if not all(w in t for w in ("python.org/downloads", "free", "double-click", "version 3.9 or newer"))], [])
+# ONE NUMBER, IN SEVEN PLACES (20.13.0). The launchers took a 3.9 and handed it to a starter that still turned it away: found by the
+# suites run on a real 3.9, in the built archive, before anybody had it
+_src = (HERE / "cupel_start.py").read_text(encoding="utf-8")
+check("  every place that says how new a Python has to be says the same: the four launchers, what they ask, and the starter they hand over to",
+      (sorted(set(re.findall(r"version (3\.\d+) or newer", mac + win + macp + winp))), sorted(set(re.findall(r"sys\.version_info >= \((3,\d+)\)", win + winp))),
+       [re.search(r"for want in (.*); do", t).group(1) for t in (mac, macp)], re.findall(r"sys\.version_info < \((3, \d+)\)", _src), re.findall(r"needs Python (3\.\d+) or newer", _src)),
+      (["3.9"], ["3,9"], ["3,10 3,9"] * 2, ["3, 9"], ["3.9"]))
 check("  on a Mac, the stand-in that only offers to install Apple's developer tools is never run: it is asked about first",
       ("xcode-select -p" in mac and "xcode-select -p" in macp, -1 < mac.find("xcode-select -p") < mac.find("sys.version_info"),
        -1 < macp.find("xcode-select -p") < macp.find("sys.version_info")), (True, True, True))
@@ -196,7 +206,7 @@ if BASH:
     probe = tmp / "probe"; probe.mkdir()
     for n in ("Start Cupel.command", "cupel_start.py"):
         (probe / n).write_bytes((HERE / n).read_bytes())
-    (probe / "cupel_start.py").write_text("import sys\nprint('STARTER', sys.version_info[:2] >= (3, 10), sys.argv[1:])\n", encoding="utf-8")
+    (probe / "cupel_start.py").write_text("import sys\nprint('STARTER', sys.version_info[:2] >= (3, 9), sys.argv[1:])\n", encoding="utf-8")
     bindir = tmp / "bin"; bindir.mkdir()
     old = bindir / "python3"; old.write_text("#!/bin/sh\n# an old Python: says no to the version question, and must never be handed the starter\ncase \"$*\" in *version_info*) exit 1;; esac\necho OLD-PYTHON-RAN\n", encoding="utf-8")
     old.chmod(0o755)
@@ -222,6 +232,21 @@ if BASH:
     check("  run for real, as a Mac with no developer tools: /usr/bin/python3 is passed over and the next Python gets the starter",
           (rs.returncode, *(os.path.join(os.path.realpath(os.path.dirname(w)), os.path.basename(w)) for w in rs.stdout.strip().split("STARTER-BY ")[1:])),
           (0, os.path.join(os.path.realpath(mac_bin), "python")))
+    # A NEWER ONE BEFORE A 3.9, AND A 3.9 BEFORE NOTHING (20.13.0). Apple's own Python is 3.9 and comes first on many Macs. Cupel runs
+    # on it; where there is a newer one as well, that is the one it uses. The stand-in answers as a 3.9 does and says when it is chosen
+    nine = tmp / "bin-nine"; nine.mkdir()
+    (nine / "python3").write_text("#!/bin/sh\ncase \"$*\" in *'(3,10)'*) exit 1;; *version_info*) exit 0;; esac\necho THE-3.9-GOT-IT \"$@\"\n", encoding="utf-8"); (nine / "python3").chmod(0o755)
+    def chosen(path):
+        return subprocess.run(["/bin/bash", str(probe / "Start Cupel.command")], capture_output=True, text=True, timeout=120,
+                              env={"PATH": path, "HOME": str(tmp / "home-nine"), "CUPEL_START_PLACES": "", "CUPEL_START_NO_OPEN": "1"}).stdout.split()[:2]
+    (tmp / "tools").mkdir()
+    for tool in ("dirname", "uname", "cat"):
+        w = shutil.which(tool, path="/usr/bin:/bin")
+        if w:
+            (tmp / "tools" / tool).symlink_to(w)
+    check("  run for real, with a 3.9 first in line: it gets the starter where it is the only one, and a newer one further down gets it where there is one",
+          (chosen(f"{nine}:{tmp / 'tools'}"), chosen(f"{nine}:{bindir}:{tmp / 'tools'}") == (["STARTER", "True"] if sys.version_info >= (3, 10) else ["THE-3.9-GOT-IT", "cupel_start.py"])),
+          (["THE-3.9-GOT-IT", "cupel_start.py"], True))
     only_old = tmp / "bin2"; only_old.mkdir(); (only_old / "python3").write_bytes(old.read_bytes()); (only_old / "python3").chmod(0o755)
     for tool in ("dirname", "uname", "cat"):
         for d in ("/usr/bin", "/bin"):
@@ -236,7 +261,7 @@ if CMD:
     # Windows' own launcher, run for real by Windows' own cmd, with the starter stood in for: which Python it picks, what it passes on
     probe_win = tmp / "a folder with spaces"; probe_win.mkdir()
     (probe_win / "Start Cupel.bat").write_bytes((HERE / "Start Cupel.bat").read_bytes())
-    (probe_win / "cupel_start.py").write_text("import sys\nprint('STARTER', sys.version_info[:2] >= (3, 10), sys.argv[1:])\n", encoding="utf-8")
+    (probe_win / "cupel_start.py").write_text("import sys\nprint('STARTER', sys.version_info[:2] >= (3, 9), sys.argv[1:])\n", encoding="utf-8")
 
     def launch(path, *words):
         """Run the .bat as a double-click does, with only `path` to find a Python on. What its window said."""

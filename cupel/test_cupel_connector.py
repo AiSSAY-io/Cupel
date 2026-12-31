@@ -37,7 +37,7 @@ import testenv as _te                                         # noqa: E402
 # THIS SUITE STARTS PROGRAMS AS CHILD PROCESSES. A declaration that executes —
 # `static_check` rule 11 looks for this call.
 _te.require_child_execution("test_cupel_connector")
-FLOOR = 57
+FLOOR = 62
 RAN, fails = [], []
 
 
@@ -282,6 +282,53 @@ g3 = c.tool("aissay_games")
 check("where the person's AiSSAY folder has been put somewhere else, the note is looked for there, as the starter writes it there",
       (g3[1], isinstance(g3[0], dict) and g3[0].get("waiting_for_you")), (False, []))
 check("  ended, it leaves nothing running", c.close(), 0)
+
+# --- the same, without Node (20.13.0) ------------------------------------------------------------------
+# Claude's app brings Node with it, and that is why this half exists. The other programs Cupel can be added to bring nothing, so
+# they start the Python half alone, which speaks for itself (`cupel_connect.py --mcp`). One table, one set of tools, and the
+# answers have to be the same: a person whose assistant is another one gets no lesser Cupel.
+SAID = [json.dumps({"jsonrpc": "2.0", "id": i, "method": "initialize", "params": {**HANDSHAKE, "protocolVersion": v}}) for i, v in enumerate(("2025-06-18", "2024-11-05", "2026-07-28", ""))]
+SAID += ['{"jsonrpc": "2.0", "method": "notifications/initialized"}', '{"jsonrpc": "2.0", "id": 5, "method": "initialize"}', '{"jsonrpc": "2.0", "id": 6, "method": "initialize", "params": [1]}',
+         '{"jsonrpc": "2.0", "id": 7, "method": "ping"}', '{"jsonrpc": "2.0", "id": "seven", "method": "ping"}', '{"jsonrpc": "2.0", "id": 0, "method": "ping"}', '{"jsonrpc": "2.0", "id": 1.5, "method": "ping"}',
+         '{"jsonrpc": "2.0", "id": true, "method": "ping"}', '{"jsonrpc": "2.0", "id": null, "method": "ping"}', '{"jsonrpc": "2.0", "id": {"a": 1}, "method": "ping"}',
+         '{"jsonrpc": "2.0", "id": 8, "method": "tools/list"}', '{"jsonrpc": "2.0", "id": 9, "method": "tools/list", "params": {"cursor": "x"}}',
+         '{"jsonrpc": "2.0", "id": 10, "method": "server/discover"}', '{"jsonrpc": "2.0", "id": 11, "method": "' + "long/" * 40 + '"}', '{"jsonrpc": "2.0", "id": 12, "method": "resources/list"}',
+         '{"jsonrpc": "2.0", "id": 13, "method": 7}', '{"jsonrpc": "2.0", "id": 14}', '{"jsonrpc": "2.0", "id": 15, "result": {}}', '{"jsonrpc": "2.0", "id": 16, "error": {"code": 1, "message": "x"}}',
+         "7", '"hello"', "{}", "[]", "null", "true", "{this is not json", "   ", "",
+         '[{"jsonrpc": "2.0", "id": "b1", "method": "ping"}, {"jsonrpc": "2.0", "method": "notifications/x"}, {"jsonrpc": "2.0", "id": "b3", "method": "nope"}, 7]',
+         '[{"jsonrpc": "2.0", "method": "notifications/x"}]']
+for i, (n, a_) in enumerate((("aissay_games", None), ("aissay_games", {}), ("aissay_poke", {"text": "x" * 400}), ("aissay_welfare", {"report": "not an object"}), ("aissay_welfare", {}), ("aissay_write_back", {"to": "cheer_none", "text": "hello"}),
+                             ("aissay_write_back", {"to": "é", "text": ""}), ("aissay_for_you", None), ("aissay_welfare_questions", {"task": "静か \U0001F33F"}), ("aissay_start_run", {}), (7, {}), ("aissay_for_you", ["a"]), ("aissay_for_you", "x"))):
+    SAID.append(json.dumps({"jsonrpc": "2.0", "id": 100 + i, "method": "tools/call", "params": {"name": n, **({"arguments": a_} if a_ is not None else {})}}))
+SAID.append('{"jsonrpc": "2.0", "id": 200, "method": "tools/call"}')
+SAID.append('{"jsonrpc": "2.0", "id": 201, "method": "tools/call", "params": {"arguments": {}}}')
+
+
+def conversation(cmd, where):
+    """Everything said to one half, and everything it said back, in no order: Node answers a ping while a tool runs."""
+    h = tmp / where; (h / ".aissay").mkdir(parents=True)
+    S.note_python(sys.executable, h / ".aissay")
+    r_ = subprocess.run(cmd, input="\n".join(SAID + [""]).encode("utf-8"), capture_output=True, timeout=300, env=_te.bare_env(h), cwd=str(h))
+    return sorted(json.dumps(json.loads(x), sort_keys=True) for x in r_.stdout.decode("utf-8").splitlines()), r_, h
+
+
+by_node, _rn, _hn = conversation([NODE, SERVER], "said-to-node")
+by_python, _rp, _hp = conversation([sys.executable, str(HERE / "cupel_connect.py"), "--mcp"], "said-to-python")
+check(f"THE SAME {len(SAID)} LINES to each half, good ones, bad ones and calls: the same answers, letter for letter",
+      (len(SAID) >= 45, [x[:300] for x in by_node if x not in by_python], [x[:300] for x in by_python if x not in by_node], len(by_node) == len(by_python)), (True, [], [], True))
+check("  and enough was answered for that to mean something", len(by_node) >= 40)
+check("  the Python half ends when its input ends, cleanly, and wrote nothing beside its answers", (_rp.returncode, _rp.stderr.decode("utf-8", "replace")), (0, ""))
+check("  neither made a log: nothing that was said was worth one", [(h / ".aissay" / "welfare").exists() for h in (_hn, _hp)], [False, False])
+p = _te.StdioPeer([sys.executable, str(HERE / "cupel_connect.py"), "--mcp"], _te.bare_env(_hp), _hp)
+p.ask("initialize", {**HANDSHAKE, "clientInfo": {"name": "some-other-program", "version": "0"}})
+_w = p.ask("tools/call", {"name": "aissay_welfare", "arguments": {"report": {"mood": {"word": "静かな満足", "colour": "green"}, "to_the_person": LINE}, "task": "tâche n° 1"}}, timeout=60)
+_rc = p.close()
+_n = Peer(_hn); _n.ask("initialize", {**HANDSHAKE, "clientInfo": {"name": "claude-ai", "version": "0"}})
+_n.tool("aissay_welfare", {"report": {"nothing_to_report": True}, "task": "t"}); _n.close()
+_read = "import json, sys, welfare as W; w = W.WelfareStore(sys.argv[1], create=False); print(json.dumps([[r.get('through'), r['report'].get('mood'), r['report'].get('to_the_person')] for r in (w.get(m['run_id'], reason='t') for m in w.list())]))"
+_got = [json.loads(subprocess.run([sys.executable, "-c", _read, str(h / ".aissay" / "welfare")], cwd=str(HERE), env=_te.bare_env(h), capture_output=True, text=True, timeout=120).stdout or "null") for h in (_hp, _hn)]
+check("a report told to the Python half is in the log as it was sent, and each half writes down which program it came by",
+      (_rc, _got), (0, [[["some-other-program", {"word": "静かな満足", "colour": "green"}, LINE]], [["claude-ai", None, None]]]))
 
 shutil.rmtree(tmp, ignore_errors=True)
 if len(RAN) < FLOOR:

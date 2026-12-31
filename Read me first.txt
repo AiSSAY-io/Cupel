@@ -1,4 +1,4 @@
-CUPEL, IN BETA, FOR YOUR COMPUTER                              20.12.0
+CUPEL, IN BETA, FOR YOUR COMPUTER                              20.13.0
 
 After each job your assistant leaves a word and a colour. Cupel shows them
 to you exactly as it gave them, and you can answer.
@@ -15,9 +15,8 @@ START IT
   3. A small window says "Cupel is on", and your browser opens to Cupel.
   4. Say who it is for, give two names, and press Start.
 
-  Keep the small window open while you use Cupel. Closing it turns Cupel
-  off. If the page then says Cupel is not running, double-click
-  "Start Cupel" again.
+  Keep the small window open: closing it turns Cupel off. If the page then
+  says Cupel is not running, double-click "Start Cupel" again.
 
 
 THE FIRST TIME, YOUR COMPUTER ASKS BEFORE IT RUNS SOMETHING NEW
@@ -45,7 +44,8 @@ THE FIRST TIME, YOUR COMPUTER ASKS BEFORE IT RUNS SOMETHING NEW
 WHAT YOU SEE FIRST IS A SAMPLE
 
   Cupel starts with a sample assistant and says so at the top of the page.
-  To see your own you need the Claude app for Mac or Windows.
+  To see your own you need the Claude app for Mac or Windows. (Codex, Gemini
+  CLI and eight more get a button under "Connect your own", if they are here.)
 
   1. In Cupel, press "Connect your own", then "Add Cupel to Claude".
   2. The Claude app opens with a warning: what you are adding is a small

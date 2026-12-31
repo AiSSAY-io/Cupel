@@ -17,6 +17,8 @@ name has letters most programs were not tried with.
   4. The window is closed, and Cupel is no longer there.
 
     python .github/try_it.py          from the folder this repository is
+    python .github/try_it.py --apples-own    on a Mac, with no Python to be found but
+                                      the one Apple's developer tools bring
 """
 import json
 import os
@@ -42,6 +44,12 @@ home = tmp / "Zoë Ağaoğlu"
 home.mkdir()
 env = {k: v for k, v in os.environ.items() if not k.startswith(("AISSAY_", "CUPEL_", "PYTHON"))}
 env.update(HOME=str(home), USERPROFILE=str(home), CUPEL_START_NO_OPEN="1")
+APPLES_OWN = "--apples-own" in sys.argv
+if APPLES_OWN:                      # many a Mac has this one and no other, and until 20.13.0 Cupel said it was too old
+    only = tmp / "only node"
+    only.mkdir()
+    (only / "node").symlink_to(shutil.which("node"))
+    env.update(PATH=f"{only}:/usr/bin:/bin:/usr/sbin:/sbin", CUPEL_START_PLACES="")
 if ON_WINDOWS:                      # where Windows keeps a person's temporary files: inside their own folder
     (home / "AppData" / "Local" / "Temp").mkdir(parents=True)
     env.update(TEMP=str(home / "AppData" / "Local" / "Temp"), TMP=str(home / "AppData" / "Local" / "Temp"))
@@ -116,6 +124,10 @@ check("Start Cupel opens Cupel, from nothing, for a person whose name is not pla
       ([line.strip() for line in cupel.said if "Cupel is on" in line], "<title>" in ask(url + "/")), (["Cupel is on."], True))
 check("  its window says nothing a person would have to look up",
       [line for line in cupel.said if re.search(r"warning|error|traceback|\.py\b|\bpip\b|master\.key", line, re.I)], [])
+if APPLES_OWN:
+    version = lambda p: subprocess.run([p, "-c", "import sys; print(sys.version)"], capture_output=True, text=True, timeout=60).stdout
+    on = (home / ".aissay" / "cupel-python").read_text(encoding="utf-8").strip()
+    check(f"  on the Python Apple's developer tools bring, which is {version('/usr/bin/python3').split(' ')[0]}", version(on), version("/usr/bin/python3"))
 sample = json.loads(ask(url + "/state"))
 check("  and what is on the page first is the sample", (sample.get("demo"), "DEMO" in str(sample.get("task", ""))), (True, True))
 
@@ -124,7 +136,7 @@ box = tmp / "as Claude unpacks it"
 with zipfile.ZipFile(TOP / "Add Cupel to Claude.mcpb") as z:
     z.extractall(box)
 how = json.loads((box / "manifest.json").read_text(encoding="utf-8"))["server"]["mcp_config"]
-node = shutil.which(how["command"])
+node = shutil.which(how["command"], path=env["PATH"])
 claude = Program([node, *(a.replace("${__dirname}", str(box)) for a in how["args"])], tmp)
 
 
