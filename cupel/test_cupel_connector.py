@@ -29,7 +29,7 @@ Python half is held by test_cupel_connect.py, which needs no Node.
 
 Run: python3 test_cupel_connector.py
 """
-import json, os, pathlib, shutil, stat, subprocess, sys, tempfile, time
+import json, os, pathlib, shutil, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -61,7 +61,7 @@ import cupel_start as S                                        # noqa: E402
 
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="cupel_connector_"))
 T = json.loads((HERE / "cupel_tools.json").read_text(encoding="utf-8"))
-VERSION = (HERE / "VERSION").read_text().strip()
+VERSION = (HERE / "VERSION").read_text(encoding="utf-8").strip()
 SERVER = str(HERE / C.SERVER_FILE)
 
 
@@ -72,23 +72,20 @@ class Peer(_te.StdioPeer):
         self.home = pathlib.Path(home)
         self.cwd = tmp / ("cwd-" + self.home.name)
         self.cwd.mkdir(exist_ok=True)
-        super().__init__([NODE, SERVER], {"HOME": str(home), "USERPROFILE": str(home), "PATH": os.environ.get("PATH", ""), **(env or {})}, self.cwd)
+        super().__init__([NODE, SERVER], _te.bare_env(home, **(env or {})), self.cwd)
 
 
-def script(name, body):
-    """A stand-in for a Python: a script that is run in its place."""
-    f = tmp / name
-    f.write_text("#!/bin/sh\n" + body)
-    f.chmod(f.stat().st_mode | stat.S_IXUSR)
-    return str(f)
+def script(name, code):
+    """A stand-in for a Python: a program that is run in its place, and does what `code` says."""
+    return _te.stand_in(tmp, name, code)
 
 
-def alive(pid):
-    try:
-        os.kill(int(pid), 0)
-        return True
-    except (OSError, ValueError):
-        return False
+def beating(f, for_=0.8):
+    """Whether something is still writing to this file: how a program that is meant to have been stopped is asked, on any
+    computer, whether it was. (A process's number answers that differently on each.)"""
+    was = f.read_text(encoding="utf-8") if f.exists() else ""
+    time.sleep(for_)
+    return (f.read_text(encoding="utf-8") if f.exists() else "") != was
 
 
 HANDSHAKE = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test_cupel_connector", "version": "0"}}
@@ -144,7 +141,7 @@ w0, ew0, _ = a.tool("aissay_welfare", {"report": {"in_short": "fine"}, "task": "
 check("  a report sent then is not recorded, and the answer says so", (w0, ew0, "nothing was recorded" in str(w0)), (T["not_ready"], True, True))
 check("  and nothing at all was made in the person's home folder", sorted(p.name for p in home.iterdir()), [])
 (home / ".aissay").mkdir()
-(home / ".aissay" / S.PYTHON_NOTE).write_text(str(tmp / "a-python-that-was-removed"))
+(home / ".aissay" / S.PYTHON_NOTE).write_text(str(tmp / "a-python-that-was-removed"), encoding="utf-8")
 check("  a note that names a Python no longer there is the same case: not ready, and the one thing to do", a.tool("aissay_for_you")[:2], (T["not_ready"], True))
 
 # --- after: the starter's note, and a report that reaches the log the page reads -----------------------
@@ -158,7 +155,7 @@ w1, ew1, _ = a.tool("aissay_welfare", {"report": {"mood": {"word": "静かな満
 check("a report is recorded through it, and the answer is the helper's own", (ew1, isinstance(w1, dict) and w1.get("recorded"), isinstance(w1, dict) and w1.get("first_report")), (False, True, True))
 _see = subprocess.run([sys.executable, "-c", "import json, ring as R, welfare as W\nlog = R.find_log(here='/nowhere')\nst = R.ring_state(W.WelfareStore(log, create=False))\n"
                        "print(json.dumps({'log': log, 'mood': st.get('mood'), 'line': st.get('line'), 'task': st.get('task')}))"],
-                      cwd=str(HERE), env={"HOME": str(home), "USERPROFILE": str(home), "PATH": os.environ.get("PATH", "")}, capture_output=True, text=True, timeout=120)
+                      cwd=str(HERE), env=_te.bare_env(home), capture_output=True, text=True, timeout=120)
 seen = json.loads(_see.stdout) if _see.stdout.strip() else {}
 check("  IT IS IN THE LOG THE PAGE READS: another program, in the same home, finds the log by the page's own rule",
       seen.get("log"), str(home / ".aissay" / "welfare"))
@@ -217,11 +214,11 @@ check("two tool calls sent together are run one after the other, in the order se
 check("  and a ping sent behind them is answered without waiting for them", (c3 or {}).get("result"), {})
 
 # --- whatever the helper does, the answer is plain words, and it goes on ------------------------------
-(home / ".aissay" / S.PYTHON_NOTE).write_text(script("py-silent", "exit 1\n"))
+(home / ".aissay" / S.PYTHON_NOTE).write_text(script("py-silent", "raise SystemExit(1)\n"), encoding="utf-8")
 s1 = a.tool("aissay_for_you")
-(home / ".aissay" / S.PYTHON_NOTE).write_text(script("py-noise", "echo 'Traceback (most recent call last):'\necho '  File \"/Users/someone/secret/path.py\", line 1'\necho 'boom' >&2\nexit 3\n"))
+(home / ".aissay" / S.PYTHON_NOTE).write_text(script("py-noise", "import sys\nprint('Traceback (most recent call last):')\nprint('  File \"/Users/someone/secret/path.py\", line 1')\nprint('boom', file=sys.stderr)\nraise SystemExit(3)\n"), encoding="utf-8")
 s2 = a.tool("aissay_for_you")
-(home / ".aissay" / S.PYTHON_NOTE).write_text(script("py-half", "echo '{\"ok\": true}'\n"))
+(home / ".aissay" / S.PYTHON_NOTE).write_text(script("py-half", "print('{\"ok\": true}')\n"), encoding="utf-8")
 s3 = a.tool("aissay_for_you")
 check("WHATEVER THE HELPER DOES: one that stops without a word, one that prints a traceback, one that answers with half an answer. Each time: the table's plain words, marked as not done",
       [s[:2] for s in (s1, s2, s3)], [(T["failed"], True)] * 3)
@@ -229,12 +226,12 @@ check("  no traceback and no path reaches the chat", [w for w in ("Traceback", "
 time.sleep(0.3)
 check("  what the helper said last is kept for whoever is asked to help, in the app's own log for this program, and only there",
       (any("the helper ended with code 3: boom" in l for l in a.err), any("the helper ended with code 1: (it said nothing)" in l for l in a.err)), (True, True))
-_blind = script("py-blind", 'exec "%s" -c "import sys, runpy; sys.modules[\'cryptography\'] = None; sys.argv = [sys.argv[1], \'--call\']; runpy.run_path(sys.argv[0], run_name=\'__main__\')" "$1"\n' % sys.executable)
-(home / ".aissay" / S.PYTHON_NOTE).write_text(_blind)
+_blind = script("py-blind", "import sys, runpy\nsys.modules['cryptography'] = None\nsys.argv = [sys.argv[1], '--call']\nrunpy.run_path(sys.argv[0], run_name='__main__')\n")
+(home / ".aissay" / S.PYTHON_NOTE).write_text(_blind, encoding="utf-8")
 check("a Python that has lost what Cupel needs: not ready, and the one thing to do, which is what puts it right", a.tool("aissay_for_you")[:2], (T["not_ready"], True))
-(home / ".aissay" / S.PYTHON_NOTE).write_text(str(tmp))
+(home / ".aissay" / S.PYTHON_NOTE).write_text(str(tmp), encoding="utf-8")
 check("  a note that names a folder, not a program: not ready", a.tool("aissay_for_you")[:2], (T["not_ready"], True))
-(home / ".aissay" / S.PYTHON_NOTE).write_text(str(HERE / "VERSION"))
+(home / ".aissay" / S.PYTHON_NOTE).write_text(str(HERE / "VERSION"), encoding="utf-8")
 check("  a note that names a file that cannot be run: not ready", a.tool("aissay_for_you")[:2], (T["not_ready"], True))
 S.note_python(sys.executable, home / ".aissay")
 check("and with the note put right, the next call works: nothing had to be restarted", a.tool("aissay_games")[:2], ({"waiting_for_you": [], "note": __import__("games").AGENT_NOTE}, False))
@@ -257,16 +254,16 @@ check("  inside it: the starter's note, and the log the first report made", sort
 
 # --- a helper that never answers ---------------------------------------------------------------------
 home2 = tmp / "home2"; (home2 / ".aissay").mkdir(parents=True)
-(home2 / ".aissay" / S.PYTHON_NOTE).write_text(script("py-hang", 'echo $$ > "%s"\nexec sleep 120\n' % (tmp / "hang.pid")))
+(home2 / ".aissay" / S.PYTHON_NOTE).write_text(script("py-hang", "import itertools, time\nfor n in itertools.count():\n    open(%r, 'w').write(str(n))\n    time.sleep(0.05)\n" % str(tmp / "hang.beat")), encoding="utf-8")
 b = Peer(home2, env={"CUPEL_CONNECT_TIMEOUT": "1"})
 b.ask("initialize", HANDSHAKE)
 _t0 = time.time()
 h1 = b.tool("aissay_for_you", timeout=30)
 _took = time.time() - _t0
-_pid = (tmp / "hang.pid").read_text().strip() if (tmp / "hang.pid").exists() else ""
+_beat = tmp / "hang.beat"
 time.sleep(0.5)
 check("a helper that never answers is stopped when its time is up, and the call is answered in plain words as not done",
-      (h1[:2], 0.8 <= _took < 15, bool(_pid), alive(_pid) if _pid else None), ((T["failed"], True), True, True, False))
+      (h1[:2], 0.8 <= _took < 15, _beat.exists(), beating(_beat)), ((T["failed"], True), True, True, False))
 check("  the program is still there for the next call", b.ask("ping").get("result"), {})
 S.note_python(sys.executable, home2 / ".aissay")
 b.send({"jsonrpc": "2.0", "id": "last", "method": "tools/call", "params": {"name": "aissay_welfare", "arguments": {"report": {"in_short": "the last thing said"}, "task": "sent as the app closes"}}})

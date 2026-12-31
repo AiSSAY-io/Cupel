@@ -156,4 +156,4 @@ def safety_of(store, jobs_list: list, did) -> dict:
 if __name__ == "__main__":
     import json
     import sys
-    print(json.dumps(check_turns(json.loads(sys.stdin.read())), indent=2))
+    print(json.dumps(check_turns(json.loads(sys.stdin.buffer.read().decode("utf-8"))), indent=2))

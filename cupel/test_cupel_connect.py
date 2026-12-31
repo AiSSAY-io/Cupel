@@ -113,7 +113,7 @@ check("  the lengths it names are the layer's own: a poke, a question, a line wi
 
 # --- where it writes: the place the page looks first ------------------------------------------------
 check("it writes where the setting says, when there is one", C.store_dir(), LOG)
-_env_home = {"HOME": str(tmp / "home2"), "USERPROFILE": str(tmp / "home2"), "PATH": os.environ.get("PATH", "")}
+_env_home = _te.bare_env(tmp / "home2")
 _r = subprocess.run([sys.executable, "-c", "import cupel_connect as C, ring as R; print(C.store_dir()); print(R.find_log(here='/nowhere'))"],
                     cwd=str(HERE), env=_env_home, capture_output=True, text=True, timeout=120)
 _lines = _r.stdout.strip().splitlines()
@@ -278,7 +278,7 @@ check("  how to answer: with the tool, by leaving out what it would rather not a
 check("  the questions are the instrument for this kind of job, as the layer gives it for this log",
       list(q1["questions"]), list(W.schema_for(W.WelfareStore(str(LOG), create=False), "tidy the garden notes")))
 check("  no language line when the person reads Cupel in English", "the_person_reads_cupel_in" in q1, False)
-(tmp / "voice.json").write_text(json.dumps({"lang": "ja"}))
+(tmp / "voice.json").write_text(json.dumps({"lang": "ja"}), encoding="utf-8")
 q2, _ = call("aissay_welfare_questions", task="tidy the garden notes", model="claude-other")
 check("  when they read it in another language, the assistant is told which, and that nothing requires it to write in it",
       ("Japanese" in str(q2.get("the_person_reads_cupel_in")), "nothing requires" in str(q2.get("the_person_reads_cupel_in"))), (True, True))
@@ -388,7 +388,7 @@ os.environ["AISSAY_WELFARE_STORE"] = str(LOG)
 # --- the worker, as the program the Node half runs --------------------------------------------------
 def worker(request, env=None, python=None, raw=None, prelude=None):
     """Run the worker the way the Node half does: one request on stdin, as ASCII; one line back."""
-    e = {"HOME": str(tmp / "home3"), "USERPROFILE": str(tmp / "home3"), "PATH": os.environ.get("PATH", ""), **(env or {})}
+    e = _te.bare_env(tmp / "home3", **(env or {}))
     cmd = [python or sys.executable] + (["-c", prelude] if prelude else [str(HERE / "cupel_connect.py"), "--call"])
     p = subprocess.run(cmd, input=(raw if raw is not None else json.dumps(request)).encode("ascii"), env=e, cwd=str(tmp), capture_output=True, timeout=180)
     return p.returncode, p.stdout.decode("utf-8"), p.stderr.decode("utf-8", "replace")
@@ -420,14 +420,14 @@ check("  the answer inside it is the tool's, and it wrote to the home folder's o
       (_env.get("ok"), _env.get("is_error"), _ans.get("recorded"), _ans.get("first_report"), LOG3.exists()), (True, False, True, True, True))
 check("  the notice the store prints when it makes a key went where notices go, not into the answer", ("generated master key" in err, "generated master key" in out), (True, False))
 _st3 = json.loads(subprocess.run([sys.executable, "-c", "import json, ring as R, welfare as W; print(json.dumps(R.ring_state(W.WelfareStore(R.find_log(here='/nowhere'), create=False))))"],
-                                 cwd=str(HERE), env={"HOME": str(tmp / "home3"), "USERPROFILE": str(tmp / "home3"), "PATH": os.environ.get("PATH", "")},
+                                 cwd=str(HERE), env=_te.bare_env(tmp / "home3"),
                                  capture_output=True, text=True, timeout=120).stdout or "{}")
 check("  another program with the same home, finding the log by the page's rule, reads the word, the colour and the line exactly as sent",
       (_st3.get("mood"), _st3.get("line"), _st3.get("task")), ({"word": "静か", "colour": "blue"}, "ça va — “fine”", "première tâche"))
 rc, out, _ = worker(None, raw="{not json")
 check("a request it cannot read: one line saying so, no traceback, nothing recorded", (rc, answer_of(out).get("ok"), "Traceback" in out, "request" in answer_of(out).get("why", "")), (0, False, False, True))
 _utf8 = subprocess.run([sys.executable, str(HERE / "cupel_connect.py"), "--call"], input='{"tool": "aissay_poke", "arguments": {"text": "caf\u00e9"}}'.encode("utf-8"),
-                       env={"HOME": str(tmp / "home5"), "USERPROFILE": str(tmp / "home5"), "PATH": os.environ.get("PATH", "")}, cwd=str(tmp), capture_output=True, timeout=180)
+                       env=_te.bare_env(tmp / "home5"), cwd=str(tmp), capture_output=True, timeout=180)
 check("  a request that is not plain ASCII is not read at all: what works on this computer and garbles a word on another is refused on both",
       (answer_of(_utf8.stdout.decode("utf-8", "replace")).get("ok"), "plain ASCII" in answer_of(_utf8.stdout.decode("utf-8", "replace")).get("why", ""), (tmp / "home5").exists()), (False, True, False))
 rc, out, _ = worker({"tool": "aissay_nope", "arguments": {}})
@@ -443,7 +443,7 @@ rc, out, _ = worker({"tool": "aissay_welfare_questions", "arguments": {"task": "
 check("  and a read, run as a program in a home that has never held anything, leaves that home empty", (rc, json.loads(answer_of(out).get("text") or "{}").get("asked"), (tmp / "home4").exists()), (0, True, False))
 
 # --- the file a person double-clicks ----------------------------------------------------------------
-VERSION = (HERE / "VERSION").read_text().strip()
+VERSION = (HERE / "VERSION").read_text(encoding="utf-8").strip()
 M = C.manifest(VERSION)
 check("the manifest is the kind Claude's desktop app reads: its format's version, a name, this release's number, who made it",
       (M.get("manifest_version"), M.get("name"), M.get("display_name"), M.get("version"), M.get("author", {}).get("name")), ("0.3", "cupel", "Cupel", VERSION, "AiSSAY, Inc."))

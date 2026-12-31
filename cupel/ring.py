@@ -48,8 +48,10 @@ import pathlib
 import re
 import sys
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
+
+from local_server import LocalServer
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -1258,13 +1260,16 @@ def serve(store, host="127.0.0.1", port=None, token=None, pals=None):
             raise SystemExit(f"port {port} is not available: another program already answers on this computer there")
         return _moved(host, handler)
     try:
-        return ThreadingHTTPServer((host, port), handler)
+        return LocalServer((host, port), handler)
     except OSError as e:
         # THE DEFAULT PORT WAS TAKEN ON THE FIRST REAL MAC (D128). A traceback
         # is not an answer; the next free port is, and the URL printed says
         # which one it was. An explicit --port that is taken is still an
-        # error, because the person asked for that one.
-        if port != DEFAULT_PORT or getattr(e, "errno", None) not in (48, 98, 10048):
+        # error, because the person asked for that one. WINDOWS HAS TWO ANSWERS
+        # for a port that cannot be had: in use (10048), and not allowed (13,
+        # which it also gives for a port it keeps for itself, as it does where
+        # Docker or WSL is installed). Until 20.11.0 the second ended Cupel.
+        if port != DEFAULT_PORT or getattr(e, "errno", None) not in (13, 48, 98, 10013, 10048):
             raise SystemExit(f"port {port} on {host} is not available: {e}")
         return _moved(host, handler)
 
@@ -1290,12 +1295,12 @@ def _moved(host, handler):
         if _answers_here(p):
             continue
         try:
-            srv = ThreadingHTTPServer((host, p), handler)
+            srv = LocalServer((host, p), handler)
             break
         except OSError:
             continue
     if srv is None:
-        srv = ThreadingHTTPServer((host, 0), handler)
+        srv = LocalServer((host, 0), handler)
     srv.ring_note = f"port {DEFAULT_PORT} was taken; using {srv.server_address[1]}"
     return srv
 
@@ -1518,14 +1523,14 @@ def phone_token() -> str:
     import secrets
     p = pathlib.Path(os.environ.get("AISSAY_PHONE_TOKEN_FILE") or os.path.expanduser("~/.aissay/cupel_phone_token"))
     try:
-        v = p.read_text().strip()
+        v = p.read_text(encoding="utf-8").strip()
         if re.fullmatch(r"[A-Za-z0-9_-]{16,128}", v):
             return v
     except Exception:                                    # noqa: BLE001
         pass
     v = secrets.token_urlsafe(18)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(v)
+    p.write_text(v, encoding="utf-8")
     from util import protect_file                         # the tree's one way to keep a secret file to its owner
     protect_file(p, quiet=True)
     return v
@@ -1717,7 +1722,7 @@ def main(argv=None):
         for name in ("ring.py", "ring.html", "ring-full.html"):
             p = HERE / name
             if p.exists():
-                hits = copy_check(_product_strings(p.read_text()))
+                hits = copy_check(_product_strings(p.read_text(encoding="utf-8")))
                 bad += [f"{name}: {h}" for h in hits]
         print("\n".join(bad) if bad else "copy check: no affective claim, no score word")
         return 1 if bad else 0
@@ -1727,7 +1732,7 @@ def main(argv=None):
     if a.demo:
         store.ring_demo = True
     if a.state:
-        print(json.dumps(ring_state(store), indent=2, ensure_ascii=False, default=str))
+        print(json.dumps(ring_state(store), indent=2, default=str))         # for a program to read, on any computer's pipe
         return 0
     token = os.environ.get("AISSAY_RING_TOKEN") or None
     pals = {pal_id(a.store if not a.demo else "demo"): (store, "sample" if a.demo else pal_label(a.store))}
@@ -1765,4 +1770,6 @@ def _product_strings(text: str) -> str:
 
 
 if __name__ == "__main__":
+    from util import any_letter
+    any_letter()
     sys.exit(main())

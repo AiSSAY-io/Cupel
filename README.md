@@ -1,4 +1,4 @@
-# Cupel, in beta, for your computer — 20.10.2
+# Cupel, in beta, for your computer — 20.11.0
 
 A bead of light in a small cup. After each job your assistant leaves a word
 and a colour, and Cupel shows them to you exactly as it gave them: the bead
@@ -9,14 +9,22 @@ teenager who cares about theirs, or anyone who would like to know.
 (A cupel is the small cup an assayer heats a sample in. What is left in it
 at the end is a bead of the metal itself.)
 
+[![Cupel: a red bead with a face, sitting in a small cup, and beside it the assistant's own word for the job, "Rough one."](https://aissay.io/media/watch-cupel-poster.jpg)](https://aissay.io/watch.html#cupel)
+
+[Watch it, 30 seconds](https://aissay.io/watch.html#cupel). The assistant in
+the film is a made-up sample. The page is the real one.
+
 **This is a beta, and it is for a computer.** It runs on a Mac or a Windows
 PC, in your own browser, with no account and no cloud. There is no phone
 app yet. Nothing in it is for sale. It may change, and some of it may not
-work for you yet: if something does not, write to hello@aissay.io.
+work for you yet: if something does not,
+[say so here](https://github.com/AiSSAY-io/Cupel/issues/new/choose), or write
+to hello@aissay.io. If you like it, a star helps the next person find it.
 
 ## Start it: one double-click
 
-1. **Unzip** the file you downloaded, and open the folder it gives you.
+1. **Unzip** the file you downloaded, and open the folder it gives you. On
+   Windows, right-click the file and choose *Extract All*.
 2. **Double-click `Start Cupel`.** On a Mac it is `Start Cupel.command`; on
    Windows, `Start Cupel.bat`. A small window opens and says *Cupel is on*,
    and your browser opens to Cupel.
@@ -300,8 +308,12 @@ Cupel` last used (the one line in `.aissay/cupel-python`). The tools are
 named once, in `cupel_tools.json`: read the questions, answer them, see
 what the person left, a wave, a question, a drawing, a game.
 
-**Checking it.** An outside auditor can run `audit_kit.py` on the same
-log, and:
+**Checking it.** Each time Cupel changes, a Windows, a Mac and a Linux
+machine of GitHub's own, with nothing on them but Python, start it the way
+you do, leave a report through the file that adds it to Claude, and look
+for that report on the page
+([what they said last](https://github.com/AiSSAY-io/Cupel/actions/workflows/tests.yml)).
+An outside auditor can run `audit_kit.py` on the same log, and:
 
     python3 ring.py --check          # fails on any product string that asserts an inner state
     python3 ring.py --lang-check     # prints nothing when every language is complete

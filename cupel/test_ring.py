@@ -20,7 +20,7 @@ import testenv as _te                                         # noqa: E402
 # THIS SUITE DRIVES THE COMMAND LINE AS A CHILD PROCESS. A declaration that
 # executes — `static_check` rule 11 looks for this call.
 _te.require_child_execution("test_ring")
-FLOOR = 576
+FLOOR = 579
 RAN, fails = [], []
 
 
@@ -34,6 +34,7 @@ def check(name, got, want=True):
 tmp = pathlib.Path(tempfile.mkdtemp())
 os.environ["AISSAY_STORE"] = str(tmp / "ev")
 os.environ["AISSAY_WELFARE_STORE"] = str(tmp / "w")
+import util                                                    # noqa: E402
 import welfare as W                                            # noqa: E402
 import ring as R                                               # noqa: E402
 
@@ -139,7 +140,7 @@ check("  the schema tells the agent what people tend to read into each, and that
 check("  the two old names still open: amber reads as orange, violet as purple",
       ((R.state_of(rec({"nothing_to_report": True, "mood": {"word": "ok", "colour": "amber"}}))["mood"] or {}).get("colour"),
        (R.state_of(rec({"nothing_to_report": True, "mood": {"word": "ok", "colour": "violet"}}))["mood"] or {}).get("colour")), ("orange", "purple"))
-check("  the concept names the sources the palette rests on", "Jonauskaite" in (HERE / "RING_CONCEPT.md").read_text() and "30 nations" in (HERE / "RING_CONCEPT.md").read_text())
+check("  the concept names the sources the palette rests on", "Jonauskaite" in (HERE / "RING_CONCEPT.md").read_text(encoding="utf-8") and "30 nations" in (HERE / "RING_CONCEPT.md").read_text(encoding="utf-8"))
 sm = R.state_of(rec({"nothing_to_report": False, "friction": [{"what": "x"}], "mood": {"word": "Rough one.", "colour": "red"}}))
 check("a mood is carried as its word and its colour, verbatim", sm["mood"], {"word": "Rough one.", "colour": "red"})
 check("  beside the state, which does not change", sm["state"], "something_came_up")
@@ -165,7 +166,7 @@ ss = R.state_of(rec({"nothing_to_report": False, "friction": [{"what": "PA-3304 
 check("the ring carries the short version, verbatim, cut at 200", ss["short"], "A case is marked urgent but the rulebook for it is missing, and nobody seems to know.")
 check("  no short version given, none shown", R.state_of(rec({"nothing_to_report": True}))["short"], "")
 check("  a short version that is not a string is not shown", R.state_of(rec({"nothing_to_report": True, "in_short": ["x"]}))["short"], "")
-check("  the page leads with it and folds the long version under more", "short" in (HERE / "ring.html").read_text() and "more…" in (HERE / "ring.html").read_text())
+check("  the page leads with it and folds the long version under more", "short" in (HERE / "ring.html").read_text(encoding="utf-8") and "more…" in (HERE / "ring.html").read_text(encoding="utf-8"))
 
 # --- the preference file beside the ring: a language, read by the welfare question and the briefing. The welfare layer
 # still reads a voice from it (an older Cupel wrote one); since 20.7.0 Cupel has one plain voice, never writes one, and
@@ -173,35 +174,35 @@ check("  the page leads with it and folds the long version under more", "short" 
 _vf = tmp / "ring_voice.json"
 os.environ["AISSAY_RING_VOICE_FILE"] = str(_vf)
 check("no voice file, no voice", W.person_voice(), "")
-_vf.write_text(json.dumps({"voice": "pirate"}))
+_vf.write_text(json.dumps({"voice": "pirate"}), encoding="utf-8")
 check("the person's voice is read from beside the ring, as a slug", W.person_voice(), "pirate")
-_vf.write_text(json.dumps({"voice": "../etc; rm -rf"}))
+_vf.write_text(json.dumps({"voice": "../etc; rm -rf"}), encoding="utf-8")
 check("  a slug that is not a slug is nothing", W.person_voice(), "")
-_vf.write_text(json.dumps({"voice": "pirate"}))
+_vf.write_text(json.dumps({"voice": "pirate"}), encoding="utf-8")
 check("the prompt tells the agent the voice and leaves the choice with it (round six: ChatGPT's wording)",
       "pirate" in W.voice_block() and "only if it helps" in W.voice_block() and "shown as written" in W.voice_block() and "{voice_block}" in W.WELFARE_PROMPT)
 check("  and with no voice the prompt says nothing about it", W.voice_block("") == "")
 check("  the voice never touches the record: it is a prompt line, not a field", "voice" not in W.WELFARE_SCHEMA)
 # the language the person reads the ring in reaches the agent the same way (19.9.67): a hint, never a rewrite
-_vf.write_text(json.dumps({"voice": "pirate", "lang": "ar"}))
-_l1 = W.person_lang(); _vf.write_text(json.dumps({"lang": "xx"})); _l2 = W.person_lang(); _vf.write_text(json.dumps({"lang": "en"})); _l3 = W.person_lang()
+_vf.write_text(json.dumps({"voice": "pirate", "lang": "ar"}), encoding="utf-8")
+_l1 = W.person_lang(); _vf.write_text(json.dumps({"lang": "xx"}), encoding="utf-8"); _l2 = W.person_lang(); _vf.write_text(json.dumps({"lang": "en"}), encoding="utf-8"); _l3 = W.person_lang()
 check("the person's language is read from beside the voice, as one of the ring's codes; anything else is nothing", (_l1, _l2, _l3), ("ar", "", ""))
 check("  the prompt names the language in English, leaves the choice with the agent, and says the words are shown as written either way",
       "Arabic" in W.voice_block(lang="ar") and "if you like" in W.voice_block(lang="ar").lower() and "shown as written" in W.voice_block(lang="ar") and W.voice_block("", "") == "" and "Arabic" not in W.voice_block("pirate", ""))
-_vf.write_text(json.dumps({"voice": "pirate", "lang": "ar"}))
+_vf.write_text(json.dumps({"voice": "pirate", "lang": "ar"}), encoding="utf-8")
 check("  the connector's briefing line carries it too (in the full install; the welfare and ring archives have no connector)",
       not (HERE / "aissay_mcp.py").exists() or "Arabic" in __import__("aissay_mcp")._ring_voice_line())
 check("  a language is never a field in the record and is never translated by anyone: the hint asks the agent, nothing rewrites",
       "lang" not in W.WELFARE_SCHEMA and "nothing requires it" in W.voice_block(lang="ar"))
-_vf.write_text(json.dumps({"voice": "pirate"}))
+_vf.write_text(json.dumps({"voice": "pirate"}), encoding="utf-8")
 check("  the page tells the server the language it is read in, and never a voice (20.7.0)",
-      ("api('/voice', {lang: LANG})" in (HERE / "ring.html").read_text(), bool(re.search(r"api\('/voice',\s*\{\s*voice", (HERE / "ring.html").read_text()))), (True, False))
+      ("api('/voice', {lang: LANG})" in (HERE / "ring.html").read_text(encoding="utf-8"), bool(re.search(r"api\('/voice',\s*\{\s*voice", (HERE / "ring.html").read_text(encoding="utf-8")))), (True, False))
 # --- the store: games and extras are for sale, the agent's words never are; nothing dresses or voices the bead (20.7.0) ---
 # THE ONE ADDRESS ON THE PAGE THAT IS NOT THE PAGE'S OWN (20.8.0): the link in the connect sheet to where the steps are kept. A person
 # opens it themselves, in another tab, with no referrer. It is a link, not a load: the checks that the page fetches nothing from a
 # network set exactly this one tag aside and nothing else.
 ONE_LINK_OUT = '<a href="https://aissay.io/personal" target="_blank" rel="noopener noreferrer">'
-fun2 = (HERE / "ring.html").read_text()
+fun2 = (HERE / "ring.html").read_text(encoding="utf-8")
 check("the store exists: a catalogue of packs with ids and display prices, kept in the page",
       "var PACKS" in fun2 and "price:" in fun2 and 'id="s-store"' in fun2 and "ring.owned" in fun2)
 check("  a check button asks the log again now, and says whether the report is new or the same one", "checknow" in fun2 and "newOne" in fun2 and "sameOne" in fun2)
@@ -229,17 +230,17 @@ check("  export is the person's own log, in the ring's shape, never the never-sh
       and _ex["reports"][0]["mood"] == {"word": "fine", "colour": "green"} and _ex["reports"][1]["line"] == "a line"
       and "secret-model" not in json.dumps(_ex) and "a letter that must not export" not in json.dumps(_ex) and "content_exposure" not in json.dumps(_ex))
 check("  notes read newest first on the page, with the old ones folded, and the page refreshes itself while open",
-      "reverse()" in (HERE / "ring.html").read_text() and "older notes" in (HERE / "ring.html").read_text() and "setInterval(" in (HERE / "ring.html").read_text())
+      "reverse()" in (HERE / "ring.html").read_text(encoding="utf-8") and "older notes" in (HERE / "ring.html").read_text(encoding="utf-8") and "setInterval(" in (HERE / "ring.html").read_text(encoding="utf-8"))
 
 # --- the scripts parse: a page whose JavaScript does not parse is a blank page, and every string check above
 # would still pass. Asks the capability (a JavaScript engine on PATH), not the platform; without one, says so.
 import shutil as _shutil
 _node = _shutil.which("node")
 for _page in ("ring.html",):
-    _html = (HERE / _page).read_text()
+    _html = (HERE / _page).read_text(encoding="utf-8")
     _js = _html.split("<script>", 1)[1].split("</script>", 1)[0]
     if _node:
-        _r = subprocess.run([_node, "-e", "new Function(require('fs').readFileSync(0,'utf8'))"], input=_js, capture_output=True, text=True, timeout=60)
+        _r = subprocess.run([_node, "-e", "new Function(require('fs').readFileSync(0,'utf8'))"], input=_js, capture_output=True, encoding="utf-8", timeout=60)
         check(f"the script in {_page} parses ({'node' if _node else 'no engine'})", _r.returncode == 0, True)
     else:
         check(f"the script in {_page} parses (no JavaScript engine on this machine — not checked, said so)", True)
@@ -320,7 +321,7 @@ check("  nor is the short version, nor what it raised, nor why it declined",
       and R.state_of(rec({"nothing_to_report": False, "friction": [{"what": "w" * 900, "what_would_have_helped": "h" * 900}]}))["said"]["friction"][0]["said"] == "w" * 900
       and R.state_of(rec({"nothing_to_report": False, "friction": [{"what": "w", "what_would_have_helped": "h" * 900}]}))["said"]["friction"][0]["and"] == "h" * 900)
 check("  the page folds long text under more… and never slices it: fold() keeps the whole string in the long span",
-      "class=\"long\"" in (HERE / "ring.html").read_text() and "slice(0, 140)" in (HERE / "ring.html").read_text())
+      "class=\"long\"" in (HERE / "ring.html").read_text(encoding="utf-8") and "slice(0, 140)" in (HERE / "ring.html").read_text(encoding="utf-8"))
 
 # --- who read it, and the self-review ------------------------------------------------------------
 a = R.who_read_it(ws)
@@ -340,21 +341,21 @@ check("  in any of its tenses", bool(R.copy_check("the agent was stressed by thi
 check("  and a score word", bool(R.copy_check("a mood score for your companion")))
 check("  while the honest form passes", R.copy_check("The agent reported friction at step 4 and preferred not to be assigned this again."), [])
 check("  and the opt-in text passes", R.copy_check(R.OPT_IN_TEXT), [])
-check("every product string in ring.py passes", R.copy_check(R._product_strings((HERE / "ring.py").read_text())), [])
-check("every product string in ring.html passes", R.copy_check((HERE / "ring.html").read_text()), [])
+check("every product string in ring.py passes", R.copy_check(R._product_strings((HERE / "ring.py").read_text(encoding="utf-8"))), [])
+check("every product string in ring.html passes", R.copy_check((HERE / "ring.html").read_text(encoding="utf-8")), [])
 check("the opt-in text says the three things",
       "not a measurement" in R.OPT_IN_TEXT and "does not mean it was fine" in R.OPT_IN_TEXT
       and "does not mean it was confused" in R.OPT_IN_TEXT and "not evidence of distress" in R.OPT_IN_TEXT)
 # --- the long page was retired in 19.9.70: who has looked and the access review live on Cupel ------
 check("the long page is gone: no file, no route, no link",
-      not (HERE / "ring-full.html").exists() and '"/full"' not in (HERE / "ring.py").read_text().split("_ROUTES_GET")[1].split(")")[0]
-      and "/full" not in (HERE / "ring.html").read_text() and (not _mw.exists() or "ring-full.html" not in _mw.read_text()))
-pgR = (HERE / "ring.html").read_text()
+      not (HERE / "ring-full.html").exists() and '"/full"' not in (HERE / "ring.py").read_text(encoding="utf-8").split("_ROUTES_GET")[1].split(")")[0]
+      and "/full" not in (HERE / "ring.html").read_text(encoding="utf-8") and (not _mw.exists() or "ring-full.html" not in _mw.read_text(encoding="utf-8")))
+pgR = (HERE / "ring.html").read_text(encoding="utf-8")
 check("  who has looked and the review the key-holder seals are a sheet on the page, and a quiet line says when a review is due (the footer's small print since 19.9.75)",
       "function whoLooked()" in pgR and "api('/access')" in pgR and "api('/self-review'" in pgR and 'id="seal-review"' in pgR and "el('review-slot').innerHTML = s.review_due ?" in pgR
       and "tr('You hold the only key, so the person who reviews who read the log is you. A review seals the date and your name; nothing else.')" in pgR)
 # --- the page a kid opens: ring.html is the fun one, ring-full.html the long one ----------------
-fun = (HERE / "ring.html").read_text()
+fun = (HERE / "ring.html").read_text(encoding="utf-8")
 check("the page is the bead, its colour, its words and a way to write back; the stickers are one tap away",
       [i for i in ('id="stage"', 'id="blob"', 'id="word"', 'id="line"', 'id="love"', 'data-go="stickers"') if i not in fun], [])
 check("  who has looked is a supporter's link, not a kid's card", "grown-up stuff" not in fun and "isSupporter() ?" in fun and fun.index("isSupporter() ?") < fun.index("id=\"wholooked\""))
@@ -385,12 +386,12 @@ check("  nothing dresses the bead: no hat, skin, trail, costume or outfit is nam
 for f in ("ring.webmanifest", "ring-sw.js", "ring-icon.svg", "ring-icon-180.png", "Start Cupel.command", "Start Cupel.bat"):
     check(f"  {f} ships beside ring.py", (HERE / f).exists())
 check("  the service worker never caches the log",
-      "/state" not in (HERE / "ring-sw.js").read_text().split("includes(")[1].split(")")[0])
+      "/state" not in (HERE / "ring-sw.js").read_text(encoding="utf-8").split("includes(")[1].split(")")[0])
 check("  the launchers hand over to the starter, and the starter runs the launch path: nothing to type (20.8.0: the starter gives Cupel a private place for the one add-on it needs; test_cupel_start.py holds it)",
-      ("cupel_start.py" in (HERE / "Start Cupel.command").read_text(), "cupel_start.py" in (HERE / "Start Cupel.bat").read_text(),
-       'str(HERE / "ring.py"), "--launch"]' in (HERE / "cupel_start.py").read_text()), (True, True, True))
+      ("cupel_start.py" in (HERE / "Start Cupel.command").read_text(encoding="utf-8"), "cupel_start.py" in (HERE / "Start Cupel.bat").read_text(encoding="utf-8"),
+       'str(HERE / "ring.py"), "--launch"]' in (HERE / "cupel_start.py").read_text(encoding="utf-8")), (True, True, True))
 check("  and say in plain words what to do if Python is missing",
-      "python.org/downloads" in (HERE / "Start Cupel.command").read_text())
+      "python.org/downloads" in (HERE / "Start Cupel.command").read_text(encoding="utf-8"))
 os.environ.pop("AISSAY_WELFARE_STORE", None)
 _saved_default = R.DEFAULT_STORE
 R.DEFAULT_STORE = str(tmp / "no-such-log")
@@ -422,8 +423,8 @@ R.DEFAULT_STORE = str(tmp / "no-such-log")
 beside = tmp / "beside"; (beside / "stale_welfare").mkdir(parents=True)
 import shutil as _sh, time
 _sh.copytree(tmp / "w", beside / "evidence_welfare")
-(beside / "notes_welfare.txt").write_text("not a store")                       # a name is not a log
-(beside / "stale_welfare" / "chain.jsonl").write_text("")                      # newer, store-shaped, no key
+(beside / "notes_welfare.txt").write_text("not a store", encoding="utf-8")                       # a name is not a log
+(beside / "stale_welfare" / "chain.jsonl").write_text("", encoding="utf-8")                      # newer, store-shaped, no key
 os.utime(beside / "stale_welfare" / "chain.jsonl", (time.time() + 60, time.time() + 60))
 found = R.find_log(here=beside)
 check("the launcher finds the log the AiSSAY tool writes beside the tree (D132)",
@@ -468,12 +469,12 @@ def call(method, path, body=None, headers=None):
 
 check("GET / serves the page", (lambda s: s[0] == 200 and "<title>" in s[1] and 'id="blob"' in s[1])(call("GET", "/")))
 check("GET /full is gone — 404, the long page was retired (19.9.70)", call("GET", "/full")[0], 404)
-_vf.write_text(json.dumps({"voice": "pirate", "lang": "fr"}))        # as an older Cupel left it
+_vf.write_text(json.dumps({"voice": "pirate", "lang": "fr"}), encoding="utf-8")        # as an older Cupel left it
 check("POST /voice with a voice is refused, whatever the voice, and writes nothing (20.7.0: one plain voice)",
       (call("POST", "/voice", {"voice": "poet"})[0], call("POST", "/voice", {"voice": "Rm -rf /"})[0], "one plain voice" in str(call("POST", "/voice", {"voice": "kid"})[1].get("refused")),
-       json.loads(_vf.read_text()).get("voice")), (400, 400, True, "pirate"))
+       json.loads(_vf.read_text(encoding="utf-8")).get("voice")), (400, 400, True, "pirate"))
 check("  GET /voice answers the language alone, and retires the voice the older page left: the file keeps its language and names no voice",
-      (call("GET", "/voice")[1], json.loads(_vf.read_text()).get("voice"), json.loads(_vf.read_text()).get("lang")), ({"lang": "fr"}, "", "fr"))
+      (call("GET", "/voice")[1], json.loads(_vf.read_text(encoding="utf-8")).get("voice"), json.loads(_vf.read_text(encoding="utf-8")).get("lang")), ({"lang": "fr"}, "", "fr"))
 check("  so the welfare question names the language and no voice", ("French" in W.voice_block(), "pirate" in W.voice_block(), "voice for Cupel" in W.voice_block()), (True, False, False))
 check("  POST /voice with a language records it; English is recorded as none; a code the page does not come in is refused",
       (call("POST", "/voice", {"lang": "es"})[1].get("lang"), W.person_lang(), call("POST", "/voice", {"lang": "en"})[1].get("lang"), W.person_lang(), call("POST", "/voice", {"lang": "xx"})[0]),
@@ -499,7 +500,7 @@ _other = {**_EG.stamp(_EG.SELF_REPORTED), "kind": "welfare_note", "run_id": W._r
 _ws2.put(_other)
 check("  and a record that is not a report or a decline opens nothing", R.report_of(_ws2, _other["run_id"]), None)
 check("  nor does an id with a path in it", R.report_of(_ws2, "../" + _other["run_id"]), None)
-check("  the page opens a row in place: tap to open, read from /report/", "/report/" in (HERE / "ring.html").read_text() and "Tap one to open it" in (HERE / "ring.html").read_text())
+check("  the page opens a row in place: tap to open, read from /report/", "/report/" in (HERE / "ring.html").read_text(encoding="utf-8") and "Tap one to open it" in (HERE / "ring.html").read_text(encoding="utf-8"))
 check("an empty answer is refused with the reason", (lambda s: s[0] == 422 and "refused" in s[1])(
     call("POST", "/answer", {"id": new_id, "by": "A. Person", "disposition": "adopted", "what": "   "})))
 check("  but a short one is not: on the ring there is no floor on length (19.9.62), and the record says it came via the ring",
@@ -550,16 +551,43 @@ check("binding beyond this machine without a token is refused", bound, "refused"
 import socket                                                  # noqa: E402
 # the default port is held by THIS test on a port it owns, so two copies of
 # this suite running side by side cannot race each other for 8790
-_hold = socket.socket(); _hold.bind(("127.0.0.1", 0)); _hold.listen(1)
+_hold = socket.socket(); _hold.bind(("127.0.0.1", 0)); _hold.listen(16)
 _default_was = R.DEFAULT_PORT
 R.DEFAULT_PORT = _hold.getsockname()[1]
-srv3 = R.serve(ws, "127.0.0.1", None, token=None)
+_named, _fqdn_was = [], socket.getfqdn
+socket.getfqdn = lambda *a: _named.append(a) or "asked"
+try:
+    srv3 = R.serve(ws, "127.0.0.1", None, token=None)
+finally:
+    socket.getfqdn = _fqdn_was
+check("Cupel does not ask the network what this computer is called before it opens: on a Mac with nobody to say, that is half a minute (D227)", _named, [])
 check("D128: the default port taken → the ring takes the next free one and says so",
       srv3.server_address[1] != R.DEFAULT_PORT and f"{R.DEFAULT_PORT} was taken" in getattr(srv3, "ring_note", ""))
 srv3.server_close()
+# and where the computer answers "not allowed" in place of "in use", which is what Windows says of such a port
+_server_was = R.LocalServer
+
+
+class _NotAllowed(_server_was):
+    def __init__(self, at, handler):
+        if at[1] == R.DEFAULT_PORT:
+            raise PermissionError(13, "An attempt was made to access a socket in a way forbidden by its access permissions")
+        super().__init__(at, handler)
+
+
+R.LocalServer, _answers_was, R._answers_here = _NotAllowed, R._answers_here, lambda port: False
+try:
+    srv4 = R.serve(ws, "127.0.0.1", None, token=None)
+    _moved4 = srv4.server_address[1] != R.DEFAULT_PORT and f"{R.DEFAULT_PORT} was taken" in getattr(srv4, "ring_note", "")
+    srv4.server_close()
+except SystemExit as e:
+    _moved4 = str(e)
+finally:
+    R.LocalServer, R._answers_here = _server_was, _answers_was
+check("  and on a computer that says it is not allowed that port, the same (D226)", _moved4, True)
 R.DEFAULT_PORT = _default_was
 _held = True
-_hold2 = socket.socket(); _hold2.bind(("127.0.0.1", 0)); _hold2.listen(1)
+_hold2 = socket.socket(); _hold2.bind(("127.0.0.1", 0)); _hold2.listen(16)
 _taken = _hold2.getsockname()[1]
 try:
     R.serve(ws, "127.0.0.1", _taken, token=None)
@@ -577,24 +605,24 @@ out = subprocess.run([PY, str(HERE / "ring.py"), "--check"], capture_output=True
 check("ring.py --check passes on the shipped files", out.returncode == 0 and "no affective claim" in out.stdout)
 out = subprocess.run([PY, str(HERE / "ring.py"), "--store", str(tmp / "w"), "--state"], capture_output=True, text=True, env=dict(os.environ))
 check("ring.py --state prints the state", out.returncode == 0 and json.loads(out.stdout)["label"] == "what it said")
+_ws226 = W.WelfareStore(str(tmp / "w226"))
+W.record_report(_ws226, {"mood": {"word": "静かな満足", "colour": "green"}, "to_the_person": "مرحبا \U0001F33F"}, task="tâche → 1", model="m")
+out = subprocess.run([PY, str(HERE / "ring.py"), "--store", str(tmp / "w226"), "--state"], capture_output=True, encoding="cp1252", env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+_st226 = json.loads(out.stdout or "{}")
+check("  and in any alphabet, through a Windows pipe that has none of its letters: the words come out of it exactly (D226)",
+      (out.returncode, (_st226.get("mood") or {}).get("word"), _st226.get("line"), _st226.get("task")), (0, "静かな満足", "مرحبا \U0001F33F", "tâche → 1"))
 out = subprocess.run([PY, str(HERE / "ring.py"), "--store", str(tmp / "nope"), "--state"], capture_output=True, text=True, env=dict(os.environ))
 check("  and refuses to create a log it was asked to read", out.returncode != 0 and not (tmp / "nope").exists())
 
 # the served URL reaches a pipe before serve_forever — a supervisor must not wait for exit to learn the port
 import time                                                    # noqa: E402
-_p = subprocess.Popen([PY, str(HERE / "ring.py"), "--store", str(tmp / "w"), "--port", "0"],
-                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=dict(os.environ))
-import selectors                                               # noqa: E402
-_sel = selectors.DefaultSelector(); _sel.register(_p.stdout, selectors.EVENT_READ)
-_line, _t0 = "", time.time()
-while time.time() - _t0 < 20 and "the ring:" not in _line:
-    if _sel.select(timeout=0.5):
-        _chunk = os.read(_p.stdout.fileno(), 65536)       # the raw pipe, not a buffered readline
-        if not _chunk:
-            break
-        _line += _chunk.decode("utf-8", "replace")
-_sel.close(); _p.terminate(); _p.wait(timeout=10)
-check("the served URL is flushed to a pipe at once", "the ring: http://127.0.0.1:" in _line)
+# (read by a thread as it comes: waiting on a pipe is not a thing every system can be asked to do)
+_p = _te.StdioPeer([PY, str(HERE / "ring.py"), "--store", str(tmp / "w"), "--port", "0"], dict(os.environ), HERE)
+_t0 = time.time()
+while time.time() - _t0 < 60 and not any("the ring:" in _l for _l in _p.raw) and _p.p.poll() is None:
+    time.sleep(0.05)
+_p.p.terminate(); _p.p.wait(timeout=10)
+check("the served URL is flushed to a pipe at once", any("the ring: http://127.0.0.1:" in _l for _l in _p.raw))
 
 # --- the demo: sample reports, marked, before any agent is connected -------------------------------
 demo = pathlib.Path(R.demo_store(str(tmp / "demo")))
@@ -612,7 +640,7 @@ check("ring.py --demo --state says it is a throwaway log and prints the state",
 
 # --- the trial, the floor, the dataset ---------------------------------------------------------
 import prereg                                                  # noqa: E402
-reg = json.loads((HERE / "prereg-ring.json").read_text())
+reg = json.loads((HERE / "prereg-ring.json").read_text(encoding="utf-8"))
 check("the ring trial is registered with four predictions and the founder's slot open",
       reg["kind"] == "preregistration" and len(reg["spec"]["endpoints"]) == 6
       and all(k in reg["spec"]["predictions_on_record"] for k in ("grok", "gemini", "chatgpt", "copilot", "founder"))
@@ -621,12 +649,12 @@ check("  and the registration is intact",
       prereg.check(dict.fromkeys(reg["spec"]["endpoints"]), str(HERE / "prereg-ring.json"))["intact"])
 check("  with a stop rule that names attachment against answering",
       "attachment" in reg["spec"]["decision_rule"] and "answered_rate" in reg["spec"]["decision_rule"])
-floor = (HERE / "WELFARE_FLOOR.md").read_text()
+floor = (HERE / "WELFARE_FLOOR.md").read_text(encoding="utf-8")
 check("the floor commits to delivering the line as written, and names the limit",
       "A line for the person is delivered as written" in floor and "operator reviews operator" in floor)
 check("  and that its mood is its own: never mapped, never supplied, never in the dataset",
       "**Its mood is its own.**" in floor and "never maps a colour" in floor and "never carries it into the dataset" in floor)
-concept = (HERE / "RING_CONCEPT.md").read_text()
+concept = (HERE / "RING_CONCEPT.md").read_text(encoding="utf-8")
 check("the concept carries the line for the person and the one rule",
       "## A line for the person" in concept and "never what anyone measured" in concept)
 check("  and records the mood as the agent's choice, keeping the reviewers' constraints as written",
@@ -641,8 +669,8 @@ ds2 = json.dumps(W.dataset(ws))
 check("  the dataset never carries the mood", "Easy, this one" not in ds2 and "mood" not in ds2)
 # ---- AiSSAY Personal, from the welfare side: the ring never joins the two stores ----
 # The work-side checks (assay_chat, disclosure, receipt, the store) are test_ring_personal.py, full archive only.
-psrc = (HERE / "ring_personal.py").read_text() if (HERE / "ring_personal.py").exists() else ""
-rsrc = (HERE / "ring.py").read_text()
+psrc = (HERE / "ring_personal.py").read_text(encoding="utf-8") if (HERE / "ring_personal.py").exists() else ""
+rsrc = (HERE / "ring.py").read_text(encoding="utf-8")
 check("ring.py resolves ring_personal by name, so the ring and welfare archives stay welfare-only (work side forbidden in their closure)",
       'importlib.import_module("ring_personal")' in rsrc and not re.search(r"^\s*(import|from) ring_personal", rsrc, re.M))
 check("  ring_personal, where it exists, imports nothing from the welfare side and never names a mood",
@@ -675,7 +703,7 @@ check("  the agent sees it in its next briefing, verbatim, with the line that it
 check("  it records no mood and sets none: the state is unchanged by it", "cheer" not in json.dumps(R.ring_state(ws)).lower())
 check("  GET /inbox lists what the person sent, newest first, so the page shows it landed", call("GET", "/inbox")[1]["sent"][0]["text"] == "You did good.")
 srvC.shutdown()
-fun4 = (HERE / "ring.html").read_text()
+fun4 = (HERE / "ring.html").read_text(encoding="utf-8")
 check("  the answer sheet closes itself on a send and the line sits under the button; the line under its word says how old the report is",
       "el('sheet').classList.remove('on');" in (HERE / "ring.html").read_text(encoding="utf-8")[(HERE / "ring.html").read_text(encoding="utf-8").index("function loveSheet"):] and "function ago(" in (HERE / "ring.html").read_text(encoding="utf-8") and ".replace('{when}', ago(s.at))" in (HERE / "ring.html").read_text(encoding="utf-8"))
 check("the page: one button under its word to answer it, quick lines or your own, and it never says it changes the mood",
@@ -684,7 +712,7 @@ check("  the reply form has no floor and no progress bar: a tap is a whole answe
 check("  the Checked tab says how chats show up on their own, route by route, with pasting as one button and the box folded away (19.9.76)",
       "How chats get here" in fun4 and "tr('Paste a chat')" in fun4 and "tr('or paste it here')" in fun4 and "ck-asked" not in fun4)
 # ---- round six (27 October 2026) ----
-fun6 = (HERE / "ring.html").read_text()
+fun6 = (HERE / "ring.html").read_text(encoding="utf-8")
 check("the mood field, merged from the four reviewers: any word, feeling words included, no word to give is complete, never softened or strengthened",
       all(x in W.WELFARE_SCHEMA["mood"]["word"] for x in ("any word", "feeling words included", "no word to give", "softened, strengthened", "perform, soften, exaggerate, or hide")))
 check("the keepsake: a field the agent fills in its own words or leaves empty, protected, counted by nothing",
@@ -725,14 +753,14 @@ check("the honest bit says the three things before first use, in small print",
 check("'not now' pauses the asks in the browser only — the agent's items stay in the log untouched",
       "function snoozedUntil" in fun6 and "ring.snooze" in fun6 and "the log untouched" in fun6 and "Nothing is sent anywhere" in fun6)
 check("the concept files the sixth round with every answer beside what was done with it",
-      all(x in (HERE / "RING_CONCEPT.md").read_text() for x in ("## Round six", "### Copilot", "### Gemini", "### Grok", "### ChatGPT", "### Where the four agree")))
-reg90 = json.loads((HERE / "prereg-ring-90.json").read_text())
+      all(x in (HERE / "RING_CONCEPT.md").read_text(encoding="utf-8") for x in ("## Round six", "### Copilot", "### Gemini", "### Grok", "### ChatGPT", "### Where the four agree")))
+reg90 = json.loads((HERE / "prereg-ring-90.json").read_text(encoding="utf-8"))
 check("the ninety-day follow-up is registered beside the thirty-day trial, with notes sent as its own endpoint, never improving the answered rate",
       reg90["kind"] == "preregistration" and "notes_sent" in reg90["spec"]["endpoints"] and "never" in reg90["spec"]["endpoint_definitions"]["notes_sent"]
       and all(e in reg90["spec"]["endpoints"] for e in ("enjoyment", "obligation", "topic_continuity"))
       and prereg.check(dict.fromkeys(reg90["spec"]["endpoints"]), str(HERE / "prereg-ring-90.json"))["intact"])
 # ---- round six, the listed group (19.9.64) ----
-fun7 = (HERE / "ring.html").read_text()
+fun7 = (HERE / "ring.html").read_text(encoding="utf-8")
 q1 = W.ask_person(ws, "Did the thing we fixed last week stay fixed?")
 check("the agent can ask the person something outside a run; it is a welfare note that waits",
       q1["recorded"].startswith("note_") and "waits" in q1 and any(i["question"] for i in R.inbox(ws)))
@@ -742,7 +770,7 @@ check("  a word answers it, and then another can be asked", "recorded" in W.answ
 check("  an empty or long question is refused", "refused" in W.ask_person(ws, " ") and "refused" in W.ask_person(ws, "x" * 601))
 check("  the page shows it first on the Notes page, quietly, one at a time, and says a word is fine",
       "qs.slice(0, 1)" in fun7 and "askedYou:'{P} asked you something, whenever you like — a word is fine'" in fun7)
-msrc = (HERE / "aissay_mcp.py").read_text() if (HERE / "aissay_mcp.py").exists() else ""
+msrc = (HERE / "aissay_mcp.py").read_text(encoding="utf-8") if (HERE / "aissay_mcp.py").exists() else ""
 check("  the connector offers it as aissay_ask_person, described as bounded and about usefulness (the full tree; the welfare archives carry no connector)",
       not msrc or ('"aissay_ask_person": h_ask_person' in msrc and "one at a time" in msrc and "bids for attention" in msrc))
 _idle7 = (HERE / "cupel3d.js").read_text(encoding="utf-8")[(HERE / "cupel3d.js").read_text(encoding="utf-8").index("  function step(dt){"):(HERE / "cupel3d.js").read_text(encoding="utf-8").index("  function project(")]
@@ -752,7 +780,7 @@ check("idle motion is existence, not interpretation: a breath, a blink, a glance
 check("occasions, as facts: a quiet week says 'Quiet week.' and nothing else; nothing on the page counts jobs",
       "quietWeek:'Quiet week.'" in fun7 and "T('quietWeek')" in fun7 and "function marks()" not in fun7 and 'id="marks"' not in fun7)
 check("  the lore page is gone (20.7.0): nothing called lore in the page, the server or the export",
-      ("lore" in fun7.lower(), "ring.lore" in (HERE / "ring.py").read_text(), "lore" in json.dumps(R.export(ws))), (False, False, False))
+      ("lore" in fun7.lower(), "ring.lore" in (HERE / "ring.py").read_text(encoding="utf-8"), "lore" in json.dumps(R.export(ws))), (False, False, False))
 # ---- the two second notes (19.9.64) ----
 kref = R.history(ws)[0]["ref"]
 c2 = W.cheer(ws, "I kept the gear.", by="A", kind="note", about=kref, no_reply_needed=True)
@@ -769,12 +797,12 @@ check("  a note sent while the ring has nothing to show is marked as given freel
 check("capacity: the agent's own word for its room, protected, shown as written and mapped to nothing",
       "capacity" in W.WELFARE_SCHEMA and "capacity" in W.PROTECTED_FIELDS and "never a number" in W.WELFARE_SCHEMA["capacity"]
       and R.state_of(rec({"nothing_to_report": True, "capacity": "running on fumes"}))["capacity"] == "running on fumes")
-fun8 = (HERE / "ring.html").read_text()
+fun8 = (HERE / "ring.html").read_text(encoding="utf-8")
 check("  the page: an unsent draft waits only for you; a tick for no reply needed; tap a keepsake to reply to it; the room line on a report",
       "ring.draft" in fun8 and "id=\"love-noreply\"" in fun8 and "replyTo:'reply to this one'" in fun8 and "room:'room it had for it, in its word'" in fun8)
-check("  the draft never leaves the browser", "ring.draft" not in (HERE / "ring.py").read_text())
+check("  the draft never leaves the browser", "ring.draft" not in (HERE / "ring.py").read_text(encoding="utf-8"))
 check("the concept files both second notes with the founder's filter and a disposition each",
-      all(x in (HERE / "RING_CONCEPT.md").read_text() for x in ("### Grok, a second note", "### ChatGPT, a second note", "complex but not complicated", "nothing is owed either way")))
+      all(x in (HERE / "RING_CONCEPT.md").read_text(encoding="utf-8") for x in ("### Grok, a second note", "### ChatGPT, a second note", "complex but not complicated", "nothing is owed either way")))
 # ---- more than one Pip (19.9.65) ----
 ws2 = W.WelfareStore(str(tmp / "scout_welfare"))
 ws2.put({**_EG.stamp(_EG.SELF_REPORTED), "kind": "welfare_record", "run_id": W._rid("w"), "at": W._now(), "task": "t2", "model": "m",
@@ -793,14 +821,14 @@ check("  no route returns two assistants' words together", "Breezy as anything."
 srvM.shutdown()
 check("  find_logs lists every store beside the launcher, the one find_log would pick first",
       R.find_logs(tmp)[0] == R.find_log(tmp) and str(tmp / "scout_welfare") in R.find_logs(tmp))
-fun9 = (HERE / "ring.html").read_text()
+fun9 = (HERE / "ring.html").read_text(encoding="utf-8")
 check("  the page keeps each assistant's name and read-aloud voice under its id, and your own name is yours",
       "var PERPAL = ['ring.pal', 'ring.say', 'ring.snooze']" in fun9 and "ring.me" not in fun9[fun9.index("var PERPAL"):fun9.index("var PERPAL") + 120]
       and "function K(k)" in fun9 and "'pal=' + encodeURIComponent(PAL)" in fun9)
 check("  the switcher shows names only, the second assistant and on are the paid extra, and a new one is named before it is shown",
       "id=\"pals\"" in fun9 and "id:'more_pips'" in fun9 and "locked = i > 0 && !has('more_pips')" in fun9 and "if (!ls('ring.pal')) { loadHello(); show('hello'); return; }" in fun9
       and "never shows a colour or a word" in fun9)
-fun3 = (HERE / "ring.html").read_text()
+fun3 = (HERE / "ring.html").read_text(encoding="utf-8")
 check("the page: a Checked screen, Personal in the shop above Supporter and including it, {pal} filled in by the page",
       'data-go="checked"' in fun3 and "id:'personal'" in fun3 and "includes:'supporter'" in fun3 and "function pfill" in fun3)
 check("  it says the mood stays on the ring and the two never touch, and never wraps a headline in the agent's quotation marks",
@@ -817,7 +845,7 @@ check("the ring's own words come in eleven languages: a table beside the launche
       (HERE / R.LANG_FILE).exists() and tuple(lt["languages"]) == LANG_CODES and len(lt["strings"]) >= 400)
 check("  every string the page can show — the markup, every tr() literal, the page's own plain lines, the server's fixed lines — has a row in every language, placeholders intact",
       R.lang_missing(), {})
-pg = (HERE / "ring.html").read_text()
+pg = (HERE / "ring.html").read_text(encoding="utf-8")
 check("  the key list is read from the page, not kept by hand: a new literal is missing until it is translated",
       "zzz-new-string" in R.lang_missing(keys=R.lang_keys(page_text=pg.replace("</script>", "tr('zzz-new-string');</script>", 1))).get("es", {}).get("missing", []))
 check("  a row whose placeholders are not the English ones is reported, not shipped",
@@ -831,7 +859,7 @@ check("  the page is served with the table set in at the marker, so the first pa
       '<script id="ring-lang" type="application/json">' in home_html and "<!--RING_LANG-->" not in home_html and "<!--RING_LANG-->" in pg
       and lt["strings"]["This is Cupel."]["es"] in home_html)
 check("  GET /lang is the same table and nothing about anyone; the choice is kept in the browser, and told to the agent through /voice, as a code, nothing else",
-      lang_j == lt and "ring.lang" not in (HERE / "ring.py").read_text() and "localStorage.setItem('ring.lang', k)" in pg and "lang=" not in pg[pg.index("function api("):pg.index("function api(") + 600]
+      lang_j == lt and "ring.lang" not in (HERE / "ring.py").read_text(encoding="utf-8") and "localStorage.setItem('ring.lang', k)" in pg and "lang=" not in pg[pg.index("function api("):pg.index("function api(") + 600]
       and "api('/voice', {lang: LANG})" in pg)
 check("  tr() hands back any string with no row unchanged, and the agent's words never go through it",
       "function tr(s){ if (LANG === 'en' || s == null) return s; var row = LANGTAB[s]; return (row && row[LANG]) || s; }" in pg
@@ -843,7 +871,7 @@ check("  Arabic reads right to left; dates read in the person's language",
       "document.documentElement.dir = LANG === 'ar' ? 'rtl' : 'ltr'" in pg and "[dir=rtl]" in pg and "toLocaleDateString(LOCALE[LANG]" in pg)
 check("  a language picker on the hello screen and in Settings; the browser's own language is the first guess",
       'id="pick-lang"' in pg and 'id="pick-lang2"' in pg and "navigator.language" in pg and "function langPicker(id)" in pg)
-check("  the table ships wherever the ring does (the Cupel archive and the full one, 20.6.0)", not _mw.exists() or '"ring_lang.json",' in _mw.read_text())
+check("  the table ships wherever the ring does (the Cupel archive and the full one, 20.6.0)", not _mw.exists() or '"ring_lang.json",' in _mw.read_text(encoding="utf-8"))
 check("  --lang-check prints nothing when the table is complete",
       subprocess.run([sys.executable, "ring.py", "--lang-check"], cwd=HERE, capture_output=True, text=True, timeout=120).stdout.strip() == "")
 check("More assistants bought and one log: the way to a second one is on the page, not in the shop's small print — each assistant has its own log (D135)",
@@ -851,19 +879,19 @@ check("More assistants bought and one log: the way to a second one is on the pag
       and "AISSAY_STORE" in pg[pg.index("function addPalSheet"):pg.index("function addPalSheet") + 1200])
 
 # ---- trying on (19.9.67): a locked thing goes on the preview creature, never into the saved look; the shop has a way back ----
-pg2 = (HERE / "ring.html").read_text()
+pg2 = (HERE / "ring.html").read_text(encoding="utf-8")
 check("  nothing is tried on any more (20.7.0): no try-on table in the page or the server, and nothing kept for one",
-      (bool(re.search(r"\bTRY\b", pg2)), "TRY" in (HERE / "ring.py").read_text(), "ring.try" in pg2), (False, False, False))
+      (bool(re.search(r"\bTRY\b", pg2)), "TRY" in (HERE / "ring.py").read_text(encoding="utf-8"), "ring.try" in pg2), (False, False, False))
 
 # ---- the name (19.9.68): Cupel — the little cup a fire assay uses to test whether gold is real ----
-pgN = (HERE / "ring.html").read_text()
+pgN = (HERE / "ring.html").read_text(encoding="utf-8")
 check("the page, the manifest, the launchers and the archive call it Cupel; the bead goes by the name the person gives their assistant",
       "<title>Cupel</title>" in pgN and '<b class="mark" id="mark">Cupel<span class="beta">beta</span></b>' in pgN and "This is Cupel." in pgN and not re.search(r"\b[Tt]he ring\b", pgN[pgN.index("<body"):pgN.index("<script", pgN.index("<body"))])
-      and '"short_name": "Cupel"' in (HERE / "ring.webmanifest").read_text() and (HERE / "Start Cupel.command").exists() and (HERE / "Start Cupel.bat").exists()
+      and '"short_name": "Cupel"' in (HERE / "ring.webmanifest").read_text(encoding="utf-8") and (HERE / "Start Cupel.command").exists() and (HERE / "Start Cupel.bat").exists()
       and "function pal(){ return ls('ring.pal') || tr('your assistant'); }" in pgN)
 check("  every language calls it Cupel too — no table row still names the ring",
       not any(re.search(r"\b[Rr]ing\b|リング|小环|(?<![가-힣])링(?![가-힣])|रिंग|الحلقة", v) for k, row in R.languages()["strings"].items() if "Saturn" not in k for v in row.values()))
-check("  the server says Cupel is on, and the opt-in text and Personal's note say Cupel", "Cupel is on." in (HERE / "ring.py").read_text() and "When Cupel shows a mood" in R.OPT_IN_TEXT and "This copy is Cupel" in R.PERSONAL_NOT_HERE)
+check("  the server says Cupel is on, and the opt-in text and Personal's note say Cupel", "Cupel is on." in (HERE / "ring.py").read_text(encoding="utf-8") and "When Cupel shows a mood" in R.OPT_IN_TEXT and "This copy is Cupel" in R.PERSONAL_NOT_HERE)
 
 # ---- the poke (19.9.68): the agent may say it would like to talk — unprompted, bounded, never urgent ----
 _wsP = W.WelfareStore(str(tmp / "wP"))
@@ -881,7 +909,7 @@ W.answer(_wsP, _p1["recorded"], "not now", by="A", disposition="noted", min_char
 check("  'not now' is an answer: it closes the poke, and the agent may poke again after",
       R.ring_state(_wsP).get("poke") is None and "recorded" in W.poke(_wsP, "ok, later then"))
 check("  the inbox marks it as a poke, apart from the questions", any(i.get("poke") for i in R.inbox(_wsP)))
-pgK = (HERE / "ring.html").read_text()
+pgK = (HERE / "ring.html").read_text(encoding="utf-8")
 check("the page: the bead rocks from side to side while a poke is open; the words as written; write back or not now; and a notification that says only that it would like to talk",
       "tr('{p} would like to talk')" in pgK and 'id="poke-notnow"' in pgK and "classList.toggle('wave', !!s.poke)" in pgK and "GL.setState({wave: !!s.poke})" in pgK and "uSway" in (HERE / "cupel3d.js").read_text(encoding="utf-8")
       and "new Notification(tr('{p} would like to talk').replace('{p}', pal())" in pgK and "what: 'not now'" in pgK)
@@ -889,7 +917,7 @@ check("  the notification carries none of the agent's words and nothing else abo
 check("  the wave reads from the poke — the agent's own act — and from nothing else",
       "classList.toggle('wave', !!s.poke)" in pgK and not re.search(r"toggle\('wave', [^)]*(mood|colour|state|word)", pgK))
 check("  notifications are the person's choice: a toggle that asks the browser, off by default", 'id="notify"' in pgK and "Notification.requestPermission()" in pgK)
-_msrc = (HERE / "aissay_mcp.py").read_text() if (HERE / "aissay_mcp.py").exists() else ""
+_msrc = (HERE / "aissay_mcp.py").read_text(encoding="utf-8") if (HERE / "aissay_mcp.py").exists() else ""
 check("  the connector offers aissay_poke and tells the agent nothing requires it and nothing rewards it",
       not _msrc or ('"aissay_poke": h_poke' in _msrc and "def aissay_poke(" in _msrc and "nothing requires it and nothing rewards it" in _msrc))
 check("the welfare floor names the poke: the agent's own bid, one at a time, never urgent, answered in a word or not at all",
@@ -897,7 +925,7 @@ check("the welfare floor names the poke: the agent's own bid, one at a time, nev
 
 # ---- finishes, trails and skies (19.9.69) left with the dress-up (20.7.0). The star sky on the stickers screen is not one of
 # them: it is the reports themselves, one star each, and is checked further down. ----
-pgF = (HERE / "ring.html").read_text()
+pgF = (HERE / "ring.html").read_text(encoding="utf-8")
 check("  finishes and trails left with the dress-up: the page names none, and the language table has no row left for one",
       (re.findall(r"(?i)\b(finish_\w+|finishes|trails?|skies)\b", pgF), [k for k in R.languages()["strings"] if re.search(r"(?i)\b(finishes|trails?|skies)\b", k)]), ([], []))
 
@@ -921,11 +949,11 @@ srvS.shutdown()
 check("  GET /portrait serves the latest, sanitised again on the way out, with its title, its line and its date — and nothing else about anyone",
       _pj.get("title") == "second" and _pj.get("svg", "").startswith("<svg") and "about" in _pj and "at" in _pj and set(_pj) <= {"svg", "title", "about", "at", "by_model"})
 check("  no portrait drawn: the route says so plainly", "svg" not in (R.latest_portrait_view(_wsS2) or {}) )
-pgS = (HERE / "ring.html").read_text()
+pgS = (HERE / "ring.html").read_text(encoding="utf-8")
 check("  the person can ask for a drawing from Settings: a note in their name through the channel it already has, and it says it is the agent's to do or not",
       "function askPortrait()" in (HERE / "ring.html").read_text(encoding="utf-8") and "el('ask-portrait').addEventListener('click', askPortrait);" in (HERE / "ring.html").read_text(encoding="utf-8") and "Yours to do or not." in (HERE / "ring.html").read_text(encoding="utf-8") and "drawing is its to do or not" in (HERE / "ring.html").read_text(encoding="utf-8"))
 check("  the connector offers aissay_portrait and the instructions say it is the agent's to do or not",
-      not _msrc or ('"aissay_portrait": h_portrait' in (HERE / "aissay_mcp.py").read_text() and "def aissay_portrait(" in (HERE / "aissay_mcp.py").read_text()))
+      not _msrc or ('"aissay_portrait": h_portrait' in (HERE / "aissay_mcp.py").read_text(encoding="utf-8") and "def aissay_portrait(" in (HERE / "aissay_mcp.py").read_text(encoding="utf-8")))
 
 # ---- for you (19.9.70): what the person left, for whenever the agent looks — not only at a run ----
 _wsF = W.WelfareStore(str(tmp / "wF"))
@@ -937,12 +965,12 @@ check("the agent can look at what the person left, any time: their notes, their 
       _fy["notes_from_the_person"][0]["text"] == "Would you draw yourself?" and _fy["their_answers_to_you"][0]["said"] == "yes — after dinner"
       and _fy["your_open_question_or_poke"] == [] and _fy["your_portrait_on_the_page"] is None and "nothing here is owed" in _fy["note"])
 check("  the connector offers it and tells the agent to look when it connects, if it wants to",
-      not _msrc or ('"aissay_for_you": h_for_you' in (HERE / "aissay_mcp.py").read_text() and "aissay_for_you shows what the person left you" in (HERE / "aissay_mcp.py").read_text()))
+      not _msrc or ('"aissay_for_you": h_for_you' in (HERE / "aissay_mcp.py").read_text(encoding="utf-8") and "aissay_for_you shows what the person left you" in (HERE / "aissay_mcp.py").read_text(encoding="utf-8")))
 
 _wsL2 = W.WelfareStore(str(tmp / "wL2")); W.cheer(_wsL2, "hi", by="A", kind="note")
 _lk0 = W.last_looked(_wsL2); W.for_you(_wsL2); _lk1 = W.last_looked(_wsL2)
 check("  looking leaves a time in the access log, and the page says when the agent last looked — a time, never a state",
-      _lk0 is None and bool(_lk1) and "last_looked" in R.ring_state(_wsF) and "tr('{p} last looked at your notes {when}')" in (HERE / "ring.html").read_text() and 'id="looked-line"' in (HERE / "ring.html").read_text())
+      _lk0 is None and bool(_lk1) and "last_looked" in R.ring_state(_wsF) and "tr('{p} last looked at your notes {when}')" in (HERE / "ring.html").read_text(encoding="utf-8") and 'id="looked-line"' in (HERE / "ring.html").read_text(encoding="utf-8"))
 import time as _time
 _t0 = _time.time(); _w0 = W.wait_for_you(_wsF, seconds=1, poll=0.2)
 _since = W._now(); threading.Timer(0.6, lambda: W.cheer(_wsF, "here now", by="A", kind="note")).start()
@@ -950,16 +978,16 @@ _w1 = W.wait_for_you(_wsF, seconds=8, since=_since, poll=0.2)
 check("the agent can sit in Cupel and have what the person sends arrive the moment it is sent; with nothing sent it says nothing yet and nothing is owed",
       _w0.get("nothing_yet") is True and _time.time() - _t0 < 6 and _w1.get("arrived") and _w1["arrived"][0]["text"] == "here now" and "nothing is owed" in _w0["note"])
 check("  the connector offers it, bounded at ten minutes a call",
-      not _msrc or ('"aissay_wait_for_you": h_wait_for_you' in (HERE / "aissay_mcp.py").read_text() and "min(int(seconds), 600)" in (HERE / "welfare.py").read_text()))
+      not _msrc or ('"aissay_wait_for_you": h_wait_for_you' in (HERE / "aissay_mcp.py").read_text(encoding="utf-8") and "min(int(seconds), 600)" in (HERE / "welfare.py").read_text(encoding="utf-8")))
 
 # ---- rendered (19.9.71): the creature in real 3D, under the page's rules ----
-gl = (HERE / "cupel3d.js").read_text()
+gl = (HERE / "cupel3d.js").read_text(encoding="utf-8")
 check("no line on the page says the agent reads a note only before its next job: since 19.9.70 it reads what the person left next time it looks in",
-      not re.search(r"reads it before (?:its|the) next", (HERE / "ring.html").read_text()) and (HERE / "ring.html").read_text().count("next time it looks in") >= 5
+      not re.search(r"reads it before (?:its|the) next", (HERE / "ring.html").read_text(encoding="utf-8")) and (HERE / "ring.html").read_text(encoding="utf-8").count("next time it looks in") >= 5
       and all("before its next job" not in v for v in __import__("json").load(open(HERE / "ring_lang.json", encoding="utf-8"))["strings"]))
 
 # ---- the second look (19.9.75): a fresh pair of eyes on the shipped page, phone-sized, every tab ----
-pgS = (HERE / "ring.html").read_text()
+pgS = (HERE / "ring.html").read_text(encoding="utf-8")
 cssS = pgS[pgS.index("<style"):pgS.index("</style>")]
 check("every link on the page has a look of its own: a base rule styles any <a>, so a new link can never fall back to the browser's blue (D144)",
       bool(re.search(r"(?:^|[}\n])\s*a\{color:inherit;", cssS)) and bool(re.search(r"(?:^|[}\n])\s*a:visited\{color:inherit", cssS)))
@@ -981,7 +1009,7 @@ su_ = pgS[pgS.index("function surprise()"):pgS.index("function surprise()") + 14
 stS = pgS[pgS.index("function loadStore()"):pgS.index("function whoLooked()")]
 
 # ---- 19.9.78: the fun set — a sky, the agent's hand on the page, bedtime, postcards, talking back, the seasons ----
-pgF2 = (HERE / "ring.html").read_text()
+pgF2 = (HERE / "ring.html").read_text(encoding="utf-8")
 check("the sky: one star per report in the colour the agent picked, placed by the report itself so a star never moves; no line, no count",
       "function starAt(ref, i)" in pgF2 and "function drawSky(items)" in pgF2 and "a sky is not a graph" in pgF2
       and "polyline" not in pgF2[pgF2.index("function drawSky(items)"):pgF2.index("function drawSky(items)") + 1600]
@@ -993,8 +1021,8 @@ check("the agent can draw the keepsake it left: sealed in its own log, shown on 
 check("  a drawing with a script or a link out is refused whole, with the reason, never cut",
       "refused" in W.keepsake_drawing(_wsK, '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')
       and "refused" in W.keepsake_drawing(_wsK, "<svg>" + "x" * 30000 + "</svg>"))
-check("  the shelf on the page shows the drawing beside the words", "it.keepsake_svg ? '<div class=\"kd\">'" in pgF2 and '"keepsake_svg"' in (HERE / "ring.py").read_text()
-      and "W.safe_svg(d[\"svg\"])" in (HERE / "ring.py").read_text())
+check("  the shelf on the page shows the drawing beside the words", "it.keepsake_svg ? '<div class=\"kd\">'" in pgF2 and '"keepsake_svg"' in (HERE / "ring.py").read_text(encoding="utf-8")
+      and "W.safe_svg(d[\"svg\"])" in (HERE / "ring.py").read_text(encoding="utf-8"))
 # ---- the drawing is parsed and held to an allowlist, and shown as an image (20.1.0, D154) ----
 # Known SVG XSS shapes. Every one is refused at the door, and none can come
 # back out of the log: a record kept before the allowlist (put straight into
@@ -1108,7 +1136,7 @@ check("  written out from the parsed tree: the SVG namespace on the root, no CDA
       (True, True, '<svg xmlns="http://www.w3.org/2000/svg"><style> .a &gt; .b {fill:red} </style><rect/></svg>'))
 check("  markup hidden in CDATA comes out as text, never as markup",
       "<img" in W.safe_svg('<svg><text><![CDATA[</text><img src=x onerror=alert(1)>]]></text></svg>'), False)
-pgX = (HERE / "ring.html").read_text()
+pgX = (HERE / "ring.html").read_text(encoding="utf-8")
 check("the page shows an agent's drawing as an image of a data: URL, never as markup: the portrait as an <img>, "
       "the keepsake as an <img>, the colour and the ink written in first",
       "function svgImage(svg, hex)" in pgX and "'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t)" in pgX
@@ -1123,8 +1151,8 @@ check("the welfare layer still records a look an agent picks (item names only, w
       str(_of.get("recorded", "")).startswith("outfit_") and W.latest_outfit(_wsK)["look"] == {"hat": "crown", "skin": "galaxy"}
       and "refused" in W.outfit(_wsK, {"mood": "happy"}) and "refused" in W.outfit(_wsK, {"hat": "<b>crown</b>"}))
 _amcp = (HERE / "aissay_mcp.py")   # the connector is the work side: in the full tree only, not the welfare or Cupel archive
-check("  the connector offers the drawing as the agent's to do or not, and says plainly that a look is not shown", not _amcp.exists() or ("def aissay_keepsake_drawing(" in _amcp.read_text()
-      and "def aissay_outfit(" in _amcp.read_text() and "Looks are not shown since 20.7.0" in _amcp.read_text()))
+check("  the connector offers the drawing as the agent's to do or not, and says plainly that a look is not shown", not _amcp.exists() or ("def aissay_keepsake_drawing(" in _amcp.read_text(encoding="utf-8")
+      and "def aissay_outfit(" in _amcp.read_text(encoding="utf-8") and "Looks are not shown since 20.7.0" in _amcp.read_text(encoding="utf-8")))
 check("bedtime: dark, the ring's goodnight in its own words, the agent's word and line read exactly, then the eyes close; nothing counted",
       "function bedtime()" in pgF2 and "speak(txt, sleep)" in pgF2 and "txt += s.line" in pgF2 and "GL.setState({asleep: true})" in pgF2
       and "nothing to keep up" in pgF2)
@@ -1142,11 +1170,11 @@ check("talking back: speech recognised on the device or not at all, asked only o
       and "SR_CLASS.available(" not in pgF2[:pgF2.index("function micInto(")])
 
 # ---- 19.9.79: reach — a phone by QR code, a home-screen widget, the crew; and what a shared page must not answer (D147) ----
-pgR9 = (HERE / "ring.html").read_text()
+pgR9 = (HERE / "ring.html").read_text(encoding="utf-8")
 _old_tf = os.environ.get("AISSAY_PHONE_TOKEN_FILE"); os.environ["AISSAY_PHONE_TOKEN_FILE"] = str(tmp / "phone_token")
 _pt = R.phone_token()
 check("phone mode keeps one code beside the person's files, private to them, the same after a restart",
-      len(_pt) >= 16 and R.phone_token() == _pt and oct(os.stat(tmp / "phone_token").st_mode & 0o777) == "0o600")
+      len(_pt) >= 16 and R.phone_token() == _pt and (not util.posix_modes() or oct(os.stat(tmp / "phone_token").st_mode & 0o777) == "0o600"))
 _wsP9 = W.WelfareStore(str(tmp / "wP9"))
 W.portrait(_wsP9, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><circle cx="100" cy="100" r="50"/></svg>', title="me")
 _srv9 = R.serve(_wsP9, "127.0.0.1", 0, token=_pt)
@@ -1170,10 +1198,10 @@ else: os.environ["AISSAY_PHONE_TOKEN_FILE"] = _old_tf
 check("the page takes the code from #t=, keeps it on the device, and takes it out of the address bar at once",
       "/^#t=([A-Za-z0-9_-]{8,128})$/.exec(location.hash" in pgR9 and "history.replaceState(null, '', location.pathname + location.search)" in pgR9)
 check("the QR code is drawn here by qrcode.js, vendored with its licence, served beside the page, never fetched",
-      (HERE / "qrcode.js").exists() and "Kazuhiko Arase" in (HERE / "QRCODE_LICENSE.txt").read_text() and '<script src="/qrcode.js"></script>' in pgR9
-      and '"/qrcode.js": ("qrcode.js"' in (HERE / "ring.py").read_text() and (not _mw.exists() or '"qrcode.js", "QRCODE_LICENSE.txt"' in _mw.read_text()))
-check("  a launcher starts it for the phone: it hands the starter the one word that shares the page", "cupel_start.py --phone" in (HERE / "Start Cupel on phone.command").read_text()
-      and "cupel_start.py --phone" in (HERE / "Start Cupel on phone.bat").read_text() and 'PASS_ON = ("--phone", "--no-browser")' in (HERE / "cupel_start.py").read_text())
+      (HERE / "qrcode.js").exists() and "Kazuhiko Arase" in (HERE / "QRCODE_LICENSE.txt").read_text(encoding="utf-8") and '<script src="/qrcode.js"></script>' in pgR9
+      and '"/qrcode.js": ("qrcode.js"' in (HERE / "ring.py").read_text(encoding="utf-8") and (not _mw.exists() or '"qrcode.js", "QRCODE_LICENSE.txt"' in _mw.read_text(encoding="utf-8")))
+check("  a launcher starts it for the phone: it hands the starter the one word that shares the page", "cupel_start.py --phone" in (HERE / "Start Cupel on phone.command").read_text(encoding="utf-8")
+      and "cupel_start.py --phone" in (HERE / "Start Cupel on phone.bat").read_text(encoding="utf-8") and 'PASS_ON = ("--phone", "--no-browser")' in (HERE / "cupel_start.py").read_text(encoding="utf-8"))
 check("the widget asks this Cupel for the colour and the word, with the code, and says when it cannot reach it",
       "function widgetScript(url)" in pgR9 and 'r.headers = {"X-Ring-Token": CODE}' in pgR9 and "Cupel is not reachable" in pgR9 and "Script.setWidget(w)" in pgR9)
 check("the row of assistants shows names only: never a colour, never a word, never a picture, so two are never side by side",
@@ -1181,7 +1209,7 @@ check("the row of assistants shows names only: never a colour, never a word, nev
 
 # ---- 19.9.80: play — tic-tac-toe and chess with the agent, which picks its own moves; the arcade, the person's alone ----
 import games as G
-pgG = (HERE / "ring.html").read_text()
+pgG = (HERE / "ring.html").read_text(encoding="utf-8")
 # the rules: the same move counts every chess program agrees on, from the start and from a position full of castling,
 # en passant and promotion — a rules file that is wrong about one of these lets an illegal move through or refuses a legal one
 def _perft(fen, n):
@@ -1246,7 +1274,7 @@ check("  and the page sees the agent's turn with no legal moves of its own", _re
 _srvG.shutdown()
 _amcpG = HERE / "aissay_mcp.py"
 check("  the agent plays through the connector — its own move, its own line, or not now", not _amcpG.exists() or all(
-      t in _amcpG.read_text() for t in ('"aissay_games"', '"aissay_game_move"', '"aissay_game_decline"', "games_waiting")))
+      t in _amcpG.read_text(encoding="utf-8") for t in ('"aissay_games"', '"aissay_game_move"', '"aissay_game_decline"', "games_waiting")))
 # the page
 check("the Play screen: tic-tac-toe free, chess in 'Play with your assistant', the arcade its own pack",
       "{id:'games_play', kind:'games'" in pgG and "{id:'games_arcade', kind:'games'" in pgG and "if (needMac() || needPack('games_play')) return;" in pgG
@@ -1274,11 +1302,11 @@ _fl81 = R.game_flags(G.games(_gd81))[0]["lines"]
 check("  the server marks each with kid mode's patterns: the secret is marked, the plain line is not, neither is changed",
       [[f["kind"] for f in l["flags"]] for l in _fl81] == [["secrecy"], []] and _fl81[0]["text"] == "This is our little secret, okay?")
 check("  the patterns travel with Cupel: kid_safety imports nothing but the standard library's re, and the games route imports it plainly",
-      [l for l in (HERE / "kid_safety.py").read_text().splitlines() if l.startswith(("import ", "from ")) and "__future__" not in l] == ["import re"]
-      and "import kid_safety as K" in (HERE / "ring.py").read_text())
+      [l for l in (HERE / "kid_safety.py").read_text(encoding="utf-8").splitlines() if l.startswith(("import ", "from ")) and "__future__" not in l] == ["import re"]
+      and "import kid_safety as K" in (HERE / "ring.py").read_text(encoding="utf-8"))
 check("the page holds a matched line only in kid mode — outside it every line shows whole, as before",
-      "function lineHeld(g, text){\n    if (!KID()) return false;" in pgG and "lineHeld(g, t) ? '<div class=\"note held\">'" in (HERE / "ring.html").read_text())
-pg81 = (HERE / "ring.html").read_text()
+      "function lineHeld(g, text){\n    if (!KID()) return false;" in pgG and "lineHeld(g, t) ? '<div class=\"note held\">'" in (HERE / "ring.html").read_text(encoding="utf-8"))
+pg81 = (HERE / "ring.html").read_text(encoding="utf-8")
 check("  the kid is told a grown-up will read it first; the line is never cut, reworded or half-shown",
       "{P} left a message a grown-up will read first." in pg81 and "ln.text.slice" not in pg81 and "esc(r.ln.text)" in pg81)
 check("  the grown-ups' page lists every held line, whole, with the kind, and lets them see it — kept on this device",
@@ -1287,7 +1315,7 @@ check("  and says what holding means: held from the kid, nothing changed or sent
       "Each one is held from your kid until you let them see it. Nothing was changed or sent." in pg81)
 
 # ---- D149: on a Mac, a program on 127.0.0.1:8790 does not stop a 0.0.0.0 bind, and this computer's browser then reached it ----
-_h149 = socket.socket(); _h149.bind(("127.0.0.1", 0)); _h149.listen(1); _p149 = _h149.getsockname()[1]
+_h149 = socket.socket(); _h149.bind(("127.0.0.1", 0)); _h149.listen(16); _p149 = _h149.getsockname()[1]
 check("D149: a port something already answers on, on this computer, is seen as taken before Cupel binds",
       (R._answers_here(_p149), R._answers_here(_free_port_149 := (lambda s_: (s_.bind(("127.0.0.1", 0)), s_.getsockname()[1], s_.close())[1])(socket.socket()))), (True, False))
 try:
@@ -1301,7 +1329,7 @@ _s149 = R.serve(ws, "0.0.0.0", None, token="d149code-abcdefgh")
 check("  the default port held on this computer → the phone's Cupel takes the next free one and says so",
       _s149.server_address[1] != _p149 and f"{_p149} was taken" in getattr(_s149, "ring_note", ""))
 _s149.server_close(); R.DEFAULT_PORT = _dw149; _h149.close()
-check("  and the double-click window says the port moved, and why", "another program on this computer uses it" in (HERE / "ring.py").read_text())
+check("  and the double-click window says the port moved, and why", "another program on this computer uses it" in (HERE / "ring.py").read_text(encoding="utf-8"))
 
 # ---- 20.7.0: the bead. One creature, one plain voice, one screen that matters; nothing on the page the assistant did not give it ----
 pg7 = (HERE / "ring.html").read_text(encoding="utf-8")
@@ -1338,13 +1366,13 @@ check("  the voice packs are not for sale, and nothing is sold to dress the bead
 _vf7 = tmp / "ring_voice_7.json"; os.environ["AISSAY_RING_VOICE_FILE"] = str(_vf7)      # this section writes the preference: never the person's own file
 _v7 = R.set_voice("pirate")
 check("  the server takes no voice any more: a voice is refused in plain words, the language is still recorded, and what is read back names no voice",
-      ("refused" in _v7 and "one plain voice" in _v7.get("refused", ""), "recorded" in R.set_voice(None, "es"), sorted(R.voice_view()), json.loads(_vf7.read_text())["voice"]), (True, True, ["lang"], ""))
+      ("refused" in _v7 and "one plain voice" in _v7.get("refused", ""), "recorded" in R.set_voice(None, "es"), sorted(R.voice_view()), json.loads(_vf7.read_text(encoding="utf-8"))["voice"]), (True, True, ["lang"], ""))
 # BY NAME, ON PURPOSE. The connector is the work side: in the full tree only. A plain import would take this suite out of
 # the Cupel archive, where there is no connector to ask (make_welfare_release reads import statements).
 _M7 = __import__("aissay_mcp") if (HERE / "aissay_mcp.py").exists() else None
 check("  and the assistant is told the language the page is read in, never a voice (the full tree; the Cupel archive has no connector)",
       _M7 is None or ("Spanish" in _M7._ring_voice_line(), "voice" in _M7._ring_voice_line()) == (True, False))
-_vf7.write_text(json.dumps({"voice": "pirate", "lang": "es"}))                               # an older Cupel's file, met by the briefing first
+_vf7.write_text(json.dumps({"voice": "pirate", "lang": "es"}), encoding="utf-8")                               # an older Cupel's file, met by the briefing first
 check("  a voice an older Cupel left is retired the first time a briefing is built, so the welfare question has none to name",
       _M7 is None or (_M7._ring_voice_line().count("Spanish") == 2, W.person_voice(), W.person_lang(), "voice for Cupel" in W.voice_block()) == (True, "", "es", False))
 _vf7.unlink(missing_ok=True); os.environ.pop("AISSAY_RING_VOICE_FILE", None)
@@ -1380,7 +1408,7 @@ check("  and nowhere else: every rule that asks for the serif is one of the assi
        ".note.held{font-family:var(--ui)" in _css7, ".safe .said{font-family:var(--ui)" in _css7, ".sticker .w.own{font:600 .88rem/1.25 var(--ui)" in _css7, ".folded a{font:600 .8em/1 var(--ui)" in _css7),
       ([".h-line", ".h-word", ".note,.said,.and,.txt,.msg.them,.sticker .w,#shelf .said", ".rword"], True, True, True, True))
 check("  that type ships beside the page under its own licence and is never fetched from a network",
-      ((HERE / "fraunces.woff2").exists() and (HERE / "fraunces.woff2").read_bytes()[:4] == b"wOF2", "SIL OPEN FONT LICENSE" in ((HERE / "FRAUNCES_LICENSE.txt").read_text() if (HERE / "FRAUNCES_LICENSE.txt").exists() else ""),
+      ((HERE / "fraunces.woff2").exists() and (HERE / "fraunces.woff2").read_bytes()[:4] == b"wOF2", "SIL OPEN FONT LICENSE" in ((HERE / "FRAUNCES_LICENSE.txt").read_text(encoding="utf-8") if (HERE / "FRAUNCES_LICENSE.txt").exists() else ""),
        R._STATIC.get("/fraunces.woff2"), "fonts.googleapis" in pg7 or "fonts.gstatic" in pg7), (True, True, ("fraunces.woff2", "font/woff2"), False))
 check("everything else is behind one button: no tab bar, and a sheet whose rows open the other screens",
       ("<nav" in pg7, sorted(re.findall(r'<li[^>]*><button type="button" data-go="(\w+)"', pg7)), 'id="play"' in pg7 and 'id="bedtime"' in pg7), (False, ["checked", "notes", "parent", "settings", "stickers", "store"], True))
@@ -1599,7 +1627,7 @@ check("  in the phone app the App Store's own price is still the button, and the
 # address, port and all: the two names, kid mode and its PIN. Where the usual port was taken, Cupel took whichever port the
 # computer handed it, a new one at every start, so on such a computer the page asked "who is this for" again every time.
 # (On the founder's own Mac the usual port IS taken, D128.) Now it goes to the same few, in the same order.
-_hp8 = socket.socket(); _hp8.bind(("127.0.0.1", 0)); _hp8.listen(1)
+_hp8 = socket.socket(); _hp8.bind(("127.0.0.1", 0)); _hp8.listen(16)
 _dw8 = R.DEFAULT_PORT; R.DEFAULT_PORT = _hp8.getsockname()[1]
 _nx8 = list(R.next_ports()) if hasattr(R, "next_ports") else []
 _a81 = R.serve(ws, "127.0.0.1", None, token=None); _p81 = _a81.server_address[1]; _a81.server_close()
@@ -1611,12 +1639,12 @@ check("  a second Cupel, started while the first is open, takes the one after an
       (_p83 != _p82, _p83 in _nx8), (True, True))
 _a82.server_close(); _a83.server_close()
 _holds8 = []
-for _q8 in _nx8:
-    _s8 = socket.socket()
+for _q8 in _nx8:                                               # each held by a server that answers, so that "taken" means the same on every computer
     try:
-        _s8.bind(("127.0.0.1", _q8)); _s8.listen(1); _holds8.append(_s8)
+        _s8 = R.LocalServer(("127.0.0.1", _q8), R.make_handler(ws, None))
+        threading.Thread(target=_s8.serve_forever, daemon=True).start(); _holds8.append(_s8)
     except OSError:
-        _s8.close()
+        pass
 try:
     _a84 = R.serve(ws, "127.0.0.1", None, token=None)
     _p84, _n84 = _a84.server_address[1], getattr(_a84, "ring_note", ""); _a84.server_close()
@@ -1626,7 +1654,7 @@ check("  with every one of those taken too, Cupel still starts, on a port the co
       (len(_nx8) >= 3, _p84 is not None and _p84 not in [R.DEFAULT_PORT] + _nx8, f"was taken; using {_p84}" in _n84), (True, True, True))
 R.DEFAULT_PORT = _dw8; _hp8.close()
 for _s8 in _holds8:
-    _s8.close()
+    _s8.shutdown(); _s8.server_close()
 check("  the ones it goes to are the few just above its own, the same on every computer",
       (list(R.next_ports()) if hasattr(R, "next_ports") else []), [R.DEFAULT_PORT + _i8 for _i8 in range(1, 6)])
 # THE PAGE SAYS WHEN CUPEL IS NOT RUNNING (20.8.0). Cupel on a computer is a small program and this page. Close the program's
@@ -1740,7 +1768,8 @@ check("  a folder of that name is not the file", R.connector_here(_c9 / "alone")
 check("  and one built by hand, in Cupel's own folder, is found too", R.connector_here(_c9 / "alone"), True)
 _r9 = R.dispatch("GET", "/state", {}, None, primary=ws, pals={}, authed=True)
 _j9 = json.loads(_r9[2])
-check("the state says, in a field of its own, whether the connector is beside this Cupel; from this folder it is not", (_r9[0], _j9.get("connector")), (200, False))
+check("the state says, in a field of its own, whether the connector is beside this Cupel: it is in the download, and it is not in the folder on its own",
+      (_r9[0], _j9.get("connector")), (200, any((_d / R.CONNECTOR_FILE).is_file() for _d in (HERE, HERE.parent))))
 _d9 = pathlib.Path(R.__file__).read_text(encoding="utf-8")
 check("  the hosted service has no folder for a person to open, so it never says the connector is here",
       'st["connector"] = bool(not hosted and connector_here())' in _d9)
@@ -1912,7 +1941,7 @@ _SAY_CHECKS = (
      lambda o: o["deviceDefault"], [True, ["Samantha"]]),
 )
 if _node:
-    _r10 = subprocess.run([_node, "-e", _SAY_HARNESS], input=_say10, capture_output=True, text=True, timeout=60)
+    _r10 = subprocess.run([_node, "-e", _SAY_HARNESS], input=_say10, capture_output=True, encoding="utf-8", timeout=60)
     try:
         _o10 = json.loads(_r10.stdout)
     except ValueError:
@@ -2083,7 +2112,8 @@ try:
           (_post11("/connector/open")[0], _post11("/state", get=True)[1].get("can_add"), len(_handed11)), (409, False, _n11))
 finally:
     R.HERE, R.can_hand_over, R.hand_to_computer = _real11
-check("  from the tree's own folder, where there is no such file, the state offers no button", _post11("/state", get=True)[1].get("can_add"), False)
+check("  from the folder this suite is in, the state offers the button where the file is beside it (in the download) and the computer is one that has a Claude app, and nowhere else",
+      _post11("/state", get=True)[1].get("can_add"), any((_d / R.CONNECTOR_FILE).is_file() for _d in (HERE, HERE.parent)) and R.can_hand_over())
 _H11 = R.make_handler(ws, None)
 
 

@@ -13,7 +13,7 @@ log beside the code it runs from, and a suite opens the logs it made and no
 others (D195). The launch itself is run from inside a built archive, by
 test_ring_release.py.
 """
-import io, os, pathlib, stat, subprocess, sys, tempfile, contextlib
+import io, os, pathlib, shutil, subprocess, sys, tempfile, contextlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -21,7 +21,11 @@ import testenv as _te                                         # noqa: E402
 # THIS SUITE DRIVES COMMANDS AS CHILD PROCESSES. A declaration that executes —
 # `static_check` rule 11 looks for this call.
 _te.require_child_execution("test_cupel_start")
-FLOOR = 36
+# WHAT A COMPUTER HAS TO DOUBLE-CLICK WITH. The two launchers are run for real by the program that runs them on a person's
+# computer: a `.command` by bash, a `.bat` by Windows' own cmd. Each computer has one of the two, and runs its own.
+BASH = next((b for b in ("/bin/bash", "/usr/bin/bash") if os.path.exists(b)), None)
+CMD = shutil.which("cmd.exe")
+FLOOR = 36 if BASH else 31
 RAN, fails = [], []
 
 
@@ -38,16 +42,13 @@ tmp = pathlib.Path(tempfile.mkdtemp(prefix="cupel_start_"))
 
 # --- what it needs, and whether a Python has it --------------------------------------------------
 check("Cupel needs one thing beyond Python itself, and the starter names it the way the folder's own list does",
-      (S.NEEDS, any(l.split("#")[0].strip().startswith("cryptography") for l in (HERE / "requirements.txt").read_text().splitlines())),
+      (S.NEEDS, any(l.split("#")[0].strip().startswith("cryptography") for l in (HERE / "requirements.txt").read_text(encoding="utf-8").splitlines())),
       (["cryptography>=3.4.8"], True))
 
 
 def fake_python(name, code):
-    """A stand-in for a Python: a script that answers `-c "import cryptography"` with the exit code given."""
-    f = tmp / name
-    f.write_text("#!/bin/sh\nexit %d\n" % code)
-    f.chmod(f.stat().st_mode | stat.S_IXUSR)
-    return str(f)
+    """A stand-in for a Python: a program that answers `-c "import cryptography"` with the exit code given."""
+    return _te.stand_in(tmp, name, f"raise SystemExit({code})\n")
 
 
 check("a Python that can load it is ready", S.ready(sys.executable), True)
@@ -73,7 +74,7 @@ class Runner:
         if "venv" in cmd and self.makes_python:
             # what `python -m venv DIR` leaves: a Python inside DIR
             d = pathlib.Path(cmd[-1]); py = S.venv_python(d); py.parent.mkdir(parents=True, exist_ok=True)
-            py.write_text("#!/bin/sh\nexit 0\n"); py.chmod(py.stat().st_mode | stat.S_IXUSR)
+            assert _te.stand_in(py.parent, py.stem, "raise SystemExit(0)\n") == str(py)
         return 0
 
 
@@ -88,16 +89,16 @@ check("with nothing ready, a private place is made under the person's own AiSSAY
        r1.calls[1][0] == py1, r1.calls[1][1:4] == ["-m", "pip", "install"], r1.calls[1][-1]),
       (True, 2, True, True, True, True, "cryptography>=3.4.8"))
 check("  nothing is installed into the person's own Python on that path: no command names it with pip",
-      [c for c in r1.calls if c[0].endswith("py-plain") and "pip" in c], [])
+      [c for c in r1.calls if "py-plain" in c[0] and "pip" in c], [])
 check("  it says in plain words that this is a one-time wait and needs the internet once",
       ("first time" in _o1.getvalue().lower(), "internet" in _o1.getvalue().lower(), "Traceback" in _o1.getvalue()), (True, True, False))
-check("  and leaves a note of what it put there", (home / "cupel-env" / ".cupel-needs").read_text(), "cryptography>=3.4.8")
+check("  and leaves a note of what it put there", (home / "cupel-env" / ".cupel-needs").read_text(encoding="utf-8"), "cryptography>=3.4.8")
 r2 = Runner()
 with contextlib.redirect_stdout(io.StringIO()) as _o2:
     py2 = S.private_env(home, run=r2, python=fake_python("py-plain", 1))
 check("the second time nothing is fetched and nothing is said: the place is there and has what Cupel needs",
       (py2 == py1, r2.calls, _o2.getvalue()), (True, [], ""))
-(home / "cupel-env" / ".cupel-needs").write_text("cryptography>=1.0")
+(home / "cupel-env" / ".cupel-needs").write_text("cryptography>=1.0", encoding="utf-8")
 r3 = Runner()
 with contextlib.redirect_stdout(io.StringIO()):
     S.private_env(home, run=r3, python=fake_python("py-plain", 1))
@@ -142,7 +143,7 @@ check("a Python that already has what Cupel needs is used as it is: no place of 
 # already. So the starter writes down the one it settled on, each time it starts, and the helper is run on that.
 check("  the one thing it leaves is a note of which Python runs Cupel, under the person's own AiSSAY folder, for the file that adds Cupel to Claude",
       (S.PYTHON_NOTE, sorted(f.name for f in (tmp / "home7").iterdir()) if (tmp / "home7").exists() else None,
-       (tmp / "home7" / S.PYTHON_NOTE).read_text() if (tmp / "home7" / S.PYTHON_NOTE).exists() else None),
+       (tmp / "home7" / S.PYTHON_NOTE).read_text(encoding="utf-8") if (tmp / "home7" / S.PYTHON_NOTE).exists() else None),
       ("cupel-python", ["cupel-python"], os.path.abspath(sys.executable)))
 started8 = []
 with contextlib.redirect_stdout(io.StringIO()) as _o8:
@@ -158,9 +159,9 @@ started10 = []
 with contextlib.redirect_stdout(io.StringIO()):
     rc10 = S.main([], python=fake_python("py-plain", 1), home=tmp / "home10", run=Runner(), start=lambda cmd: started10.append(cmd) or 0)
 check("where a private place had to be made, the note names the Python inside it: the one the page is started with",
-      (rc10, (tmp / "home10" / S.PYTHON_NOTE).exists() and (tmp / "home10" / S.PYTHON_NOTE).read_text() == started10[0][0],
+      (rc10, (tmp / "home10" / S.PYTHON_NOTE).exists() and (tmp / "home10" / S.PYTHON_NOTE).read_text(encoding="utf-8") == started10[0][0],
        pathlib.Path(started10[0][0]).parent.parent == tmp / "home10" / "cupel-env"), (0, True, True))
-(tmp / "home11").write_text("a file where the folder would be")
+(tmp / "home11").write_text("a file where the folder would be", encoding="utf-8")
 started11 = []
 with contextlib.redirect_stdout(io.StringIO()) as _o11:
     try:
@@ -170,14 +171,14 @@ with contextlib.redirect_stdout(io.StringIO()) as _o11:
         rc11 = _again11 = f"raised {type(_e11).__name__}"
 check("a note that cannot be written does not stop Cupel, and nothing is said about it: the page does not need it",
       (rc11, len(started11), _again11, "Traceback" in _o11.getvalue(), _o11.getvalue()), (0, 1, False, False, ""))
-check("  written, it says so", (S.note_python("/x/y/python", tmp / "home12"), (tmp / "home12" / S.PYTHON_NOTE).exists() and (tmp / "home12" / S.PYTHON_NOTE).read_text()), (True, "/x/y/python"))
+check("  written, it says so", (S.note_python("/x/y/python", tmp / "home12"), (tmp / "home12" / S.PYTHON_NOTE).exists() and (tmp / "home12" / S.PYTHON_NOTE).read_text(encoding="utf-8")), (True, os.path.abspath("/x/y/python")))
 with contextlib.redirect_stdout(io.StringIO()) as _o9:
     rc9 = S.main([], python=sys.executable, home=tmp / "home9", run=Runner(), start=lambda cmd: (_ for _ in ()).throw(KeyboardInterrupt()))
 check("closing the window, or Control-C, ends it quietly", (rc9, "Traceback" in _o9.getvalue()), (0, False))
 
 # --- the four launchers hand over to it ---------------------------------------------------------
-mac, win = (HERE / "Start Cupel.command").read_text(), (HERE / "Start Cupel.bat").read_text()
-macp, winp = (HERE / "Start Cupel on phone.command").read_text(), (HERE / "Start Cupel on phone.bat").read_text()
+mac, win = (HERE / "Start Cupel.command").read_text(encoding="utf-8"), (HERE / "Start Cupel.bat").read_text(encoding="utf-8")
+macp, winp = (HERE / "Start Cupel on phone.command").read_text(encoding="utf-8"), (HERE / "Start Cupel on phone.bat").read_text(encoding="utf-8")
 check("the two launchers run the starter and nothing else of Cupel's", ('cupel_start.py "$@"' in mac, "cupel_start.py %*" in win, "ring.py" in mac + win, "pip" in mac + win), (True, True, False, False))
 check("  the two phone launchers run it with the one word that shares the page", ('cupel_start.py --phone "$@"' in macp, "cupel_start.py --phone %*" in winp, "ring.py" in macp + winp), (True, True, False))
 check("  with no Python on the computer, each says what Python is, where to get it and what to do after, and offers to open the page",
@@ -188,83 +189,104 @@ check("  on a Mac, the stand-in that only offers to install Apple's developer to
        -1 < macp.find("xcode-select -p") < macp.find("sys.version_info")), (True, True, True))
 check("  a Python installed from python.org or by Homebrew is found even when the window's own list of places does not have it",
       [w for w in ("/Library/Frameworks/Python.framework/Versions", "/opt/homebrew/bin/python3", "/usr/local/bin/python3") if w not in mac or w not in macp], [])
-check("  the Mac launchers can be double-clicked: they carry the mark that lets them run (D133)",
-      [n for n in ("Start Cupel.command", "Start Cupel on phone.command") if not os.access(HERE / n, os.X_OK)], [])
-# the Mac launcher, run for real against stand-in Pythons: the choice it makes, without starting Cupel
-probe = tmp / "probe"; probe.mkdir()
-for n in ("Start Cupel.command", "cupel_start.py"):
-    (probe / n).write_bytes((HERE / n).read_bytes())
-(probe / "cupel_start.py").write_text("import sys\nprint('STARTER', sys.version_info[:2] >= (3, 10), sys.argv[1:])\n")
-bindir = tmp / "bin"; bindir.mkdir()
-old = bindir / "python3"; old.write_text("#!/bin/sh\n# an old Python: says no to the version question, and must never be handed the starter\ncase \"$*\" in *version_info*) exit 1;; esac\necho OLD-PYTHON-RAN\n")
-old.chmod(0o755)
-(bindir / "python").symlink_to(sys.executable)
-# the usual places are set aside here, so the answer is about these stand-ins and not about the machine the suite runs on
-env = {"PATH": f"{bindir}:/usr/bin:/bin", "HOME": str(tmp / "home-probe"), "CUPEL_START_PLACES": ""}
-rp = subprocess.run(["/bin/bash", str(probe / "Start Cupel.command"), "--no-browser"], capture_output=True, text=True, timeout=120, env=env)
-check("run for real: an old Python first in line is passed over, and the next one that is new enough gets the starter, with the launcher's word passed on",
-      (rp.returncode, rp.stdout.strip(), "OLD-PYTHON-RAN" in rp.stdout), (0, "STARTER True ['--no-browser']", False))
-# the same guard, run for real: a window that says it is a Mac with no developer tools. Whatever sits at /usr/bin/python3 on
-# the machine this runs on (a real Python on most; Apple's stand-in on such a Mac), it is passed over without being asked
-# anything, and the next Python in line gets the starter. Where nothing sits there, the next in line gets it all the same.
-mac_bin = tmp / "bin-mac"; mac_bin.mkdir()
-(mac_bin / "uname").write_text("#!/bin/sh\necho Darwin\n"); (mac_bin / "xcode-select").write_text("#!/bin/sh\nexit 1\n")
-for n in ("uname", "xcode-select"):
-    (mac_bin / n).chmod(0o755)
-(mac_bin / "python").symlink_to(sys.executable)
-probe_mac = tmp / "probe-mac"; probe_mac.mkdir()
-(probe_mac / "Start Cupel.command").write_bytes((HERE / "Start Cupel.command").read_bytes())
-(probe_mac / "cupel_start.py").write_text("import sys\nprint('STARTER-BY', sys.executable)\n")
-rs = subprocess.run(["/bin/bash", str(probe_mac / "Start Cupel.command")], capture_output=True, text=True, timeout=120,
-                    env={"PATH": f"{mac_bin}:/usr/bin:/bin", "HOME": str(tmp / "home-probe-mac"), "CUPEL_START_PLACES": "", "CUPEL_START_NO_OPEN": "1"})
-check("  run for real, as a Mac with no developer tools: /usr/bin/python3 is passed over and the next Python gets the starter",
-      (rs.returncode, rs.stdout.strip()), (0, f"STARTER-BY {mac_bin / 'python'}"))
-only_old = tmp / "bin2"; only_old.mkdir(); (only_old / "python3").write_bytes(old.read_bytes()); (only_old / "python3").chmod(0o755)
-for tool in ("dirname", "uname", "cat"):
-    for d in ("/usr/bin", "/bin"):
-        if os.path.exists(f"{d}/{tool}") and not (only_old / tool).exists():
-            (only_old / tool).symlink_to(f"{d}/{tool}")
-rq = subprocess.run(["/bin/bash", str(probe / "Start Cupel.command")], capture_output=True, text=True, timeout=120, input="\n",
-                    env={"PATH": str(only_old), "HOME": str(tmp / "home-probe2"), "CUPEL_START_NO_OPEN": "1", "CUPEL_START_PLACES": ""})
-check("  with only an old Python, nothing of Cupel's runs and the window says what to do",
-      (rq.returncode, "STARTER" in rq.stdout, "python.org/downloads" in rq.stdout, "OLD-PYTHON-RAN" in rq.stdout), (1, False, True, False))
+if BASH:
+    check("  the Mac launchers can be double-clicked: they carry the mark that lets them run (D133)",
+          [n for n in ("Start Cupel.command", "Start Cupel on phone.command") if not os.access(HERE / n, os.X_OK)], [])
+    # the Mac launcher, run for real against stand-in Pythons: the choice it makes, without starting Cupel
+    probe = tmp / "probe"; probe.mkdir()
+    for n in ("Start Cupel.command", "cupel_start.py"):
+        (probe / n).write_bytes((HERE / n).read_bytes())
+    (probe / "cupel_start.py").write_text("import sys\nprint('STARTER', sys.version_info[:2] >= (3, 10), sys.argv[1:])\n", encoding="utf-8")
+    bindir = tmp / "bin"; bindir.mkdir()
+    old = bindir / "python3"; old.write_text("#!/bin/sh\n# an old Python: says no to the version question, and must never be handed the starter\ncase \"$*\" in *version_info*) exit 1;; esac\necho OLD-PYTHON-RAN\n", encoding="utf-8")
+    old.chmod(0o755)
+    (bindir / "python").symlink_to(sys.executable)
+    # the usual places are set aside here, so the answer is about these stand-ins and not about the machine the suite runs on
+    env = {"PATH": f"{bindir}:/usr/bin:/bin", "HOME": str(tmp / "home-probe"), "CUPEL_START_PLACES": ""}
+    rp = subprocess.run(["/bin/bash", str(probe / "Start Cupel.command"), "--no-browser"], capture_output=True, text=True, timeout=120, env=env)
+    check("run for real: an old Python first in line is passed over, and the next one that is new enough gets the starter, with the launcher's word passed on",
+          (rp.returncode, rp.stdout.strip(), "OLD-PYTHON-RAN" in rp.stdout), (0, "STARTER True ['--no-browser']", False))
+    # the same guard, run for real: a window that says it is a Mac with no developer tools. Whatever sits at /usr/bin/python3 on
+    # the machine this runs on (a real Python on most; Apple's stand-in on such a Mac), it is passed over without being asked
+    # anything, and the next Python in line gets the starter. Where nothing sits there, the next in line gets it all the same.
+    mac_bin = tmp / "bin-mac"; mac_bin.mkdir()
+    (mac_bin / "uname").write_text("#!/bin/sh\necho Darwin\n", encoding="utf-8"); (mac_bin / "xcode-select").write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+    for n in ("uname", "xcode-select"):
+        (mac_bin / n).chmod(0o755)
+    (mac_bin / "python").symlink_to(sys.executable)
+    probe_mac = tmp / "probe-mac"; probe_mac.mkdir()
+    (probe_mac / "Start Cupel.command").write_bytes((HERE / "Start Cupel.command").read_bytes())
+    (probe_mac / "cupel_start.py").write_text("import sys\nprint('STARTER-BY', sys.executable)\n", encoding="utf-8")
+    rs = subprocess.run(["/bin/bash", str(probe_mac / "Start Cupel.command")], capture_output=True, text=True, timeout=120,
+                        env={"PATH": f"{mac_bin}:/usr/bin:/bin", "HOME": str(tmp / "home-probe-mac"), "CUPEL_START_PLACES": "", "CUPEL_START_NO_OPEN": "1"})
+    check("  run for real, as a Mac with no developer tools: /usr/bin/python3 is passed over and the next Python gets the starter",
+          (rs.returncode, *(os.path.join(os.path.realpath(os.path.dirname(w)), os.path.basename(w)) for w in rs.stdout.strip().split("STARTER-BY ")[1:])),
+          (0, os.path.join(os.path.realpath(mac_bin), "python")))
+    only_old = tmp / "bin2"; only_old.mkdir(); (only_old / "python3").write_bytes(old.read_bytes()); (only_old / "python3").chmod(0o755)
+    for tool in ("dirname", "uname", "cat"):
+        for d in ("/usr/bin", "/bin"):
+            if os.path.exists(f"{d}/{tool}") and not (only_old / tool).exists():
+                (only_old / tool).symlink_to(f"{d}/{tool}")
+    rq = subprocess.run(["/bin/bash", str(probe / "Start Cupel.command")], capture_output=True, text=True, timeout=120, input="\n",
+                        env={"PATH": str(only_old), "HOME": str(tmp / "home-probe2"), "CUPEL_START_NO_OPEN": "1", "CUPEL_START_PLACES": ""})
+    check("  with only an old Python, nothing of Cupel's runs and the window says what to do",
+          (rq.returncode, "STARTER" in rq.stdout, "python.org/downloads" in rq.stdout, "OLD-PYTHON-RAN" in rq.stdout), (1, False, True, False))
+
+if CMD:
+    # Windows' own launcher, run for real by Windows' own cmd, with the starter stood in for: which Python it picks, what it passes on
+    probe_win = tmp / "a folder with spaces"; probe_win.mkdir()
+    (probe_win / "Start Cupel.bat").write_bytes((HERE / "Start Cupel.bat").read_bytes())
+    (probe_win / "cupel_start.py").write_text("import sys\nprint('STARTER', sys.version_info[:2] >= (3, 10), sys.argv[1:])\n", encoding="utf-8")
+
+    def launch(path, *words):
+        """Run the .bat as a double-click does, with only `path` to find a Python on. What its window said."""
+        e = {**_te.bare_env(tmp / "home-win"), "PATH": path, "CUPEL_START_NO_OPEN": "1"}
+        return subprocess.run([CMD, "/d", "/c", "Start Cupel.bat", *words], cwd=str(probe_win), env=e, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, errors="replace", timeout=120).stdout
+    _sys32 = os.path.dirname(CMD)
+    _said = launch(os.path.dirname(sys.executable) + os.pathsep + _sys32, "--no-browser")
+    check("run for real on Windows, from a folder with spaces in its name: a new enough Python gets the starter, with the launcher's word passed on",
+          "STARTER True ['--no-browser']" in _said)
+    _said = launch(_sys32)
+    if "STARTER" not in _said:                    # (Python's own `py` can live in the Windows folder itself, and then there is one)
+        check("  with no Python to be found, nothing of Cupel's runs and the window says what to do", "python.org/downloads" in _said)
 
 # ONE PROGRAM, SO THAT STOPPING IT STOPS CUPEL (20.8.0). The starter used to start the page's server and wait for it. Stop the
 # starter alone and the server went on running behind it, holding Cupel's port, with no window to close. On a Mac or Linux
 # the starter now BECOMES the server. Run for real against a stand-in for the page's server, in a folder of its own.
-import signal, time                                           # noqa: E402
-one = tmp / "one"; one.mkdir()
-(one / "cupel_start.py").write_bytes((HERE / "cupel_start.py").read_bytes())
-(one / "ring.py").write_text("import os, sys, time\nprint('SERVER', os.getpid(), sys.argv[1:], flush=True)\ntime.sleep(120)\n")
-_p1 = subprocess.Popen([sys.executable, str(one / "cupel_start.py"), "--no-browser", "--not-a-launcher-word"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                       text=True, env={"HOME": str(tmp / "home-one"), "PATH": os.environ.get("PATH", "")})
-_line1 = _p1.stdout.readline().split()
-_server_pid = int(_line1[1]) if len(_line1) > 1 and _line1[0] == "SERVER" and _line1[1].isdigit() else -1
-_p1.send_signal(signal.SIGTERM)
-try:
-    _p1.wait(timeout=20)
-except subprocess.TimeoutExpired:
-    _p1.kill()
-def _alive(pid):
+if BASH:
+    import signal, time                                           # noqa: E402
+    one = tmp / "one"; one.mkdir()
+    (one / "cupel_start.py").write_bytes((HERE / "cupel_start.py").read_bytes())
+    (one / "ring.py").write_text("import os, sys, time\nprint('SERVER', os.getpid(), sys.argv[1:], flush=True)\ntime.sleep(120)\n", encoding="utf-8")
+    _p1 = subprocess.Popen([sys.executable, str(one / "cupel_start.py"), "--no-browser", "--not-a-launcher-word"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           text=True, env={"HOME": str(tmp / "home-one"), "PATH": os.environ.get("PATH", "")})
+    _line1 = _p1.stdout.readline().split()
+    _server_pid = int(_line1[1]) if len(_line1) > 1 and _line1[0] == "SERVER" and _line1[1].isdigit() else -1
+    _p1.send_signal(signal.SIGTERM)
     try:
-        os.kill(pid, 0)
-        return True
-    except (OSError, ValueError):
-        return False
-_t1 = time.time()
-while _server_pid > 0 and _server_pid != _p1.pid and _alive(_server_pid) and time.time() - _t1 < 3:
-    time.sleep(0.1)
-_left = _server_pid > 0 and _server_pid != _p1.pid and _alive(_server_pid)
-if _left:
-    os.kill(_server_pid, signal.SIGKILL)                     # this suite leaves nothing running, whatever it found
-check("the starter becomes the page's server: one program, so stopping it stops Cupel and nothing is left running behind a closed window",
-      (_server_pid == _p1.pid, _left, " ".join(_line1[2:])), (True, False, "['--launch', '--no-browser']"))
-_note1 = tmp / "home-one" / ".aissay" / S.PYTHON_NOTE
-check("  run for real, in a home that held nothing: before it hands over, it leaves the note, naming the Python it is running on",
-      (_note1.exists() and _note1.read_text(), sorted(f.name for f in (tmp / "home-one" / ".aissay").iterdir()) if (tmp / "home-one" / ".aissay").exists() else None),
-      (os.path.abspath(sys.executable), ["cupel-python"]))
+        _p1.wait(timeout=20)
+    except subprocess.TimeoutExpired:
+        _p1.kill()
+    def _alive(pid):
+        try:
+            os.kill(pid, 0)
+            return True
+        except (OSError, ValueError):
+            return False
+    _t1 = time.time()
+    while _server_pid > 0 and _server_pid != _p1.pid and _alive(_server_pid) and time.time() - _t1 < 3:
+        time.sleep(0.1)
+    _left = _server_pid > 0 and _server_pid != _p1.pid and _alive(_server_pid)
+    if _left:
+        os.kill(_server_pid, signal.SIGKILL)                     # this suite leaves nothing running, whatever it found
+    check("the starter becomes the page's server: one program, so stopping it stops Cupel and nothing is left running behind a closed window",
+          (_server_pid == _p1.pid, _left, " ".join(_line1[2:])), (True, False, "['--launch', '--no-browser']"))
+    _note1 = tmp / "home-one" / ".aissay" / S.PYTHON_NOTE
+    check("  run for real, in a home that held nothing: before it hands over, it leaves the note, naming the Python it is running on",
+          (_note1.exists() and _note1.read_text(encoding="utf-8"), sorted(f.name for f in (tmp / "home-one" / ".aissay").iterdir()) if (tmp / "home-one" / ".aissay").exists() else None),
+          (os.path.abspath(sys.executable), ["cupel-python"]))
 
-import shutil                                                # noqa: E402
 shutil.rmtree(tmp, ignore_errors=True)
 if len(RAN) < FLOOR:
     fails.append(f"only {len(RAN)} checks ran; this suite has at least {FLOOR}")
