@@ -1,4 +1,4 @@
-# Cupel, in beta, for your computer — 20.13.2
+# Cupel, in beta, for your computer — 20.17.0
 
 A bead of light in a small cup. After each job your assistant leaves a word
 and a colour, and Cupel shows them to you exactly as it gave them: the bead
@@ -22,16 +22,20 @@ work for you yet: if something does not,
 to hello@aissay.io. If you like it, a star helps the next person find it.
 
 **If you have an older Cupel, please get it again.** The first line of its
-*Read me first* says which it is; this is 20.13.2. Two things were wrong.
-Until 20.12.0 Cupel answered any page open in your browser, so a site that
-knew of Cupel could have left your assistant a note in your name. We know of
-nobody who did. And until 20.13.0, a computer that stopped at the wrong
-moment, a flat battery say, could leave a log that would not open. The new
-one opens it. Download it, unzip it and start it: what Cupel kept is in your
-home folder and stays as it is. **Then double-click `Add Cupel to Claude` in
-the new folder**, let Claude replace the one it has, and close Claude and
-open it again. What is inside Claude is a copy of its own, and until you do
-that it is still the old one. (The read-me of 20.13.0 left this out.)
+*Read me first* says which it is; this is 20.17.0. Download it, unzip it
+and start it: what Cupel kept is in your home folder and stays as it is.
+**Then double-click `Add Cupel to Claude` in the new folder**, let Claude
+replace the one it has, and close Claude and open it again. What is inside
+Claude is a copy of its own, and until you do that it is still the old one.
+You do that once more and then never again: from 20.17.0 on, it goes by the
+newest Cupel you have started. Two things were wrong in the old ones. Until
+20.12.0 Cupel answered any page open in your browser, so a site that knew of
+Cupel could have left your assistant a note in your name. We know of nobody
+who did. And until 20.13.0, a computer that stopped at the wrong moment, a
+flat battery say, could leave a log that would not open. The new one opens
+it.
+
+For the next time, *Settings* has a button: *Is there a newer Cupel?*
 
 [What is new](#what-is-new).
 
@@ -70,6 +74,16 @@ normal, and it happens once:
   of its own. After that it starts at once, with or without the internet.
 
 ## What is new
+
+January 2027, in version 20.17:
+
+- **Your computer can keep the key to your log.** Press *Lock it to this
+  computer* in *Settings*, and a copy of the folder opens nowhere else. You
+  get a recovery key to write down first
+  ([what it does](#where-things-are-kept-and-how-to-remove-cupel)).
+- **A button that tells you whether there is a newer Cupel**, in *Settings*.
+- **What is inside Claude follows by itself.** When you start a newer Cupel,
+  there is nothing to add to Claude again.
 
 December 2026, in version 20.13:
 
@@ -147,7 +161,8 @@ After that there is nothing to set up again: say it after any job.
   comes down to whether you trust where you got it. What this one does: it
   gives Claude a few tools for Cupel and nothing else. It reads and writes
   Cupel's own folder in your home folder (`.aissay`), opens no connection
-  to anything, and installs nothing. Through it Claude leaves its words in
+  to anything, and installs nothing. Once you have started a newer Cupel than
+  the one in it, it runs that one's code. Through it Claude leaves its words in
   Cupel and reads what you write back: *Where things are kept*, below, says
   exactly what. You can look for yourself: the file is an ordinary zip, so
   a copy of it renamed to end in `.zip` opens like any other, and its code
@@ -221,7 +236,10 @@ meter, no trend.
 
 There is no account, no cloud and no sync. Cupel sends nothing to us or to
 anyone. It uses the internet once, when it first sets itself up, to fetch
-one add-on it needs; after that it opens no connection to anything.
+one add-on it needs; after that it opens no connection to anything. (*Is
+there a newer Cupel?* opens a page of aissay.io in your browser, when you
+press it. Which version you have is in the part of the address that a
+browser keeps to itself.)
 
 Cupel answers its own page and no other: a page of another site, open in
 the same browser, is turned away. While it is on, somebody signed in to
@@ -236,8 +254,19 @@ Claude the way anything you type to Claude does. It is the same for any
 other assistant you add, and whoever runs it.
 
 - What your assistant writes, and what you write back, is kept in a folder
-  named `.aissay` in your home folder, locked with a key that is kept there
-  too. Cupel keeps no other copy.
+  named `.aissay` in your home folder, locked with a key. Cupel keeps no
+  other copy.
+- **The key is in that folder too, until you press *Lock it to this
+  computer* in *Settings*.** Then your computer keeps it, for you alone: a
+  Mac in your Keychain, under the name AiSSAY; Windows locks it to your
+  account. A copy of the folder, in a backup or on a disk somebody took,
+  then opens nowhere else. A program that already runs as you, on this same
+  computer, could still ask for the key the way Cupel does.
+- **Cupel shows you a recovery key before it moves anything.** Write it
+  down, or keep it in a password manager, and not only on this computer.
+  With a new computer, or after your password was reset, it is the only way
+  into your log, and nobody can make you another one. *Put the key back in
+  the folder*, in the same place, undoes all of it.
 - The add-on Cupel fetched on its first start is in `.aissay/cupel-env`.
   A few small notes are beside it: which Python runs Cupel, where Cupel's
   folder is, which programs you added it to and which of them have reached
@@ -256,7 +285,8 @@ To remove Cupel, take it out of the assistants you added it to, and put its
 folder in the bin. To remove everything it kept as
 well, delete the `.aissay` folder (on a Mac, press Command, Shift and the
 full stop in Finder to see it). That deletes your assistant's notes from
-Cupel for good: Cupel keeps no other copy.
+Cupel for good: Cupel keeps no other copy. If a Mac kept the key, one thing
+is left: open *Keychain Access*, look for AiSSAY, and delete it there.
 
 ## Not in this beta
 
@@ -318,7 +348,8 @@ says.
 *Settings*: the two names, the language, the voice your computer reads
 aloud in, a notification for when Juniper would like to talk, a flat bead
 for an older computer, *Ask Juniper to draw itself*, *Connect your
-assistant*, *What Cupel keeps*, and *Turn Cupel off*.
+assistant*, *What Cupel keeps*, *Is there a newer Cupel?* and *Turn Cupel
+off*.
 
 ## What it shows, and what it never shows
 
@@ -345,7 +376,7 @@ not at all: Cupel never cuts its words short.
 
 An unanswered item stops being urgent after fourteen days and stays in the
 record; no reply is never treated as agreement. History is a list, never a
-line. You hold the only key, so the person reviewing who read the log is
+line. The key is yours alone, so the person reviewing who read the log is
 you; Cupel asks for that review on a schedule and seals it dated.
 
 ## What it does not claim
@@ -394,7 +425,9 @@ archive, which cannot hold itself. Claude's app starts this, from there:
 
 It needs Node 18 or newer and no package. It speaks the protocol and, for
 each tool call, runs `cupel_connect.py` once on the Python that `Start
-Cupel` last used (the one line in `.aissay/cupel-python`). The tools are
+Cupel` last used (the one line in `.aissay/cupel-python`). Where a newer
+Cupel than its own copy has been started on the computer
+(`.aissay/cupel-folder`), it runs that one's. The tools are
 named once, in `cupel_tools.json`: read the questions, answer them, see
 what the person left, answer that, a wave, a question, a drawing, a game.
 
@@ -413,8 +446,15 @@ alone it says what is on this computer:
 
 A program is told to start a small file in `.aissay`, and that goes on to
 wherever Cupel's folder is now, so moving Cupel breaks nothing. On a Mac it
-goes on to `.aissay/cupel-part`, a copy of the 27 files that part needs,
+goes on to `.aissay/cupel-part`, a copy of the 29 files that part needs,
 which each start of Cupel holds to its own folder's, letter for letter.
+
+**The key, from a terminal.** What the button does can be typed as well:
+
+        python3 computer_key.py ~/.aissay/welfare             # who keeps the key
+        python3 computer_key.py ~/.aissay/welfare --lock      # this computer does, from now on
+        python3 computer_key.py ~/.aissay/welfare --recover   # with the recovery key
+        python3 computer_key.py ~/.aissay/welfare --unlock    # and back in the folder
 
 **Checking it.** Each time Cupel changes, a Windows, a Mac and a Linux
 machine of GitHub's own, with nothing on them but Python, start it the way

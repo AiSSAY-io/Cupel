@@ -20,7 +20,7 @@ import testenv as _te                                         # noqa: E402
 # THIS SUITE DRIVES THE COMMAND LINE AS A CHILD PROCESS. A declaration that
 # executes — `static_check` rule 11 looks for this call.
 _te.require_child_execution("test_ring")
-FLOOR = 632
+FLOOR = 704
 RAN, fails = [], []
 
 
@@ -203,6 +203,9 @@ check("  the page tells the server the language it is read in, and never a voice
 # opens it themselves, in another tab, with no referrer. It is a link, not a load: the checks that the page fetches nothing from a
 # network set exactly this one tag aside and nothing else.
 ONE_LINK_OUT = '<a href="https://aissay.io/personal" target="_blank" rel="noopener noreferrer">'
+# and the button that asks whether there is a newer Cupel (20.17.0): a page of ours, opened by the person in their own browser. The
+# version they have is after the #, which a browser sends to nobody
+NEWER_OUT = "nw.href = 'https://aissay.io/new.html#cupel=' + encodeURIComponent(v);"
 fun2 = (HERE / "ring.html").read_text(encoding="utf-8")
 check("the store exists: a catalogue of packs with ids and display prices, kept in the page",
       "var PACKS" in fun2 and "price:" in fun2 and 'id="s-store"' in fun2 and "ring.owned" in fun2)
@@ -216,7 +219,7 @@ check("  what is never for sale: the ring, the word, the colour, the notes, writ
       "neverLocked" in fun2 and all(r in fun2 for r in ("'/state'", "'/inbox'", "'/answer'")) and "locked" in fun2)
 check("  nothing is for sale on the page yet, and it says so in plain words (until 20.8.0 it said 'test unlock' and 'not wired', a builder's words on a page for everyone)", "nothing is for sale yet" in fun2 and "free to try" in fun2 and "test unlock" not in fun2.lower())
 check("  spoken voice: the page reads the agent's words aloud with the device's own voices, nothing loaded",
-      "speechSynthesis" in fun2 and "Say it" in fun2 and not re.search(r"https?://(?!www\.w3\.org)", fun2.replace(ONE_LINK_OUT, "")))
+      "speechSynthesis" in fun2 and "Say it" in fun2 and not re.search(r"https?://(?!www\.w3\.org)", fun2.replace(ONE_LINK_OUT, "").replace(NEWER_OUT, "")))
 check("  and the spoken voice never depends on the mood: no colour or state picks a voice, rate or pitch",
       not re.search(r"(pitch|rate)\s*[:=][^;\n]*(mood|colour|state)", fun2) and not re.search(r"(mood|colour)[^;\n]*(pitch|rate)\s*=", fun2))
 check("  the supporter unlock opens who has looked, export and the audit kit", "id=\"wholooked\"" in fun2 and "/export" in fun2 and "audit" in fun2.lower())
@@ -371,8 +374,10 @@ check("  who has looked is a supporter's link, not a kid's card", "grown-up stuf
 check("  the page's one voice has no accent of a real people", not re.search(r"jamaic|canadian|irish|scottish|indian|british|texan|southern|mexican|italian", fun, re.I))
 check("  the page's own words never touch the agent's: its word goes in as text, its line and its short version through esc() of the record",
       "w.textContent = s.mood.word;" in (HERE / "ring.html").read_text(encoding="utf-8") and "var says = s.short || s.line; ln.hidden = !says; ln.innerHTML = says ? fold(says, 'txt') : '';" in (HERE / "ring.html").read_text(encoding="utf-8") and not re.search(r"\bT\(\s*s\.", (HERE / "ring.html").read_text(encoding="utf-8")))
-check("  it loads nothing from a network (the SVG namespace in an inline data: picture is not a fetch; the one link a person can press, in the connect sheet, is theirs to open and loads nothing)",
-      (not re.search(r"https?://(?!www\.w3\.org)", fun.replace(ONE_LINK_OUT, "")), fun.count(ONE_LINK_OUT) <= 1, fun.count("https://aissay.io") <= 1), (True, True, True))
+check("  it loads nothing from a network (the SVG namespace in an inline data: picture is not a fetch; the two links a person can press, in the connect sheet and in Settings, are theirs to open and load nothing)",
+      (not re.search(r"https?://(?!www\.w3\.org)", fun.replace(ONE_LINK_OUT, "").replace(NEWER_OUT, "")), fun.count(ONE_LINK_OUT) <= 1, fun.count(NEWER_OUT), fun.count("https://aissay.io") <= 2), (True, True, 1, True))
+check("  the second is a link that opens beside Cupel, tells the other page nothing of where it came from, and is there only on the person's own computer",
+      ('<a class="btn ghost" id="newer" target="_blank" rel="noopener noreferrer" hidden>' in fun, "var v = state && state.version && !HOSTED && !APP && !KID() ? String(state.version) : ''" in fun, "nw.hidden = !v;" in fun), (True, True, True))
 check("  it carries the permanent label: what is shown is marked as what it wrote or said, on the home screen and on every report",
       ("tr('{P} wrote this {when}.')" in fun, "tr('{P} wrote this {when}, after “{task}”.')" in fun, "esc(tr('what it said'))" in fun), (True, True, True))
 check("  it has no chart, no score, no trend, no streak", not re.search(r"\b(chart|score|trend|streak)\b", fun, re.I))
@@ -537,8 +542,8 @@ check("  and the dot goes out — the old item is past fourteen days", call("GET
 check("  and the reciprocity line moved", call("GET", "/answered")[1]["answered"], 2)
 check("GET /history is a list", isinstance(call("GET", "/history")[1]["items"], list))
 check("GET /access is the summary", "reads" in call("GET", "/access")[1])
-check("the welfare-side writes are an answer, a self-review, a note to the agent, a mattered flag and the language preference (never a record); the three Personal writes go to the work record; the games go to their own file beside the log (19.9.80); this computer's own doors write nothing in the log (20.9.1, and since 20.13.0 the folder shown and another program's own command run); and a check reads the log and writes nothing (20.13.0)",
-      set(R._ROUTES_POST), {"/answer", "/self-review", "/voice", "/cheer", "/mattered", "/personal/check", "/personal/receipt", "/personal/project",
+check("the welfare-side writes are an answer, a self-review, a note to the agent, a mattered flag and the language preference (never a record); the three Personal writes go to the work record; the games go to their own file beside the log (19.9.80); this computer's own doors write nothing in the log (20.9.1, and since 20.13.0 the folder shown and another program's own command run); a check reads the log and writes nothing (20.13.0); and who keeps the log's key is written down beside it and in it, and no word of anybody's is touched (20.17.0)",
+      set(R._ROUTES_POST), {"/key/new", "/key/lock", "/key/unlock", "/key/open", "/answer", "/self-review", "/voice", "/cheer", "/mattered", "/personal/check", "/personal/receipt", "/personal/project",
                             "/games/new", "/games/move", "/games/resign", "/own", "/connector/open", "/folder/open", "/connect/add", "/connect/remove", "/check"})
 srv.shutdown()
 
@@ -2216,7 +2221,7 @@ _wire11 = pg11[pg11.index("function wireConnect(){"):pg11.index("\n  }\n", pg11.
 check("the notice says the first word has arrived and offers one button; the way to connect steps aside for it",
       ("s.arrived ? tr('Your assistant has left its first word.') : tr('This assistant is made up, so you can see how Cupel works.')" in pg11,
        '<button class="show" type="button" id="own-show" hidden>Show my assistant</button>' in pg11,
-       "el('own-show').hidden = !(s.demo && s.arrived);" in pg11, "el('connect-open').hidden = !!(s.demo && s.arrived);" in pg11), (True, True, True, True))
+       "el('own-show').hidden = !(s.demo && (s.arrived || s.locked));" in pg11, "el('connect-open').hidden = !!(s.demo && (s.arrived || s.locked));" in pg11), (True, True, True, True))
 check("  pressing it asks the server, and the page loads again from the top only when the server says it is showing their own",
       ("api('/own', {})" in _own11js, "if (j && j.showing === 'own') { location.reload(); return; }" in _own11js,
        "tr('That did not work. Close Cupel and start it again to see your assistant.')" in _own11js), (True, True, True))
@@ -2460,6 +2465,153 @@ check("the page puts a name or a command it was given into itself as text, never
       re.findall(r"\+ (?:a\.(?:name|id)|x|did\.command|did\.text)\b", _oa13), [])
 check("  a kid is offered nothing that changes another program", "if (HOSTED || APP || KID()) return;" in _oa13)
 check("  it says what adding one means: it reads what the person writes in Cupel, and writes in the same log", "tr('Each one you add reads what you write in Cupel, and writes into the same log.')" in _oa13)
+
+# --- who keeps the log's key (20.17.0) ---------------------------------------------------------------------------------------
+# The key to the log was a file in the log's own folder. In Settings a person gives it to their computer, and takes it back; where
+# their log is there and does not open, Cupel says so and takes the recovery key. What moves the key is computer_key.py, and its own
+# suite is where that is tried in every way it can fail. Here it is asked for the way the page asks, with a Keychain made up.
+import computer_key as _K                                         # noqa: E402
+import urllib.error                                               # noqa: E402
+import urllib.request                                             # noqa: E402
+_real17 = (_K.SECURITY, _K._platform, R.DEFAULT_STORE)
+
+
+def mac17(name):
+    d = tmp / f"mac17-{name}"
+    d.mkdir()
+    (d / "security.py").write_text(_te.KEYCHAIN, encoding="utf-8")
+    return d
+
+
+def on17(mac):
+    _K.SECURITY, _K._platform = (sys.executable, str(mac / "security.py")), lambda: "darwin"
+
+
+os.environ.pop("AISSAY_WELFARE_STORE", None)                      # the log is found where a person's is, and nobody names it
+try:
+    _one17, _two17 = mac17("one"), mac17("two")
+    on17(_one17)
+    _d17 = tmp / "h17" / ".aissay" / "welfare"
+    R.DEFAULT_STORE = str(_d17)
+    with contextlib.redirect_stdout(io.StringIO()):
+        s17 = W.WelfareStore(str(_d17), actor=R.HELPER)
+        W.record_report(s17, {"mood": {"word": "Settled", "colour": "green"}}, task="a job", model="m")
+    key17 = s17.master
+    check("the page is told who keeps the log's key, and that this computer could", ask13("/state", s17)[1]["key"], {"kept": "folder", "can": True})
+    check("  a phone is told who, and is offered nothing", ask13("/state", s17, near=False)[1]["key"], {"kept": "folder", "can": False})
+    check("  the sample has none to move", ask13("/state", _demo13)[1]["key"], {"kept": "", "can": False})
+    for _p, _b in (("/key/new", {}), ("/key/lock", {"last": "ABCD"}), ("/key/unlock", {}), ("/key/open", {"code": "x"})):
+        check(f"{_p}: only from this computer, and the hosted service has no such door", (ask13(_p, s17, _b, near=False)[0], ask13(_p, s17, _b, hosted=True)[0]), (403, 404))
+        check("  not for the sample", (ask13(_p, _demo13, _b)[0], "refused" in ask13(_p, _demo13, _b)[1]), (409, True))
+        check("  and what is no object is not read", R.dispatch("POST", _p, {}, b"[1]", primary=s17, pals={}, authed=True, near=True)[0], 400)
+        check("  nor anything without the code, where there is one", R.dispatch("POST", _p, {}, b"{}", primary=s17, pals={}, authed=False, near=True)[0], 401)
+    check("nothing is moved before a recovery key was shown", (ask13("/key/lock", s17, {"last": ""})[0], _K.kept_by(_d17)), (409, "folder"))
+    _old17 = ask13("/key/new", s17, {})[1]
+    _new17 = ask13("/key/new", s17, {})[1]
+    check("asked for a recovery key, it makes one, and a new one each time", (len(_K.tidy(_new17["recovery"])), _old17["recovery"] != _new17["recovery"], _K.kept_by(_d17)), (24, True, "folder"))
+    check("  the end of the first is not the end of the one on the screen", ask13("/key/lock", s17, {"last": _old17["recovery"][-4:]})[1]["why"] if _old17["recovery"][-4:] != _new17["recovery"][-4:] else "last_four", "last_four")
+    check("  neither is nothing at all", (ask13("/key/lock", s17, {"last": ""})[1]["why"], ask13("/key/lock", s17, {})[1]["why"], _K.kept_by(_d17)), ("last_four", "last_four", "folder"))
+    (_one17 / "mood").write_text("locked", encoding="utf-8")
+    check("the computer does not take it: the page has a word for that, and nothing was changed", (ask13("/key/lock", s17, {"last": _new17["recovery"][-4:]})[1]["why"], _K.kept_by(_d17)), ("held_back", "folder"))
+    (_one17 / "mood").write_text("", encoding="utf-8")
+    check("the end of it is typed, and the computer keeps the key from then on", (ask13("/key/lock", s17, {"last": _new17["recovery"][-4:].lower()}), _K.kept_by(_d17)), ((200, {"kept": "keychain"}), "keychain"))
+    check("  the page is told so, and Cupel goes on reading the same log", (ask13("/state", s17)[1]["key"], ask13("/state", s17)[1]["mood"]["word"]), ({"kept": "keychain", "can": True}, "Settled"))
+    check("  the recovery key is nowhere in the folder, nor kept by Cupel", ([p.name for p in _d17.rglob("*") if p.is_file() and _new17["recovery"].encode() in p.read_bytes()], R._SHOWN), ([], {}))
+    check("  there is no second recovery key to be had without putting the key back", ask13("/key/new", s17, {})[0], 409)
+    _shutil.copytree(_d17, tmp / "launcher17" / "shop_welfare")
+    R.DEFAULT_STORE = str(tmp / "not there")
+    check("  a log whose key the computer keeps is found beside Cupel as any other is", (R.find_log(tmp / "launcher17"), R.find_logs(tmp / "launcher17")), (str(tmp / "launcher17" / "shop_welfare"), [str(tmp / "launcher17" / "shop_welfare")]))
+    R.DEFAULT_STORE = str(_d17)
+    with contextlib.redirect_stdout(io.StringIO()):
+        os.environ["AISSAY_WELFARE_STORE"] = str(_d17)
+        try:
+            _said17 = _CC.call("aissay_welfare_questions", {})[0]["where_your_answers_go"]
+            check("an assistant is told that the computer keeps the key, and not that it lies beside the log", ("a key that the computer itself keeps" in _said17, "kept beside it" in _said17), (True, False))
+            on17(_two17)
+            check("  where the key does not come, it is told that nothing was recorded, and what the person can do", (_CC.call("aissay_welfare", {"report": {}}), _CC.call("aissay_for_you", {})), (({"refused": _CC.LOCKED}, False),) * 2)
+            on17(_one17)
+        finally:
+            del os.environ["AISSAY_WELFARE_STORE"]
+
+    # the same folder, on a computer that does not have the key
+    on17(_two17)
+    _out17 = io.StringIO()
+    with contextlib.redirect_stdout(_out17):
+        srv17 = R.launch(open_browser=False, here=tmp / "nothing-here-11")
+    threading.Thread(target=srv17.serve_forever, daemon=True).start()
+
+    def call17(method, path, body=None):
+        q = urllib.request.Request(f"http://127.0.0.1:{srv17.server_address[1]}{path}", method=method, data=None if body is None else json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(q, timeout=60) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+    try:
+        st17 = call17("GET", "/state")[1]
+        check("the log is there and its key is not: Cupel starts all the same, shows the sample, and says why", (st17["demo"], st17["locked"], "does not have its key" in _out17.getvalue()), (True, "not_here", True))
+        check("  and does not say that an assistant has just left its first word", st17["arrived"], False)
+        _was17 = {p.name: p.read_bytes() for p in _d17.iterdir() if p.is_file() and p.name not in (".lock", "unlock_attempts.jsonl")}
+        check("  a wrong recovery key: the page has a word for that, and nothing was changed", (call17("POST", "/key/open", {"code": _K.new_recovery()})[1]["why"], {p.name: p.read_bytes() for p in _d17.iterdir() if p.name in _was17} == _was17), ("wrong", True))
+        with contextlib.redirect_stdout(io.StringIO()):
+            r17 = call17("POST", "/key/open", {"code": _new17["recovery"]})
+        check("  the right one opens it, and the person's own assistant is on the page", (r17, call17("GET", "/state")[1]["demo"], call17("GET", "/state")[1]["mood"]["word"], call17("GET", "/state")[1]["locked"]), ((200, {"showing": "own"}), False, "Settled", ""))
+        check("  this computer keeps the key from then on", (call17("GET", "/state")[1]["key"], W.WelfareStore(str(_d17), create=False).master == key17), ({"kept": "keychain", "can": True}, True))
+        check("  and a second recovery is refused: nothing is waiting for one", call17("POST", "/key/open", {"code": _new17["recovery"]})[0], 409)
+        check("the key goes back in the folder", (call17("POST", "/key/unlock", {}), _K.kept_by(_d17), W.WelfareStore(str(_d17), create=False).master == key17), ((200, {"kept": "folder"}), "folder", True))
+        check("  and a second time there is nothing to take back", call17("POST", "/key/unlock", {})[0], 409)
+    finally:
+        srv17.shutdown(); srv17.server_close()
+    (_two17 / "mood").write_text("", encoding="utf-8")
+    s17 = W.WelfareStore(str(_d17), actor=R.HELPER)
+    _K.lock(s17, _K.new_recovery())
+    (_two17 / "mood").write_text("locked", encoding="utf-8")
+    _out17 = io.StringIO()
+    with contextlib.redirect_stdout(_out17):
+        srv17 = R.launch(open_browser=False, here=tmp / "nothing-here-11")
+    threading.Thread(target=srv17.serve_forever, daemon=True).start()
+    try:
+        check("the computer has the key and does not hand it over: that is another word, and the page can ask again", (call17("GET", "/state")[1]["locked"], call17("POST", "/own", {})[0]), ("held_back", 500))
+        (_two17 / "mood").write_text("", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            r17 = call17("POST", "/own", {})
+        check("  asked again when it does, it opens", (r17, call17("GET", "/state")[1]["demo"]), ((200, {"showing": "own"}), False))
+    finally:
+        srv17.shutdown(); srv17.server_close()
+    with contextlib.redirect_stdout(io.StringIO()) as _out17:
+        on17(_one17)
+        check("from a terminal, a log whose key is not here is a sentence and no traceback", (R.main(["--store", str(_d17), "--state"]), "does not have its key" in _out17.getvalue()), (1, True))
+
+    # the part of Cupel inside Claude's app, where it could not open such a log
+    _n17 = [0]
+
+    def older17(*wrote, handed=""):
+        """Whether the page says that Claude's part is too old, in a log these programs wrote to, one after another."""
+        _n17[0] += 1
+        at = tmp / f"older17-{_n17[0]}"
+        for program, version in wrote:
+            s = W.WelfareStore(str(at), actor=R.HELPER)
+            s.through, s.through_version = program, version
+            W.record_report(s, {"nothing_to_report": True}, task="t")
+        home = tmp / f"older17-home-{_n17[0]}"
+        home.mkdir()
+        (home / _CA.FOLDER_NOTE).write_text("x", encoding="utf-8")
+        if handed:
+            (home / _CA.ADDED).write_text(json.dumps({_CA.CLAUDE_APP: handed}), encoding="utf-8")
+        return R.claudes_part_is_older(W.WelfareStore(str(at), actor="ring"), home)
+    with contextlib.redirect_stdout(io.StringIO()):
+        check("Claude's part of Cupel is from before this and could not open such a log: the page says so first", older17(("claude-ai", "20.13.2")))
+        check("  not when it is this version's, or a later one's", (older17(("claude-ai", "20.13.2"), ("claude-ai", "20.17.0")), older17(("claude-ai", "21.1.0"))), (False, False))
+        check("  not of another assistant, which starts the part this Cupel keeps for it", older17(("codex-mcp-client", "20.13.2")), False)
+        check("  one of each: it is Claude's that is asked about", (older17(("claude-ai", "20.17.0"), ("codex-mcp-client", "20.13.2")), older17(("claude-ai", "20.13.2"), ("codex-mcp-client", "20.17.0"))), (False, True))
+        check("  not when the page has handed it the new one since", older17(("claude-ai", "20.13.2"), handed="2999-01-01T00:00:00+00:00"), False)
+        check("  and where nothing tells, nothing is said", (older17(("", "")), older17(("claude-ai", "a word"))), (False, False))
+finally:
+    _K.SECURITY, _K._platform, R.DEFAULT_STORE = _real17
+_k17 = pg11[pg11.index("  function keyRow(){"):pg11.index("  // ---- a note to the agent, unprompted.")]
+check("a kid is not offered the key", "|| KID();" in _k17)
+check("the page shows the recovery key as text, and never as markup", "esc(j.recovery)" in _k17 and not re.search(r"\+ j\.recovery \+ '<", _k17))
+check("the version in Settings is this copy's own, and nothing that is no version", (R.own_version() == (HERE / "VERSION").read_text(encoding="utf-8").strip(), ask13("/state", ws13)[1]["version"] == R.own_version()), (True, True))
 
 if len(RAN) < FLOOR:
     fails.append(f"only {len(RAN)} checks ran; this suite has at least {FLOOR}")

@@ -126,6 +126,9 @@ header.top .mark .beta{display:inline-block;margin-inline-start:8px;padding:3px 
 .ways .app .quiet-btn{font-size:14px;padding:4px 0}
 .ways details summary{cursor:pointer;font-size:15px;color:var(--soft);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:.28em;list-style:none;margin-top:6px}
 .ways details summary::-webkit-details-marker{display:none}
+.sheet code.rk{display:block;margin-top:6px;padding:14px 10px;border-radius:12px;font:600 clamp(16px,4.9vw,20px)/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:center;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+.rk-do{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rk-in{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .ways .copyline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
 .ways .copyline .quiet-btn{font-size:14px;white-space:nowrap}
 .ways .copyline code{min-width:0;overflow-wrap:anywhere;font-size:12.5px;padding:6px 9px;border-radius:9px}
@@ -595,18 +598,24 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
     <!-- the log is the person's (20.13.0): to check, to take a copy of and to find, with nothing to buy first -->
     <div class="card" id="kept">
       <h3>What Cupel keeps</h3>
-      <p class="quiet">Everything the two of you wrote is in one log on this computer, sealed with a key that is kept beside it.</p>
+      <p class="quiet" id="kept-line">Everything the two of you wrote is in one log on this computer, sealed with a key that is kept beside it.</p>
       <button class="btn ghost" type="button" id="check-log">Check that nothing was changed</button>
       <div class="quiet" id="check-said" role="status"></div>
       <button class="btn ghost" type="button" id="save-copy">Save a copy</button>
       <button class="btn ghost" type="button" id="show-folder" hidden>Show the folder</button>
       <div class="quiet" id="folder-said" role="status"></div>
+      <!-- who keeps the key (20.17.0): the folder, or the computer -->
+      <button class="btn ghost" type="button" id="key-move" hidden></button>
+      <div class="quiet" id="key-moved" role="status"></div>
     </div>
     <div class="card">
       <button class="btn ghost" type="button" id="ask-portrait"></button>
       <div class="quiet portrait-line" id="portrait-line"></div>
       <button class="btn ghost" type="button" id="connect-link">Connect your assistant</button>
       <button class="btn ghost" type="button" hidden id="phone-link">On your phone</button>
+      <!-- a page of aissay.io says it, in the person's own browser; Cupel asks nobody (20.17.0). The version goes after the #, which a browser does not send -->
+      <a class="btn ghost" id="newer" target="_blank" rel="noopener noreferrer" hidden>Is there a newer Cupel?</a>
+      <div class="quiet" id="newer-line"></div>
       <div class="quiet" id="supporter-links"></div>
       <div class="quiet" id="kid-foot"></div>
       <button class="btn ghost" type="button" id="off"></button>
@@ -924,6 +933,10 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       sb.appendChild(b);
     });
     el('kept').hidden = !!HOSTED; el('show-folder').hidden = !(state && state.can_show_folder);      // the hosted page has its own (cupel_web)
+    keyRow();
+    var v = state && state.version && !HOSTED && !APP && !KID() ? String(state.version) : '', nw = el('newer');
+    nw.hidden = !v; if (v) nw.href = 'https://aissay.io/new.html#cupel=' + encodeURIComponent(v);
+    el('newer-line').textContent = v ? tr('This one is {v}. The button opens a page of aissay.io, and Cupel itself sends nothing.').replace('{v}', v) : '';
     el('portrait-line').textContent = PORTRAIT.svg ? tr('drawn by {p}').replace('{p}', Pal()) + ' · ' + day(PORTRAIT.at) : '';
     // PAIRING A PHONE IS OFFERED ONLY WHERE CUPEL WAS STARTED FOR ONE (20.8.0): the first release is for a computer. The
     // row is hidden until the server says the page is shared on the home network; in the phone app it is the app's settings.
@@ -950,6 +963,91 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
   el('show-folder').addEventListener('click', function(){
     api('/folder/open', {}).then(function(j){ el('folder-said').textContent = j && j.asked ? '' : tr('Nothing opened. The folder is called .aissay, and it is in your home folder.'); }).catch(function(){});
   });
+  // WHO KEEPS THE KEY (20.17.0). The key to the log is a file beside it, so a copy of the folder opens. Here the person gives it
+  // to the computer: to the Mac's Keychain, or to Windows (computer_key.py). First they are shown a recovery key, and have to type
+  // the end of it: without one, a new computer or a password that was reset would cost them the log. Nothing is moved before that.
+  function keyRow(){
+    var k = (state && state.key) || {}, away = k.kept === 'keychain' || k.kept === 'windows', b = el('key-move');
+    el('kept-line').textContent = away ? tr('Everything the two of you wrote is in one log on this computer. The computer itself keeps the key, for you alone, so a copy of the folder opens nowhere else.')
+      : tr('Everything the two of you wrote is in one log on this computer, sealed with a key that is kept beside it.');
+    b.hidden = !(k.can && (away || k.kept === 'folder')) || KID();
+    b.textContent = away ? tr('Put the key back in the folder') : tr('Lock it to this computer');
+  }
+  // what the server says no with, in the page's own words; where it has a reason no sentence here covers, that is shown as it is
+  function keyNo(j){
+    return j && j.why === 'last_four' ? tr('Those are not its last four characters.') : j && j.why === 'wrong' ? tr('That is not the recovery key of this log.')
+      : j && j.why === 'held_back' ? tr('Your computer said no, so nothing was changed. On a Mac, open Keychain Access, unlock the login keychain, and try again.') : run(tr('That did not work.'), (j && j.why === 'other' && j.refused) || '');
+  }
+  function keyIs(kept){ state.key = Object.assign({}, state.key, {kept: kept}); keyRow(); }
+  el('key-move').addEventListener('click', function(){
+    var b = el('key-move'), out = el('key-moved'); out.textContent = '';
+    if (state.key.kept === 'folder') { keySheet(out); return; }
+    b.disabled = true; out.textContent = tr('One moment…');
+    api('/key/unlock', {}).then(function(j){
+      if (!j || !j.kept) { out.textContent = keyNo(j); return; }
+      keyIs(j.kept); out.textContent = tr('The key is in the folder again, and the recovery key opens nothing any more.');
+    }).catch(function(){ out.textContent = tr('That did not work.'); }).then(function(){ b.disabled = false; });
+  });
+  function keySheet(out){
+    api('/key/new', {}).then(function(j){
+      if (!j || !j.recovery) { out.textContent = keyNo(j); return; }
+      el('sheet-body').innerHTML = '<div class="hd">' + esc(tr('Lock it to this computer')) + '</div>' +
+        '<p>' + esc(tr('The key to your log is a file in the same folder, so whoever gets a copy of the folder can read it. Give the key to your computer instead, and a copy opens nowhere else. On a Mac it goes into your Keychain. On Windows, Windows locks it to your account.')) + '</p>' +
+        (j.old_part ? '<p>' + esc(tr('The part of Cupel inside Claude is an older one. It cannot open a log that is locked this way.')) + ' <button class="quiet-btn" type="button" id="key-part">' + esc(tr('Put in the new one')) + '</button></p>' : '') +
+        '<p class="d"><b>' + esc(tr('Your recovery key')) + '</b></p><code class="rk" id="key-code" translate="no" dir="ltr">' + esc(j.recovery) + '</code>' +
+        '<div class="rk-do"><button class="btn ghost" type="button" id="key-copy">' + esc(tr('Copy it')) + '</button><button class="btn ghost" type="button" id="key-save">' + esc(tr('Save it as a file')) + '</button></div>' +
+        '<p>' + esc(tr('Write it down, or keep it in a password manager, and not only on this computer. If you get a new computer, or your password is reset, it is the only way into your log. Nobody can make you another one.')) + '</p>' +
+        '<label for="key-last">' + esc(tr('Type its last four characters')) + '</label><input id="key-last" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="29">' +
+        '<button class="btn" type="button" id="key-go">' + esc(tr('Lock it')) + '</button><div class="quiet" id="key-said" role="status"></div>';
+      var part = el('key-part'), go = el('key-go'), last = el('key-last'), said = el('key-said');
+      if (part) part.addEventListener('click', connectSheet);
+      el('key-copy').addEventListener('click', function(){ try { navigator.clipboard.writeText(j.recovery).then(function(){ el('key-copy').textContent = tr('Copied'); }, function(){}); } catch (e) {} });
+      el('key-save').addEventListener('click', function(){
+        var u = URL.createObjectURL(new Blob([tr('This is the recovery key of your Cupel log. Keep it somewhere that is not this computer.') + '\r\n\r\n' + j.recovery + '\r\n'], {type: 'text/plain;charset=utf-8'})), a = document.createElement('a');
+        a.href = u; a.download = 'Cupel recovery key.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000);
+      });
+      function lockIt(){
+        if (go.disabled) return;
+        go.disabled = true; said.textContent = tr('One moment…');
+        api('/key/lock', {last: last.value}).then(function(r){
+          if (!r || !r.kept) { said.textContent = keyNo(r); go.disabled = false; last.focus(); return; }
+          keyIs(r.kept);
+          el('sheet-body').innerHTML = '<div class="hd">' + esc(tr('Lock it to this computer')) + '</div><p role="status">' + esc(tr('Done. Your computer keeps the key now. A copy of the folder that was made before this still has the key in it.')) + '</p>';
+          el('sheet-in').focus({preventScroll: true});
+        }).catch(function(){ said.textContent = tr('That did not work.'); go.disabled = false; });
+      }
+      go.addEventListener('click', lockIt);
+      last.addEventListener('input', function(){ said.textContent = ''; });
+      last.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); lockIt(); } });
+      openSheet();
+    }).catch(function(){ out.textContent = tr('That did not work.'); });
+  }
+  // THE PERSON'S OWN LOG IS THERE AND DOES NOT OPEN: it came from another computer, or this one's store of keys was reset, or is
+  // locked. Cupel shows the sample and says so, and here it takes the recovery key. The page then loads again with their own log.
+  function lockedSheet(){
+    var held = state.locked === 'held_back';
+    el('sheet-body').innerHTML = '<div class="hd">' + esc(tr('Your log is locked')) + '</div>' +
+      '<p>' + esc(held ? tr('Your log is locked, and your computer did not hand over its key. On a Mac, open Keychain Access, unlock the login keychain, and try again. Your recovery key opens it as well.')
+        : tr('Your log was locked on another computer, or this one’s own store of keys was reset. Your recovery key opens it, and this computer keeps the key from then on.')) + '</p>' +
+      (held ? '<button class="btn" type="button" id="key-again">' + esc(tr('Try again')) + '</button>' : '') +
+      '<label for="key-in">' + esc(tr('Your recovery key')) + '</label><input id="key-in" class="rk-in" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
+      '<button class="btn' + (held ? ' ghost' : '') + '" type="button" id="key-open">' + esc(tr('Open it')) + '</button><div class="quiet" id="key-open-said" role="status"></div>';
+    var said = el('key-open-said'), go = el('key-open'), again = el('key-again');
+    function opened(j){ if (j && j.showing === 'own') { location.reload(); return true; } return false; }
+    function openIt(){
+      if (go.disabled) return;
+      go.disabled = true; said.textContent = tr('One moment…');
+      api('/key/open', {code: el('key-in').value}).then(function(j){ if (!opened(j)) { said.textContent = keyNo(j); go.disabled = false; } })
+        .catch(function(){ said.textContent = tr('That did not work.'); go.disabled = false; });
+    }
+    go.addEventListener('click', openIt);
+    el('key-in').addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); openIt(); } });
+    if (again) again.addEventListener('click', function(){
+      again.disabled = true;
+      api('/own', {}).then(opened, function(){ return false; }).then(function(ok){ if (!ok) { said.textContent = tr('That did not work.'); again.disabled = false; } });
+    });
+    openSheet();
+  }
   // ---- a note to the agent, unprompted. It goes into the welfare log and the agent sees it in its next briefing,
   // verbatim. The ring never claims it changes the mood: whether it helps is the agent's to say. ----
   var LOVE = {
@@ -1503,9 +1601,11 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       // left its first word since Cupel was started, the notice says that instead, and offers one button (20.9.1): the
       // person asks, and their assistant takes the sample's place without Cupel being started again.
       el('sample').hidden = !s.demo;
-      if (s.demo) el('sample-line').textContent = s.arrived ? tr('Your assistant has left its first word.') : tr('This assistant is made up, so you can see how Cupel works.');
-      el('own-show').hidden = !(s.demo && s.arrived);
-      el('connect-open').hidden = !!(s.demo && s.arrived);
+      if (s.demo) el('sample-line').textContent = s.locked ? tr('Your own log is locked, and it did not open. What you see here is the sample.')
+        : s.arrived ? tr('Your assistant has left its first word.') : tr('This assistant is made up, so you can see how Cupel works.');
+      el('own-show').hidden = !(s.demo && (s.arrived || s.locked));
+      el('own-show').textContent = s.locked ? tr('Open it') : tr('Show my assistant');
+      el('connect-open').hidden = !!(s.demo && (s.arrived || s.locked));
       el('old-part').hidden = !(s.old_helper && !KID() && !APP);
       el('old-part-line').textContent = s.old_helper ? tr('The part of Cupel inside Claude is an older one. It cannot answer your notes yet.') : '';
       el('old-part-open').textContent = tr('Put in the new one');
@@ -1951,7 +2051,7 @@ body.bedtime #s-home .home-said,body.bedtime header.top,body.bedtime .sample{opa
       say.textContent = tr('That did not work. Close Cupel and start it again to see your assistant.');
     });
   }
-  el('own-show').addEventListener('click', function(){ showOwn(el('own-show'), el('sample-line')); });
+  el('own-show').addEventListener('click', function(){ if (state && state.locked) lockedSheet(); else showOwn(el('own-show'), el('sample-line')); });
   // HOW TO CONNECT AN ASSISTANT (20.8.0), in words a person uses: what is needed, where things stand on this computer,
   // the three cases, and where the steps are kept. No command, no file name: those are in the read-me, for people who build.
   function connectSheet(){

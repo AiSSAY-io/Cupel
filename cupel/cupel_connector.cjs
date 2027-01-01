@@ -11,7 +11,7 @@
 //
 // WHAT IT HOLDS TO
 //   - It loads nothing but Node itself: four built-in modules, no package to fetch and none to trust.
-//   - It opens no connection to anything. It reads one small note, starts one helper, and writes to its own output.
+//   - It opens no connection to anything. It reads two small notes, starts one helper, and writes to its own output.
 //   - It installs nothing. If Cupel has never been started on this computer there is no Python to run the helper on,
 //     and it says so in plain words, with the one thing to do (the table's `not_ready`).
 //   - The table (`cupel_tools.json`) names every tool once. This file reads it and says nothing of its own about a tool.
@@ -22,6 +22,12 @@
 // WHICH PYTHON. `Start Cupel` settles which Python runs Cupel and writes it down in one line,
 // `~/.aissay/cupel-python` (cupel_start.note_python). That note is read again on every call, so a person who starts
 // Cupel after adding this to Claude does not have to restart Claude.
+//
+// WHICH CUPEL ANSWERS (20.17.0). What Claude's app keeps is a copy, as old as the day the person added it. Each start of
+// Cupel writes down where that Cupel is (`~/.aissay/cupel-folder`, cupel_apps.note_folder). Where it is a newer one than
+// this copy, its helper answers the call; where it is not, or is not there any more, this copy's own does. So a person who
+// gets a newer Cupel and starts it has nothing to add to Claude a second time. What the tools are called, and what they say
+// of themselves, stays what is in this copy: that is what Claude showed the person.
 'use strict';
 
 const fs = require('fs');
@@ -34,7 +40,7 @@ const HERE = __dirname;
 const PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const TABLE = JSON.parse(fs.readFileSync(path.join(HERE, 'cupel_tools.json'), 'utf8'));
 const VERSION = fs.readFileSync(path.join(HERE, 'VERSION'), 'utf8').trim();
-const WORKER = path.join(HERE, 'cupel_connect.py');
+const WORKER = 'cupel_connect.py';
 const MAX_LINE = 4 * 1024 * 1024;        // one message in; the largest thing a tool takes is a 24 KB drawing
 const MAX_ANSWER = 16 * 1024 * 1024;     // one answer from the helper
 // How long the helper may take. A person's computer can be slow to start a Python; it is never this slow.
@@ -64,13 +70,36 @@ function ascii(text) {
   return text.replace(/[\u007f-\uffff]/g, (c) => '\\u' + ('000' + c.charCodeAt(0).toString(16)).slice(-4));
 }
 
+function aissayHome() {
+  return process.env.AISSAY_HOME || path.join(os.homedir(), '.aissay');
+}
+
 function cupelPython() {
-  const home = process.env.AISSAY_HOME || path.join(os.homedir(), '.aissay');
   try {
-    const noted = fs.readFileSync(path.join(home, 'cupel-python'), 'utf8').trim();
+    const noted = fs.readFileSync(path.join(aissayHome(), 'cupel-python'), 'utf8').trim();
     if (noted && fs.statSync(noted).isFile()) return noted;
   } catch (e) { /* no note yet, or it names a Python that is no longer there */ }
   return null;
+}
+
+function newer(a, b) {
+  const [x, y] = [a, b].map((v) => (/^\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(v) ? v.split('.').map(Number) : null));
+  if (!x || !y) return false;
+  const i = [0, 1, 2].find((n) => x[n] !== y[n]);
+  return i !== undefined && x[i] > y[i];
+}
+
+// The helper of the newest Cupel on this computer, where that is a newer one than this copy; otherwise this copy's own.
+// On a Mac only the note's second line is followed, to the copy of Cupel's part that is kept beside the note. The first
+// names Cupel's own folder, which is mostly in Downloads, and a look in there has the Mac ask whether Claude may.
+function helper() {
+  try {
+    const home = aissayHome();
+    const [folder, part] = fs.readFileSync(path.join(home, 'cupel-folder'), 'utf8').split(/\r?\n/);
+    const at = process.platform !== 'darwin' ? folder : part ? path.join(home, part) : '';
+    if (at && newer(fs.readFileSync(path.join(at, 'VERSION'), 'utf8').trim(), VERSION) && fs.statSync(path.join(at, WORKER)).isFile()) return path.join(at, WORKER);
+  } catch (e) { /* Cupel has not been started here, or it is not where it was: this copy's own */ }
+  return path.join(HERE, WORKER);
 }
 
 let client = '';                                            // the program that started this, by the name it gives itself (20.13.0)
@@ -82,7 +111,7 @@ function runHelper(tool, args) {
     if (!python) { resolve({ text: TABLE.not_ready, isError: true }); return; }
     let child;
     try {
-      child = spawn(python, [WORKER, '--call'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+      child = spawn(python, [helper(), '--call'], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     } catch (e) {
       resolve({ text: TABLE.not_ready, isError: true });
       return;

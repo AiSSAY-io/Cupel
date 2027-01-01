@@ -22,6 +22,10 @@ What is held:
     never a traceback, and the program goes on answering.
   - IT ENDS WHEN ITS INPUT ENDS, and leaves nothing running and nothing
     written outside the person's own AiSSAY folder.
+  - THE NEWEST CUPEL ANSWERS. What Claude keeps is a copy. Where a newer
+    Cupel has been started on this computer, that one's helper answers; an
+    older one's, or one that is not there any more, does not. On a Mac
+    nothing in the newer Cupel's own folder is opened.
 
 Needs Node 18 or newer on the PATH, which is how Claude's app runs it. Without
 one the suite says SKIP and why; it never reports a pass it did not run. The
@@ -37,7 +41,7 @@ import testenv as _te                                         # noqa: E402
 # THIS SUITE STARTS PROGRAMS AS CHILD PROCESSES. A declaration that executes —
 # `static_check` rule 11 looks for this call.
 _te.require_child_execution("test_cupel_connector")
-FLOOR = 62
+FLOOR = 84
 RAN, fails = [], []
 
 
@@ -329,6 +333,81 @@ _read = "import json, sys, welfare as W; w = W.WelfareStore(sys.argv[1], create=
 _got = [json.loads(subprocess.run([sys.executable, "-c", _read, str(h / ".aissay" / "welfare")], cwd=str(HERE), env=_te.bare_env(h), capture_output=True, text=True, timeout=120).stdout or "null") for h in (_hp, _hn)]
 check("a report told to the Python half is in the log as it was sent, and each half writes down which program it came by",
       (_rc, _got), (0, [[["some-other-program", {"word": "静かな満足", "colour": "green"}, LINE]], [["claude-ai", None, None]]]))
+
+# --- a newer Cupel on this computer answers (20.17.0) ----------------------------------------------------
+# What Claude's app keeps is a copy, as old as the day the person added it, and until now it stayed that old: each new Cupel had to
+# be added to Claude again, and where it was not, the page could only say so. Each start of Cupel writes down where it is, and the
+# copy inside Claude now goes by that.
+import cupel_apps as _CA                                       # noqa: E402
+MAC = _CA.other_apps.on_mac()
+NEXT = ".".join(str(int(x) + (i == 1)) for i, x in enumerate(VERSION.split(".")))
+
+
+def cupel_at(folder, version, code=None):
+    """A Cupel of this version in a folder: the part of it that Claude's half needs, whole, or a stand-in that says it answered."""
+    folder.mkdir(parents=True)
+    for name in _CA.PARTS:
+        if code is None or name == "VERSION":
+            shutil.copyfile(HERE / name, folder / name)
+    (folder / "VERSION").write_text(version + "\n", encoding="utf-8")
+    if code is not None:
+        (folder / "cupel_connect.py").write_text(code, encoding="utf-8")
+    return folder
+
+
+SAYS = "import json, sys\nsys.stdin.read()\nprint(json.dumps({'ok': True, 'is_error': False, 'text': json.dumps({'answered_by': %r})}))\n"
+hn = tmp / "home-next"; ai = hn / ".aissay"; ai.mkdir(parents=True)
+S.note_python(sys.executable, ai)
+n = Peer(hn); n.ask("initialize", {**HANDSHAKE, "clientInfo": {"name": "claude-ai", "version": "0"}})
+_note17 = ai / _CA.FOLDER_NOTE
+
+
+def answered(folder="", part=""):
+    """Who answers, with this in the note: the name of the stand-in, or 'its own copy'."""
+    _note17.write_text(f"{folder}\n" + (f"{part}\n" if part else ""), encoding="utf-8")
+    said, wrong, _ = n.tool("aissay_games")
+    return said.get("answered_by") or ("its own copy" if said.get("waiting_for_you") == [] and not wrong else said)
+
+
+check("with no note of a Cupel on this computer, its own copy answers", (n.tool("aissay_games")[0].get("waiting_for_you"), _note17.exists()), ([], False))
+for v, who in ((NEXT, "it"), (".".join(VERSION.split(".")[:2] + [str(int(VERSION.split(".")[2]) + 1)]), "it"), (str(int(VERSION.split(".")[0]) + 1) + ".0.0", "it"), (VERSION.split(".")[0] + ".100.0", "it"),
+               (VERSION, "its own copy"), ("20.9.9", "its own copy"), ("19.99.99", "its own copy"), ("", "its own copy"), ("a word", "its own copy"), (NEXT + ".1", "its own copy"), (NEXT + "-beta", "its own copy")):
+    at = cupel_at(ai / "cupel-part" / f"v{len(RAN)}", v, SAYS % v)
+    check(f"  a Cupel {v or 'with no version'} on this computer: {'that one answers' if who == 'it' else 'its own copy does'}", answered(at, f"cupel-part/{at.name}"), v if who == "it" else who)
+_far = cupel_at(tmp / "Downloads" / "Cupel", NEXT, SAYS % "the folder")
+check("  where the note has only Cupel's own folder, that is where it is, except on a Mac, where nothing in that folder is opened", answered(_far), "its own copy" if MAC else "the folder")
+check("  a folder that is not there any more: its own copy, and nothing has to be put right", answered(tmp / "gone", "cupel-part/gone"), "its own copy")
+_half = cupel_at(ai / "cupel-part" / "half", NEXT, SAYS % "half"); (_half / "cupel_connect.py").unlink()
+check("  one that is not whole: its own copy", answered(_half, "cupel-part/half"), "its own copy")
+_note17.write_bytes(b"\xff\xfe\x00\x01")
+check("  a note that is not one: its own copy", n.tool("aissay_games")[0].get("waiting_for_you"), [])
+check("  a note with nothing in it: its own copy", answered(), "its own copy")
+# the real thing, whole: this Cupel's own part with the next version's number on it, kept and noted the way a start of Cupel does it
+_nx = cupel_at(tmp / "Cupel next", NEXT)
+_keep = subprocess.run([sys.executable, "-c", "import cupel_apps as A, sys; print(A.HERE); sys.exit(0 if A.note_folder(mac=True) else 1)"], cwd=str(_nx), env=_te.bare_env(hn), capture_output=True, text=True, timeout=120)
+_lines = _note17.read_text(encoding="utf-8").splitlines()
+check("a newer Cupel is started, and notes where it is, and on a Mac which copy of its part to start", (_keep.returncode, len(_lines), (ai / _lines[1] / "VERSION").read_text(encoding="utf-8").strip()), (0, 2, NEXT))
+_got17 = n.tool("aissay_welfare", {"report": {"mood": {"word": "静かな満足", "colour": "green"}, "to_the_person": LINE}, "task": "tâche n° 1"})
+_by17 = json.loads(subprocess.run([sys.executable, "-c", "import json, sys, welfare as W; w = W.WelfareStore(sys.argv[1], create=False); print(json.dumps([[r.get('through'), r.get('through_version'), r['report'].get('to_the_person')] for r in (w.get(m['run_id'], reason='t') for m in w.list())]))",
+                                   str(ai / "welfare")], cwd=str(HERE), env=_te.bare_env(hn), capture_output=True, text=True, timeout=120).stdout or "null")
+check("  and from the next call on it is the newer one that writes, with nothing added to Claude again and nothing started again", (_got17[1], _by17), (False, [["claude-ai", NEXT, LINE]]))
+check("  what the tools are called and say of themselves is still what Claude showed the person: this copy's", [(t["name"], t["description"]) for t in (n.ask("tools/list").get("result") or {})["tools"]], [(t["name"], t["description"]) for t in T["tools"]])
+check("  and it says of itself which copy it is", (n.ask("initialize", HANDSHAKE).get("result") or {}).get("serverInfo", {}).get("version"), VERSION)
+n.close()
+
+
+def again(where):
+    """The same conversation as above, with the newer Cupel noted there."""
+    h = tmp / where; (h / ".aissay" / "cupel-part").mkdir(parents=True)
+    S.note_python(sys.executable, h / ".aissay")
+    shutil.copytree(_nx, h / ".aissay" / "cupel-part" / "next")
+    (h / ".aissay" / _CA.FOLDER_NOTE).write_text(f"{_nx}\ncupel-part/next\n", encoding="utf-8")
+    r_ = subprocess.run([NODE, SERVER], input="\n".join(SAID + [""]).encode("utf-8"), capture_output=True, timeout=300, env=_te.bare_env(h), cwd=str(h))
+    return sorted(json.dumps(json.loads(x), sort_keys=True) for x in r_.stdout.decode("utf-8").splitlines())
+
+
+_again = again("said-to-the-next")
+check(f"THE SAME {len(SAID)} LINES once more, with a newer Cupel answering every call: not a letter different", ([x[:300] for x in _again if x not in by_node], [x[:300] for x in by_node if x not in _again]), ([], []))
 
 shutil.rmtree(tmp, ignore_errors=True)
 if len(RAN) < FLOOR:
