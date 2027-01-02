@@ -246,9 +246,15 @@ NO_LOG_YET = ("  who can open this log: the person whose computer this is. There
 # is one person at home, and Cupel's own read-me tells them how to delete everything. An assistant deciding what to say
 # is told that, beside the layer's terms and not instead of them.
 ON_CUPEL_TERMS = ("  On Cupel the operator is the person whose computer this is. The log is on their computer, under a "
-                  "key kept beside it, and Cupel sends it nowhere. They can delete the whole log at any time by "
+                  "key {where}, and Cupel sends it nowhere. They can delete the whole log at any time by "
                   "deleting its folder, and Cupel's read-me tells them how; the retention below is what the store "
                   "keeps to for as long as the log is there.")
+BESIDE_IT = "kept beside it"
+BY_THE_COMPUTER = "that the computer itself keeps, for that person's account"      # they gave it to the Mac's Keychain, or to Windows (20.17.0)
+# THE LOG IS THERE AND ITS KEY DOES NOT COME (20.17.0). An answer, and not a fault in the call: the assistant is told that nothing
+# was kept, and the one thing the person can do. Cupel's own page says the rest to them.
+LOCKED = ("Cupel's log is locked, and this computer did not give its key, so nothing was read and nothing was recorded. Say so to the "
+          "person, if it comes up: when they start Cupel, its page says why, and what opens it.")
 # WHAT THE PERSON DOES TO SEE IT (20.9.1, D205). Until 20.9.1 a Cupel showing its sample had to be closed and started
 # again. Its page now says, by itself, that the first word has arrived, and offers one button. The old way still works,
 # and is named for a person whose Cupel is older than their copy of this file.
@@ -272,10 +278,12 @@ def questions(task: str = "", model: str = "") -> dict:
     if ws is not None and not W.should_ask(ws, model, task):
         return {"asked": False, "why": NOT_ASKED}
     if ws is None:
-        terms = "\n".join([ON_CUPEL_TERMS, NO_LOG_YET] + [l for l in W.terms_block(None).splitlines()
-                                                          if not l.strip().startswith("who can open this log")])
+        terms = "\n".join([ON_CUPEL_TERMS.format(where=BESIDE_IT), NO_LOG_YET] + [l for l in W.terms_block(None).splitlines()
+                                                                                 if not l.strip().startswith("who can open this log")])
     else:
-        terms = ON_CUPEL_TERMS + "\n" + W.terms_block(ws)
+        import computer_key
+        mine = computer_key.kept_by(ws.dir) in computer_key.KEEPERS
+        terms = ON_CUPEL_TERMS.format(where=BY_THE_COMPUTER if mine else BESIDE_IT) + "\n" + W.terms_block(ws)
     out = {"asked": True,
            "about": ABOUT.format(ground=ground_rules()),
            "what_your_answers_change": CHANGES.format(shelf=W.PREFERENCE_SHELF_DAYS),
@@ -455,6 +463,9 @@ def call(tool, arguments=None):
     except Refusal as e:
         return {"refused": str(e)}, False
     except Exception as e:                               # noqa: BLE001 - the layer's own error, by name, never a traceback
+        import computer_key
+        if isinstance(e, computer_key.Kept):
+            return {"refused": LOCKED}, False
         return {"error": f"{type(e).__name__}: {e}"}, True
 
 
@@ -479,7 +490,7 @@ def manifest(version: str) -> dict:
             "Cupel is in beta. Start Cupel once before you use this, so that it has what it needs. This reads and "
             "writes Cupel's own folder in your home folder and opens no connection to anything. Through it Claude "
             "leaves its words there and reads what you write back in Cupel, with your first name; nothing goes to "
-            "anyone else."),
+            "anyone else. When you start a newer Cupel, it uses that one, and there is nothing to add again."),
         "author": {"name": "AiSSAY, Inc.", "email": "hello@aissay.io", "url": "https://aissay.io"},
         "homepage": "https://aissay.io/personal",
         "support": "https://aissay.io/personal",
@@ -639,6 +650,9 @@ def speak(inp, out) -> int:
 # --------------------------------------------------------------------------
 # the worker: one request in, one line out
 # --------------------------------------------------------------------------
+# THE SHAPE OF BOTH IS A PROMISE (20.17.0). The Node half that asks may be an older one: what Claude's app keeps is a copy, and it
+# starts the worker of the newest Cupel on this computer. So a request stays {tool, arguments, client}, all of it optional but the
+# tool, and an answer stays {ok: true, is_error, text}, or {ok: false} with not_ready where Cupel has to be started first.
 
 def _answer(out_stream, obj) -> int:
     """One line of plain ASCII, so no computer's own character set can change it on the way to the Node half."""

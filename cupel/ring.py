@@ -58,6 +58,8 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse, urlsplit
 
 from local_server import LocalServer
+from util import has_key
+from other_apps import can_hand_over, hand_to_computer, on_mac          # noqa: F401 - what kind of computer this is, and what it can be handed
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -933,12 +935,14 @@ _STATIC = {"/manifest.webmanifest": ("ring.webmanifest", "application/manifest+j
 DEFAULT_STORE = "~/.aissay/welfare"   # where an agent's log lives unless told otherwise
 _ONE_PROGRAM = threading.Lock()
 _ROUTES_POST = ("/answer", "/self-review", "/voice", "/cheer", "/mattered", "/personal/check", "/personal/receipt", "/personal/project",
-                "/games/new", "/games/move", "/games/resign", "/own", "/connector/open", "/folder/open", "/connect/add", "/connect/remove", "/check")
+                "/games/new", "/games/move", "/games/resign", "/own", "/connector/open", "/folder/open", "/connect/add", "/connect/remove", "/check",
+                "/key/new", "/key/lock", "/key/unlock", "/key/open")
 # /answer, /self-review and /cheer write to the welfare log; /voice writes a preference (the language), never a record; the two
 # /personal routes write to the WORK record (an examined chat, a receipt) and never to the welfare log; /own,
 # and /folder/open write nothing anywhere, /connector/open writes down when it was pressed, and /connect/add and /connect/remove run another program's own
 # command for adding a helper (cupel_apps.py): they are this computer's own doors (20.9.1), and the hosted service has none
-# of them; /check reads the whole log to see that it is as it was written (20.13.0)
+# of them; /check reads the whole log to see that it is as it was written (20.13.0); the four /key routes are about the one
+# key of the log on screen, and who keeps it (20.17.0): this computer's own doors as well
 
 
 def retire_voice() -> bool:
@@ -1046,7 +1050,7 @@ def personal_store(welfare_store):
         # page is handed this person's own work store by cupel_web, and
         # nothing else is looked at.
         w = pathlib.Path(str(work))
-        if (w / "chain.jsonl").exists() or (w / "master.key").exists() or (w / "master.key.kms").exists():
+        if (w / "chain.jsonl").exists() or has_key(w):
             return P.open_store(w), w
         return None, None
     if getattr(welfare_store, "ring_demo", False):
@@ -1386,6 +1390,12 @@ def dispatch(method, path, query, body, *, primary, pals, authed, hosted=False, 
                 st["old_helper"] = bool(st["connector"] and near and not st["demo"] and helper_is_old(page))
                 # and whether it may offer to show the folder the log is in: never the sample's, which is a scratch one
                 st["can_show_folder"] = bool(near and not hosted and not st["demo"] and can_hand_over())
+                # Who keeps the log's key, and whether it can be moved from here (20.17.0). And where the person's own log is
+                # there and does not open, the sample is shown with the reason: nothing of theirs has "arrived" then.
+                st["key"] = {"kept": key_kept_by(store), "can": bool(near and not hosted and not st["demo"] and can_keep_a_key())}
+                st["locked"] = str(getattr(store, "ring_locked", {}).get("why") or "")
+                st["arrived"] = bool(st["arrived"] and not st["locked"])
+                st["version"] = own_version()            # for the one button that asks whether there is a newer one, on a page of our site
                 return _reply_json(200, st)
             if path == "/inbox":
                 import welfare as W
@@ -1436,6 +1446,23 @@ def dispatch(method, path, query, body, *, primary, pals, authed, hosted=False, 
             return _reply_json(200, sealed(store))
         except Exception as e:                            # noqa: BLE001
             return _reply_json(500, {"error": f"{type(e).__name__}: {e}"[:300]})
+    if path in _KEY_ROUTES:
+        if hosted:
+            return _reply_json(404, {"error": "not on the hosted service"})
+        if not near:
+            return _reply_json(403, {"refused": "only from the computer Cupel is running on"})
+        try:
+            data = json.loads((body or b"{}").decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("not an object")
+        except ValueError:
+            return _reply_json(400, {"error": "the body is JSON, an object"})
+        with _ONE_KEY:                                   # two presses are one after the other
+            if path == "/key/open":
+                r = open_with_recovery(primary, str(data.get("code") or ""))
+                return _show_own(primary, switch) if r.get("kept") else _reply_json(409, r)
+            r = {"/key/new": recovery_key, "/key/lock": lambda s: give_the_key(s, str(data.get("last") or "")), "/key/unlock": take_the_key_back}[path](store)
+        return _reply_json(409 if "refused" in r else 200, r)
     if path in ("/own", "/connector/open", "/folder/open", "/connect/add", "/connect/remove"):
         # THIS COMPUTER'S OWN DOORS (20.9.1). The first three read nothing the request carries: there is one log that can
         # take the sample's place (the one the launcher would open if it were started now), one file that can be handed
@@ -1761,8 +1788,7 @@ def find_logs(here=None) -> list:
     found = []
     try:
         for d in here.iterdir():
-            if d.is_dir() and (d.name.endswith("_welfare") or d.name == "welfare_records") \
-                    and (d / "master.key").exists():
+            if d.is_dir() and (d.name.endswith("_welfare") or d.name == "welfare_records") and has_key(d):
                 found.append(((d / "chain.jsonl").stat().st_mtime if (d / "chain.jsonl").exists() else 0, str(d)))
     except OSError:
         pass
@@ -1792,50 +1818,6 @@ def connector_here(here=None) -> bool:
     return connector_path(here) is not None
 
 
-def on_mac(platform=None) -> bool:
-    """Asked here, once, by name (static_check rule 10). `platform` stands
-    in for this computer's own answer where a test needs another's."""
-    return (sys.platform if platform is None else str(platform)) == "darwin"
-
-
-def on_windows(platform=None) -> bool:
-    return (sys.platform if platform is None else str(platform)) == "win32"
-
-
-def can_hand_over(platform=None) -> bool:
-    """Whether this kind of computer has a Claude app to hand the file to.
-    The Claude app is made for a Mac and for Windows, and that is a fact
-    about the kind of computer with nothing on it to probe: whether the
-    app is on THIS one is found out by asking the computer to open the
-    file, and the answer is said either way (`hand_to_computer`). Anywhere
-    else the page offers no button and keeps to the words for doing it by
-    hand (20.9.1)."""
-    return on_mac(platform) or on_windows(platform)
-
-
-def hand_to_computer(path, platform=None, run=None, startfile=None) -> bool:
-    """Ask the computer to open a file with whatever opens such files, the
-    way a double-click does: its own `open` on a Mac, by its full path; the
-    shell's "open" on Windows. True when the computer took the request,
-    which is all that can be known here: what the Claude app then shows is
-    the Claude app's, and the person answers it there. The path is passed
-    as one argument and no shell reads it. Nothing is taken on trust from
-    the kind of computer: the request is made, and a computer that cannot
-    carry it out says so (20.9.1)."""
-    try:
-        if on_mac(platform):
-            import subprocess
-            done = (run or subprocess.run)(["/usr/bin/open", str(path)], stdin=subprocess.DEVNULL,
-                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
-            return done.returncode == 0
-        if on_windows(platform):
-            (startfile or os.startfile)(str(path))
-            return True
-    except Exception:                                    # noqa: BLE001 - nothing opened, whatever the reason; the page says what to do by hand
-        return False
-    return False
-
-
 def open_connector(here=None) -> dict:
     """The person pressed "Add Cupel to Claude" on the page: hand the file
     beside this copy of Cupel to the computer. {"asked": True}, or
@@ -1851,6 +1833,123 @@ def open_connector(here=None) -> dict:
     except Exception:                                    # noqa: BLE001
         ok = False
     return {"asked": True} if ok else {"refused": "this computer did not open the file"}
+
+
+# ---- who keeps the log's key (20.17.0) ----------------------------------------
+#
+# The key to the log was a file in the log's own folder, so whoever had a copy
+# of the folder had the log. In Settings the person can now give it to their
+# computer: to the Mac's Keychain, or to Windows (computer_key.py). Nothing is
+# moved until they have the recovery key and have typed the end of it, because
+# without one a new computer, or a password that was reset, would cost them
+# the log. And where their log is there and this computer does not have its
+# key, Cupel starts all the same, says so, and takes the recovery key.
+_KEY_ROUTES = ("/key/new", "/key/lock", "/key/unlock", "/key/open")
+_ONE_KEY = threading.Lock()
+_SHOWN = {}                               # the recovery key on the screen now, by the log's folder: in this program's memory, and nowhere else
+
+
+def own_version() -> str:
+    """This copy's own version, or "" where it does not say."""
+    try:
+        v = (HERE / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    return v if re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,3}", v) else ""
+
+
+def can_keep_a_key() -> bool:
+    import computer_key
+    return computer_key.keeper() is not None
+
+
+def key_kept_by(store) -> str:
+    """Who keeps the key to this log, in one word (`computer_key.kept_by`),
+    or "" for the sample and for a log that is not a folder of this computer."""
+    import computer_key
+    d = getattr(store, "dir", None)
+    return computer_key.kept_by(d) if d is not None and not getattr(store, "ring_demo", False) else ""
+
+
+def _no(e, why="") -> dict:
+    """A refusal, with the one word the page chooses its own sentence by."""
+    import computer_key
+    return {"refused": str(e)[:600], "why": why or ("not_here" if isinstance(e, computer_key.NotHere) else "held_back" if isinstance(e, computer_key.HeldBack) else "other")}
+
+
+def claudes_part_is_older(store, home=None) -> bool:
+    """Whether the part of Cupel inside Claude's app is from before 20.17, as
+    far as can be told from what it last wrote here, and could not open a log
+    whose key the computer keeps. Every other assistant starts the part this
+    Cupel keeps for it, which is this version's. Claude's app has a copy of
+    its own until the person puts in the new one."""
+    import computer_key
+    import cupel_apps
+    page = for_page(store)
+    if helper_is_old(page, home):
+        return True
+    others = [s for a in cupel_apps.APPS.values() for s in a["says"]]
+    wrote = [r for r in _records(page)[1] if r.get("through_version") and not any(s in str(r.get("through") or "").lower() for s in others)]
+    if not wrote:
+        return False
+    try:
+        version = tuple(int(x) for x in str(wrote[-1]["through_version"]).split(".")[:2])
+    except ValueError:
+        return False
+    handed = str(cupel_apps._read(cupel_apps._home(home) / cupel_apps.ADDED).get(cupel_apps.CLAUDE_APP) or "")
+    return version < computer_key.FIRST and handed < str(wrote[-1].get("at") or "")
+
+
+def recovery_key(store) -> dict:
+    """A new recovery key for the log on screen, to be shown before anything
+    is moved. {"recovery", "old_part"}, or {"refused", "why"}."""
+    import computer_key
+    if key_kept_by(store) != "folder" or not can_keep_a_key():
+        return _no("there is nothing to move: the key of this log is not a file in its folder, or this computer has no place for one")
+    code = _SHOWN[str(store.dir)] = computer_key.new_recovery()
+    return {"recovery": code, "old_part": claudes_part_is_older(store)}
+
+
+def give_the_key(store, last) -> dict:
+    """The person has typed the end of the recovery key: move the key."""
+    import computer_key
+    code = _SHOWN.get(str(getattr(store, "dir", "")))
+    if not code:
+        return _no("there is no recovery key yet")
+    if computer_key.tidy(last) != computer_key.tidy(code)[-4:]:
+        return _no("those are not its last four characters", "last_four")
+    try:
+        r = computer_key.lock(store, code)
+    except (ValueError, OSError) as e:
+        return _no(e)
+    _SHOWN.pop(str(store.dir), None)
+    return {"kept": r["kept_by"]}
+
+
+def take_the_key_back(store) -> dict:
+    """Put the key back in the folder."""
+    import computer_key
+    if key_kept_by(store) not in computer_key.KEEPERS:
+        return _no("this computer does not keep the key to this log")
+    try:
+        return {"kept": computer_key.unlock(store)["kept_by"]}
+    except (ValueError, OSError) as e:
+        return _no(e)
+
+
+def open_with_recovery(primary, code) -> dict:
+    """The person's own log is there and does not open: open it with the
+    recovery key, and give its key to this computer."""
+    import computer_key
+    at = getattr(primary, "ring_locked", {}).get("path")
+    if not at:
+        return _no("no log here is waiting for a recovery key")
+    try:
+        return {"kept": computer_key.recover(at, code)["kept_by"]}
+    except computer_key.Kept as e:
+        return _no(e)
+    except (ValueError, OSError) as e:
+        return _no(e, "wrong" if "not the recovery key" in str(e) else "")
 
 
 HELPER = "assistant (connector)"          # the name under which whatever comes by the connector stands in the log of reads (cupel_connect.ACTOR)
@@ -1911,7 +2010,8 @@ def find_log(here=None):
     tool writes to `<evidence store>_welfare` next to the tree, never to
     DEFAULT_STORE, so a launcher that looked only there showed the operator
     a demo instead of his own agent's log (D132). A store is known by its
-    key file, not its name; with several, the most recently written."""
+    key file (`util.has_key`), not its name; with several, the most recently
+    written."""
     env = os.environ.get("AISSAY_WELFARE_STORE")
     if env:
         return str(pathlib.Path(env).expanduser())
@@ -1922,8 +2022,7 @@ def find_log(here=None):
     found = []
     try:
         for d in here.iterdir():
-            if d.is_dir() and (d.name.endswith("_welfare") or d.name == "welfare_records") \
-                    and (d / "master.key").exists():
+            if d.is_dir() and (d.name.endswith("_welfare") or d.name == "welfare_records") and has_key(d):
                 found.append(((d / "chain.jsonl").stat().st_mtime if (d / "chain.jsonl").exists() else 0, str(d)))
     except OSError:
         pass
@@ -2021,13 +2120,18 @@ def launch(open_browser=True, here=None, phone=False):
     is none yet, serves the demo instead and says so. Picks the port, opens
     the browser, prints one friendly screen. Nothing to type."""
     import webbrowser
+    import computer_key
     logs = logs_there(here)
-    pals = {}
+    pals, store, locked = {}, None, {}
     if logs:
-        store, what, pals = open_logs(logs)
-    else:
-        store, what = _open_store(demo_store()), "a demo with a sample assistant (no real log found yet)"
-        store.ring_demo = True
+        try:
+            store, what, pals = open_logs(logs)
+        except computer_key.Kept as e:                   # it is there, and its key does not come: said on the page, which can take the recovery key
+            locked = {"path": logs[0], "why": _no(e)["why"]}
+            print(f"\n  {e}.\n")
+    if store is None:
+        store, what = _open_store(demo_store()), "a demo with a sample assistant " + ("(your own log is locked, and did not open)" if locked else "(no real log found yet)")
+        store.ring_demo, store.ring_locked = True, locked
         store.ring_beside = here                         # where this launcher looks, so the page can say when a real log turns up
         pals[pal_id("demo")] = (store, "sample")
     token = phone_token() if phone else (os.environ.get("AISSAY_RING_TOKEN") or None)
@@ -2153,7 +2257,12 @@ def main(argv=None):
         return 1 if bad else 0
     if not a.store:
         ap.error("--store DIR (or AISSAY_WELFARE_STORE), or --demo")
-    store = _open_store(a.store)
+    import computer_key
+    try:
+        store = _open_store(a.store)
+    except computer_key.Kept as e:
+        print(f"{e}.")
+        return 1
     if a.demo:
         store.ring_demo = True
     if a.state:

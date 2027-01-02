@@ -1,4 +1,4 @@
-CUPEL, IN BETA, FOR YOUR COMPUTER                              20.13.2
+CUPEL, IN BETA, FOR YOUR COMPUTER                              20.17.0
 
 After each job your assistant leaves a word and a colour. Cupel shows them
 to you exactly as it gave them, and you can answer.
@@ -32,9 +32,8 @@ THE FIRST TIME, YOUR COMPUTER ASKS BEFORE IT RUNS SOMETHING NEW
      then "Run anyway".
 
   If the window says Cupel needs Python
-     Python is a free program Cupel runs on. The window says where to get
-     it and offers to open the page. Install it, then double-click
-     "Start Cupel" again.
+     Python is a free program Cupel runs on. The window offers to open the
+     page that has it. Install it, then double-click "Start Cupel" again.
 
   The very first start takes about a minute and needs the internet, once.
 
@@ -57,14 +56,15 @@ WHAT YOU SEE FIRST IS A SAMPLE
   Had an older Cupel? What it kept stays as it is. Start this one, then
   double-click "Add Cupel to Claude" in this folder and let Claude replace
   the one it has: what is inside Claude is a copy of its own, and is still
-  the old one until you do. Then close Claude and open it again.
+  the old one until you do. Then close Claude and open it again. From
+  20.17.0 on it follows by itself. "Is there a newer Cupel?" is in Settings.
 
 NO ACCOUNT, NO CLOUD
 
   What your assistant writes is kept on this computer, in a folder named
   .aissay in your home folder. Cupel sends nothing to us or to anyone.
   With Cupel added to Claude, Claude reads what you write to it in Cupel.
+  Settings can lock that folder, so that a copy opens nowhere else.
 
-The folder named "cupel" holds Cupel's own files. Nothing in it needs
-opening. The longer read-me is README.md.
+The folder "cupel" holds Cupel's own files. The longer read-me: README.md.
 Questions, or something that does not work:  hello@aissay.io

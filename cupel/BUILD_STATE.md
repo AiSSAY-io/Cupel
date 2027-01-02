@@ -1,3 +1,262 @@
+# Build state — AiSSAY V20.17.0
+
+*V20.17.0, 1 January 2027.* The computer can keep the key to a log. A person
+can ask whether there is a newer version. The main read-me says what there is.
+
+**What was asked for.** Three things were known to be unfinished, and the
+founder was told so: the key that locks Cupel's log lay in a file beside the
+log, nobody who has one of our programs hears of a newer one, and the main
+read-me was out of date. He said: "yes do these make no mistakes".
+
+**The key.** `computer_key.py`. On a Mac a key made for the one log goes into
+the login Keychain, and the log's own key is locked with it. On Windows,
+Windows locks it for the one account. Nothing is installed for either. In the
+folder, `master.key` gives way to two locked copies, one that the computer
+opens and one that a recovery key opens. Both are read back from the disk and
+opened before the file that was the key is deleted, so wherever it is stopped,
+what is left opens. The store knows such a folder by what is in it
+(`store.py`, the provider `computer`), and never falls back to a key it finds
+lying there that is not the log's.
+
+**What a person sees.** In Cupel's *Settings*: *Lock it to this computer*. A
+recovery key comes first, to copy or to save, and nothing moves until its last
+four characters are typed. *Put the key back in the folder* undoes it. Where
+the log is there and the key is not (another computer, a Keychain that was
+reset), Cupel starts all the same, shows its sample, says why, and takes the
+recovery key. For a log of Welfare's or a store of the recorder's it is one
+command. It is a button and not done by itself, because it costs something: a
+person who has neither the computer nor the recovery key has lost the log.
+
+**What it is good for, and what not.** A copy of the folder, in a backup or on
+a disk somebody took, opens nowhere else. A program that runs as the same
+person on the same computer can still ask for the key, and a copy from before
+still has it. Both are said where it is offered. Linux has no one place for a
+key and is refused.
+
+**How that is held.** `test_computer_key.py`, 225 checks with a Keychain and a
+Windows that are made up, and on GitHub's machines the same again with the
+Mac's own Keychain and Windows' own protection. Fifteen faults were put into
+the code one at a time, and every one is caught. Cupel 20.13.2, the last one a
+person could have, was started on a log that had been locked: it refuses,
+changes nothing and makes no key. The whole of it, from the page, in a browser:
+`test_cupel_browser.py`.
+
+**Is there a newer one.** aissay.io/new, in four languages: yes or no, and how
+to change to it. A button in Cupel's *Settings* opens it, and a line at the
+foot of Tally's, Trial Plate's and Welfare's own page (`desk.newer`). None of
+them asks by itself. The version a person has goes after the #, which a
+browser sends to nobody. The page is made from the four public repositories
+and held to them (`website/new_page.py`, `website/new_check.py`).
+
+**What is inside Claude's app follows.** What Claude keeps is a copy, and each
+new Cupel had to be added to it again. Now it goes by the newest Cupel that
+was started on the computer. What the tools are called and what they say of
+themselves stays what Claude showed the person. On a Mac nothing in the new
+Cupel's own folder is opened for it (`cupel_connector.cjs`).
+
+**The read-me.** It is 185 lines where it was 1,602. It is held to the tree by
+`test_engagement.py`, which it was not (D255). What it had on the recording
+half is `RECORD_LAYER.md`, corrected.
+
+**Published:** all four products.
+
+# Build state — AiSSAY V20.16.0
+
+*V20.16.0, 1 January 2027.* Tally and Trial Plate can be tried in a web page,
+with nothing to install.
+
+**What was asked for.** GitHub had counted two visitors to Tally and one to
+Trial Plate. The founder was offered a version that runs in the browser before
+anything else on the list, and said: "Yes start".
+
+**What it is.** aissay.io/try. Each page opens with an example that was read
+when the page was made, so there is something to see before anything is
+fetched. The first time a person gives it something of their own it fetches
+5.6 MB: Python for web pages (Pyodide 314.0.8) and the tool's own files, the
+same ones as in our repository. A third of a second later it is ready. Python's library is
+cut down to the 236 files the tools use and compiled beforehand by the same
+Python, which is where the other two seconds went.
+
+**What keeps it honest.** The page tells the browser which address it may use
+before anything else, and that is our own. When it has the tool it gives that
+up as well, and only then starts. It tries both, in the page and in the part
+that runs beside it, and says "your browser now refuses this page every
+connection" only where the browser did. Every file it fetches is held to a
+hash in the page.
+
+**How it is held.** `website/try_check.py`: 115 sessions as fourteen programs
+left them and 29 evaluations, asked of the page in a browser and of the
+tools on this computer, and the two answers compared. The zip the page runs,
+held to the published repository byte for byte. The folder each person is told to
+choose, held to where that program keeps its sessions. The sums on the page,
+which answer while a person types and are written again in JavaScript, held to
+Python's over 174 cases. A file with one bit changed is not run. It was opened
+in Chrome, Edge, Firefox and Safari 27 on GitHub's own machines.
+
+**Two scores** are new on a page: whether a gap between two models could be
+luck, how far each score may really reach, and how many questions would
+settle it. It was in the connector only.
+
+**The code.** `website/try/` has what the page runs, `website/try_page.py`
+makes the pages, `website/try_engine.py` makes the Python they fetch, and
+`website/README.md` says how. Nothing in either tool was changed for it.
+
+**Also.** The page on what fourteen agents write down, which is the one we
+show people first, now says where they can have a record of their own read.
+`website/openai/` makes Tally as the package OpenAI's plugin page
+takes: a skill and the program it runs, with no hook, since OpenAI takes none.
+Codex 0.180.0 installs it. The privacy policy names Welfare, Tally, Trial
+Plate and the site itself, which it did not (D254).
+
+**Published:** Tally and Trial Plate, for their read-mes. Welfare stays at
+20.15.0 and Cupel at 20.13.2.
+
+# Build state — AiSSAY V20.15.2
+
+*V20.15.2, 31 December 2026.* A record handed over by name is read, and what
+is around it is left alone.
+
+**What it is.** A Kimi Code record that somebody named was read with whatever
+lay in the folders beside it, and a stranger's record found there was taken
+for its sub-agent's (D253). Each program's sub-agents are looked for only
+where that program keeps them. `test_agents.py` listens to what the process
+opens while it reads one of each, from a folder with a stranger's record
+around it.
+
+**Also.** `lab/ask.py` asks a program once more when it had asked its model
+before the tool it was given had started. OpenCode did that once, on
+GitHub's Windows machine.
+
+**Published:** Tally. Trial Plate and Welfare stay at 20.15.0 and Cupel at
+20.13.2. The Welfare repository's copy of DEVIATIONS.md, and the count on the
+site, are at D252 until Welfare is next released.
+
+# Build state — AiSSAY V20.15.1
+
+*V20.15.1, 31 December 2026.* What fourteen coding agents write down when
+your tests fail, side by side.
+
+**What it is.** A page in Tally's repository,
+`docs/what-agents-write-down.md`. Each of fourteen coding agents ran the
+same failing test, and the page says what each of them wrote beside it: in
+seven the word is the one they write for a pass, six keep the exit code in a
+field of its own, and eight write a run of the person's own in another way
+than the agent's. It says where each keeps its record, and what is worth
+copying from five of them.
+
+**How it is held.** Nothing new was run for it. The records were kept when
+the readers were written (20.11.0), and `test_agents.py` makes the page's
+tables out of them again and compares, runs the page's own lines of Python
+against a database with a sign-in in it, and looks for the files it links to.
+
+**What it put right.** `agent_records.py` said the word was `"completed"` in
+two of them. It is three, and `"success"` and `"done"` in two more.
+
+**Also.** A made-up key in `test_tools_connector.py` looked real enough to
+stop our own repository's run at its last step. It is written in two pieces
+now, and `test_infra.py` looks for what that step looks for. A page that
+retold twelve of our own faults was on the site for some hours on 31
+December and is down again; the corrections, and DEVIATIONS.md in the
+Welfare repository, are where they were. `website/mistakes_check.py` holds
+the count of them to the public copy.
+
+**Published:** Tally. Trial Plate and Welfare stay at 20.15.0 and Cupel at
+20.13.2.
+
+# Build state — AiSSAY V20.15.0
+
+*V20.15.0, 31 December 2026.* Tally and Trial Plate in ChatGPT and ten more,
+one button each.
+
+**What was asked for.** The founder, 31 December 2026: "do make same for the
+other apps it works on like ChatGPT like you just did for Cupel, and if
+necessary update readme instructions, website, video, or whatever you need
+to. Convenience and ease of use is key and always important."
+
+**What it is.** Each tool's own page has a button, *Add to your assistant*.
+Behind it is a line for each program found on the computer, with *Add Tally*
+beside it: Claude's app, ChatGPT's app and Codex, which share one setting,
+Claude Code, Gemini CLI, GitHub Copilot CLI, Grok Build, Qwen Code, Droid,
+OpenCode, Kilo Code and Cline. Pressed, it says what to do next and what to
+ask there. *Take it out* is beside each that has it. *My app is not in this
+list* says what to give any other program. `--add`, `--remove` and `--apps`
+do the same from a terminal.
+
+**How.** `other_apps.py` is what Cupel's button was made of (20.13.0), taken
+out of `cupel_apps.py`, so that three tools have one table of programs: when
+ChatGPT moves its Codex again (D250) there is one place to change.
+`tools_apps.py` is what is the two tools' own. A program is not pointed at
+the folder that was downloaded, which a Mac keeps other apps out of (D251)
+and a person throws away. It is told to start one small file in
+`~/.aissay/<tool>`, and that goes on to a copy of the tool beside it. A newer
+tool, opened once, puts its own copy there.
+
+**What it changes in what we say.** "It keeps nothing" was true of both
+tools, and it is true now until a person presses Add. The read-mes, the
+pages, each file's own words and the site say so, and
+`test_tools_release.py` holds what pressing it does to a list: one command
+of another program's, one file handed to the computer, and one folder
+written to.
+
+**A folder's name.** Tally's page called a project by the name of the folder
+its record is kept in, `home-me-shop`, and calls it `shop` now: the record's
+own lines have it plain (`tally.where_it_was`).
+
+**Not known yet.** ChatGPT's app itself: we have run the Codex inside it and
+not the app. What GitHub's machines, the whole run and the build showed is in
+the release note.
+
+**Published:** Tally, Trial Plate and the Tools page. Cupel stays at 20.13.2:
+what it does is the same, from a file more. Welfare stays at 20.13.0.
+
+# Build state — AiSSAY V20.14.0
+
+*V20.14.0, 31 December 2026.* Tally and Trial Plate in Claude's own app.
+
+**What was asked for.** The founder, 31 December 2026: "can you make a live
+connector for Tally and Trial like you do with "Add Cupel to Claude"? Or is
+it already connected and can read live? Make it user friendly and easy, yet
+affective and great."
+
+**What it is.** One file each to double-click, `Add Tally to Claude.mcpb`
+and `Add Trial Plate to Claude.mcpb`, and then a person asks in a chat.
+Tally: is that true, what did they get wrong this week, keep an eye on it.
+Trial Plate: is this gap real, is anything wrong with this prompt, do these
+two differ in one thing, check this folder. Each has four things to pick
+from Claude's own menu, so that nobody has to know what to type.
+
+**Live, and what that means.** Tally was live already inside ten coding
+programs, where it speaks up as a turn ends. Now it can be asked from
+outside as well, with nothing added to the agent: `tally_check` reads the
+newest job while it is still being written, and `tally_watch` waits for an
+agent to finish saying something and holds it against the record there and
+then. `test_tally_connect.py` watches one at work.
+
+**How.** `connect.json` names each tool once. `tools_connector.cjs` is the
+half Claude's app starts, on the Node the app brings: it finds a Python,
+runs the tool for each question, and where there is none says so in words,
+and looks again at the next question. `tally_connect.py` and
+`trial_connect.py` are the tools, over the same reader, judge and
+arithmetic. `tools_connect.py` is what they share: the protocol, what looks
+like a secret taken out of every answer, and the file itself. `tally --mcp`
+and `trial-plate --mcp` speak the protocol to any other program.
+
+**What it changes in what we say.** Tally sends nothing, and that is still
+so. But an assistant reads what it answers, and Claude is not on the
+person's computer. The read-me, the file's own page in Claude and
+`tools_connect.py` each say what goes there.
+
+**New arithmetic:** `eval_facts.enough`, how many questions would settle a
+gap, held to the tables' own numbers.
+
+**Not known yet.** Both have been started the way Claude's app starts them,
+and Anthropic's own checker takes both files. Nobody has pressed Install in
+the app itself yet. What the whole run and the build showed is in the
+release note.
+
+**Published:** Tally, Trial Plate and the Tools page. Cupel stays at 20.13.2
+and Welfare at 20.13.0: nothing in them is touched by it.
+
 # Build state — AiSSAY V20.13.2
 
 *V20.13.2, 31 December 2026.* Two faults of one feature, the other
